@@ -1,0 +1,4 @@
+# Function boundary overrides for Forza Motorsport 3 codegen (Ultimate Collection, USA; see
+# config/supported-discs.json). Every entry says why it is here and how it was found.
+
+[functions]

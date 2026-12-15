@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "note": "Forza Motorsport 3 releases this port is built and tested for. The build is tied to one default.xex (code image); others are refused. Hashes from the owner's images, 2026-12-15 (tools/xex_info.py, tools/stfs_info.py).",
+  "title_id": "4D53084D",
+  "releases": [
+    {
+      "name": "Forza Motorsport 3 Ultimate Collection (USA)",
+      "region": "USA (NTSC-U), 12 languages",
+      "disc1": {
+        "label": "Play Disc",
+        "iso_sha1": "EE396E6A010E32379157EA7EC07D1C279418BB74",
+        "iso_size": 7838695424,
+        "media_id": "6F74359D",
+        "version": "0.0.0.8",
+        "base_version": "0.0.0.8",
+        "disc": "1 of 2",
+        "default_xex": {
+          "size": 13250560,
+          "sha1": "A0B5A2581016E7097A7EEABB8221A3B90D93FA85"
+        }
+      },
+      "disc2": {
+        "label": "Content Install Disc",
+        "iso_sha1": "B1E0DF56B040DF2FA5EEEE5211A0604E378BD7D9",
+        "iso_size": 7838695424,
+        "media_id": "6E76ABF4",
+        "version": "0.0.0.8",
+        "disc": "2 of 2",
+        "default_xex": {
+          "size": 4169728,
+          "sha1": "4D6CC11138B74FD42DA052D8AE51B4879FA9FC3A",
+          "note": "the installer program; not run by the port"
+        },
+        "packages": [
+          {
+            "file": "Content/0000000000000000/4D53084D/00000002/4D53084D0CCF0013",
+            "name": "Asian Car Pack",
+            "kind": "PIRS, marketplace content (00000002)",
+            "size": 464404480,
+            "sha1": "05E3CF244A920CE0C42B62CD347E11CDEF1538C4"
+          },
+          {
+            "file": "Content/0000000000000000/4D53084D/00000002/4D53084D0CCF0014",
+            "name": "European Car Pack",
+            "kind": "PIRS, marketplace content (00000002)",
+            "size": 445763584,
+            "sha1": "D5A78E9C40C49B4B7E55D6BF9E8B1643AE7F7584"
+          },
+          {
+            "file": "Content/0000000000000000/4D53084D/00000002/4D53084D0CCF0015",
+            "name": "American Car Pack",
+            "kind": "PIRS, marketplace content (00000002)",
+            "size": 340860928,
+            "sha1": "2A088436406FAE29B68C203F1767ED0EB6D2DE27"
+          },
+          {
+            "file": "Content/0000000000000000/4D53084D/00000002/4D53084D0CCF0030",
+            "name": "Forza Ultimate Car Pack 1",
+            "kind": "PIRS, marketplace content (00000002)",
+            "size": 340512768,
+            "sha1": "0762D2D7FEB7BD6F397435381F1EEBED0439BD08"
+          },
+          {
+            "file": "Content/0000000000000000/4D53084D/00000002/4D53084D0CCF0035",
+            "name": "Forza Ultimate Car Pack 2",
+            "kind": "PIRS, marketplace content (00000002)",
+            "size": 429031424,
+            "sha1": "F880BAFD80AAB554C18DA12085965A85D632862F"
+          },
+          {
+            "file": "Content/0000000000000000/4D53084D/00000002/4D53084D0CCF0040",
+            "name": "Forza Ultimate Car Pack 3",
+            "kind": "PIRS, marketplace content (00000002)",
+            "size": 310706176,
+            "sha1": "4ADA8DF34E64FEA9DF1A74F5A9C6F9490D395335"
+          },
+          {
+            "file": "Content/0000000000000000/4D53084D/00000002/4D53084D0CCF0045",
+            "name": "Forza Ultimate Track Pack",
+            "kind": "PIRS, marketplace content (00000002)",
+            "size": 500408320,
+            "sha1": "BAB64EA2B55CA26042CBF7B1BDACFD64204B19D2"
+          },
+          {
+            "file": "Content/0000000000000000/4D53084D/00000002/4D53084D0CCF0060",
+            "name": "Road Racing Track Pack",
+            "kind": "PIRS, marketplace content (00000002)",
+            "size": 767758336,
+            "sha1": "F373067AD2DC6992AB7898EDCE094D3CB7F37C05"
+          }
+        ]
+      },
+      "title_update": null
+    }
+  ],
+  "multidisc_media_ids": [
+    "BBDA5224",
+    "D4850B87",
+    "3F8BBCD3",
+    "6F74359D",
+    "CB4499F0",
+    "83974A7F",
+    "9EF3E72A",
+    "6E76ABF4"
+  ]
+}

@@ -1,0 +1,14 @@
+# Game files and everything derived from them: never committed
+/game/
+/disc2/
+/generated/
+/work/
+/out/
+/dist/
+/Xenia Canary/
+*.iso
+*.xex
+*.xexp
+*.log
+/src/*.ico
+__pycache__/

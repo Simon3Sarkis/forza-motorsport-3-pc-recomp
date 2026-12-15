@@ -1,0 +1,266 @@
+# Forza Motorsport 3 (Xbox 360) PC port: plan
+
+Written 2026-12-15. Two stages, in this order and never mixed:
+
+1. **Stage A: 1:1.** A Windows exe that runs the Xbox 360 game exactly as the console does. No changes, no extras.
+2. **Stage B: a native-feeling PC port.** Only after Stage A passes its gate (section 6) and the owner signs off.
+
+Method: static recompilation of the game's PowerPC `default.xex` to C++ with the ReXGlue SDK (our fork, the one
+FIFA Street 3 shipped on), linked against its Xbox 360 runtime (kernel, XAM, Xenos GPU on Vulkan/D3D12, XMA audio).
+Template: the finished FIFA Street 3 port (`F:\Fifa Street 3`, github.com/Simon3Sarkis/fifa-street-3-pc-recomp).
+
+Statements about Forza 3's internals marked **(expected)** were written before Phase 1; what the files showed is in
+[docs/ANALYSIS.md](docs/ANALYSIS.md) (2026-12-15: title 4D53084D, Ultimate Collection v0.0.0.8, disc 2 = 8 DLC
+packages, 359 Hz physics, `.zip`/LZX archives, SQLite database, FMOD + XMA audio, Bink movies, fibers, SEH).
+
+---
+
+## 1. Where we start (checked on this PC, 2026-12-15)
+
+| Item | State |
+|---|---|
+| Project folder | `I:\Xbox 360 Recomp\Forza Motorsport 3` (not `F:\Forza Motorsport 3` as the brief suggests). Not a git repo yet. 420 GB free on I: |
+| Disc images (owner's, in the project folder) | **Forza Motorsport 3 - Ultimate Collection (USA)**, 2 discs, 7,838,695,424 bytes each. Not opened yet. |
+| Disc 1 (Play Disc) SHA-1 | `ee396e6a010e32379157ea7ec07d1c279418bb74` |
+| Disc 2 (Content Install Disc) SHA-1 | `b1e0df56b040df2fa5eeee5211a0604e378bd7d9` |
+| Xenia Canary | `Xenia Canary\` in the project folder: a copy of the FIFA Street 3 one (its `recent.toml` still names that ISO). Already set up for accuracy: `vsync = true`, `draw_resolution_scale_x/y = 1`, `readback_resolve = "none"`. |
+| Visual Studio 2022 Build Tools | Present (`vcvars64.bat`) |
+| LLVM/Clang | 20.1.8 in `C:\Program Files\LLVM` |
+| CMake, Ninja | 3.31.6 and 1.12.1, the ones inside VS Build Tools (on PATH after `vcvars64.bat`, as in FS3's `devenv.bat`) |
+| Python | 3.12.10, with `capstone` 5.0.7 and `pillow` 13.0.0 (FS3's tools need both) |
+| Git, GitHub CLI | 2.56.1, gh 2.103.3 |
+| WSL | Ubuntu 24.04 (stopped). `jsonschema` there not checked yet. |
+| Local AI helper | `F:\AI\scripts\local_helper.py` (the desktop "Local AI" shortcut runs the same scripts). For bulk work only (see 4.12). |
+
+**Nothing needs installing as far as I can see.** Phase 0 confirms it by building the `rexglue` tool.
+
+## 2. What I need from you
+
+1. **OK on this plan**, then OK to start Phase 0 (create the project files, `git init` locally, add the SDK submodule
+   and make a local `forza3` branch in it from `fifastreet3`) and Phase 1 (extract both discs to `game/`, a copy).
+2. **Repo name and licence.** Suggestion: `Simon3Sarkis/forza-motorsport-3-pc-recomp`, GPL-3.0 like FIFA Street 3
+   (its files come from Skate1Recompiled, GPL-3). The SDK branch `forza3` lives in the existing fork
+   `fifa-street-3-rexglue-sdk` unless you want a new fork. All local until you say otherwise.
+3. **Title update and DLC.** The Ultimate Collection likely already carries the DLC on disc 2 and may ship a newer
+   `default.xex` **(expected)**. If you own a title update file (`.xexp` / TU package) or a real console save, say
+   where. I won't download any.
+4. **The 1:1 reference.** Is there a real console capture you trust (yours, or which YouTube channels)? Otherwise:
+   Xenia Canary set up for accuracy plus 2009-2010 hardware footage (no 4K/60 uploads: those are emulators).
+5. **A racing wheel**, if you have one (which model), for the wheel and force-feedback rows. Without one, the wheel is
+   checked through the pretend controller and the game's own wheel detection only.
+6. **Play tests**: you play, I measure. Same split as FIFA Street 3.
+
+## 3. What each reference project gives us
+
+| Project | Use it for | Notes |
+|---|---|---|
+| **FIFA Street 3 port** (`F:\Fifa Street 3`) | **Main template.** Layout, manifest, `config/` split (functions / scanned / runtime), `tools/` (ISO extract, `iterate.ps1`, `run_script.ps1`, scanners, `snapsheet.py`, `imgdiff.py`, frame-timing and audio checks, Deck scripts, release scripts), `tests/input/` scripts, NOTES.md boot log, PARITY.md, launcher, PC SETTINGS page, updater, RecompLauncher hooks | Our own, GPL-3. Code that names FIFA (menu data, button art, menu script hooks) is game-specific: rewrite, don't copy. |
+| **SDK fork** (`fifa-street-3-rexglue-sdk`, branch `fifastreet3`, head `b529aec1`) | The recompiler and runtime: input scripts (`snap`, `set`, `quit`), `hid_virtual_pad`, `present_capture_interval_ms`, SDL controllers, launcher and settings overlay, frame pacing (`vblank_from_display`, `frame_rate_even`), shader prebuild, Vulkan work cuts | New local branch `forza3` from `fifastreet3`. Forza-only fixes go there as small, documented commits. |
+| [fm4-static-recomp](https://github.com/i2kiselev/fm4-static-recomp) | **Method** from the closest game (Turn 10, same engine family): see 3.1 | BSD-3, ShiftGlue SDK. **We stay on ReXGlue.** Ideas only, no code copied unless its licence fits and it's credited. |
+| [rexglue-sdk upstream](https://github.com/rexglue/rexglue-sdk), docs.rexglue.com | Fixes newer than our fork | Pull single fixes when Forza needs them, not whole updates. |
+| [Skate1Recompiled](https://github.com/cookingwithsimon/Skate1Recompiled) | Where FS3's layout and tools came from | GPL-3. |
+| [Condemned2Recomp](https://github.com/psxrestore/Condemned2Recomp) | Function config split; **title-update handling** (`.xexp`) | BSD-3. Read before Phase 1's TU decision. |
+| [PGR4_2026](https://github.com/tazzkiller/PGR4_2026) | Another racing game: `analysis.toml`, setjmp/longjmp, SEH funclets, CRT mapping, import audit | **No licence: read, copy nothing.** |
+
+### 3.1 From fm4-static-recomp (method)
+
+Read at v0.3.3 (2026-12-13), through the GitHub API; nothing cloned or run. **ShiftGlue is itself a fork of
+ReXGlue** (via Pinyon Shift, the Forza Horizon port): same `rex::` namespace, `rexglue codegen`, same analysis TOML
+keys. So its method carries over almost one to one. It has nothing on Forza 3 (its issue "FM3?" says maybe later).
+
+| Idea | How FM4 does it | What we do |
+|---|---|---|
+| Supported discs | `config/supported-discs.json`: title ID, per release media ID + code image + SHA-256 of every extracted file; disc 2 as a list of STFS packages with size and SHA-256. No ISO hash, no TU. | Same shape, plus the ISO SHA-1s and version/region the brief asks for. |
+| Code-image check | Build is tied to one `default.xex` (SHA-256 at build time); at run time, before the module starts, the game folder's `default.xex` is hashed and a mismatch stops with a message box. | Same, in our app's path hook. |
+| Disc 2 / DLC | Disc 2 is STFS packages, installed through the SDK `ContentManager` into the user data's `<title>/00000002` (marketplace content); DLC licence bits set to all. | Expect the same for FM3: Phase 1 checks disc 2's layout. |
+| Title update | Not applied. | We decide in Phase 1 (section 5). |
+| Debug / A-B options | `DEBUG_OPTIONS.md`: console pacing on/off, vblank overrides, a physics CSV log (`fm4_physics_log`), hook census, draw skip/log, resolve dumps, readback switches, XMA fix switches, each one an option. | A `docs/DEBUG_OPTIONS.md` from day one, every switch listed with its default. |
+| Honest FPS | Counts **guest frames submitted** (not host presents), over ≥250 ms windows; real pacing from a per-frame trace (guest swap / consumed / present timestamps). Disabled an SDK dialog that caused extra presents. | Our counter and `frame_stats.py` report guest frames and host presents separately. |
+| Scripted routes | Lines `<start s> <duration s> <controls>`; `@event` re-anchors times to a game event fired from a hook (e.g. a screen appearing); screen known from logged UI strings; routes push against a list's edge first, then count. | Our fork's input scripts plus **event anchors** (wait for a screen, not a clock): fixes FS3's wall-clock drift. |
+| Codegen | Scripts add every "not in any function" target and pointer-only code; hand `[[switch_tables]]`; setjmp/longjmp hooks; `[rexcrt]` maps the CRT's fibers to host fibers; a list of audio functions exempt from FMA emulation; ~50 mid-asm hooks. | Same tools idea; FS3's scanners first. Check FM3 for fibers. |
+| Engine facts (FM4) | Car physics **359 Hz** (`PhysicsSettings.ini`), substeps per tick from the real frame time; main loop once per vblank (every 2nd in menus); main thread is the CPU bottleneck; audio is **FMOD over XMA**; archives are `.zip` with LZX (method 21) members; game database `gamedb.slt` (SQLite); MSAA via predicated tiling chosen by render scenario; car thumbnails need resolve readback. | All **(expected)** for FM3; Phase 1 confirms each. |
+| Licence | BSD-3; SDK BSD-3 with LGPL FFmpeg/libmspack, GPL-2 binutils in the code generator; some game-derived data files. | We copy no code or data from it. |
+
+## 4. Lessons that apply from day one
+
+From FIFA Street 3 (NOTES.md there), checked first before debugging anything ourselves:
+
+1. **SDK fixes already in our fork**: the generated PCH includes `rex/platform/exceptions.h` (SEH titles); `<excpt.h>`
+   at file scope; `PM4_CONTEXT_UPDATE` and the XMA next-buffer message at debug; input scripts, `snap`, `set`.
+   Runtime config needs `gpu_plugin = 'xenos'`.
+2. **Pacing**: `vsync = false` fires vblank at 1000 Hz and a vblank-paced game runs fast. Keep `vsync = true`, lock the
+   guest vblank to the display (`vblank_from_display`). NVIDIA blocked `vkQueueSubmit` ~16 ms with immediate/mailbox
+   present in borderless: FIFO fixed it. Raise the Windows timer resolution (1 ms waits became 16 ms).
+3. **Even motion**: 60 FPS can't be even on 144/165 Hz; the "Automatic" frame rate is in the fork already. Don't rely on
+   switching the display's refresh rate (Windows 11 fakes it on G-Sync displays).
+4. **Renderer choice is measured, not assumed.** FS3: D3D12 washed players out, Vulkan was right; host render targets
+   vs FSI compared per scene; host was faster on the Deck. Forza does the same comparison in Phase 3-5.
+5. **CPU reads of GPU-drawn images** come back black unless resolve readback is on for them. Forza candidates
+   **(expected)**: photo mode, the paint/vinyl editor preview, car thumbnails, storefront/garage pictures, replays'
+   saved thumbnails.
+6. **Byte-offset jump tables with no bounds check** in the function itself: pin as `[[switch_tables]]` with the size
+   the callers enforce.
+7. **Missed-function scan rules**: data pointers only to a valid first instruction; lis/addi pointers only when their
+   first instruction touches no r14-r31; never inside a function .pdata already covers.
+8. **Test-loop traps**: wall-clock input timing drifts, so start scripts from a saved profile and leave 5-6 s between
+   menu presses; quote paths with spaces (this project's path has two); don't name a tool after a Python module;
+   `PrintWindow` / `SetForegroundWindow` block on the game's window thread; stopping the task that launched the game
+   kills the game.
+9. **Pictures through the game**: input-script `snap` and `present_capture_interval_ms`, never screen copies.
+10. **Wide pictures**: the game may have no memory for more than 1920x1080 of pixels: draw fewer lines at a larger
+    GPU draw scale. Wider views show where the world model ends: fill it.
+11. **Releases**: Windows by the release script, Linux in WSL Ubuntu 24.04 (glibc 2.39 = SteamOS). Push the SDK fork
+    before the main repo; full commit sha in `gh release create --target`; check hashes after upload.
+12. **Local AI helper** (`F:\AI\scripts\local_helper.py`): for 20+ similar items (describing snap sheets, sorting
+    log lines or player reports, summarising long logs). Not for debugging, reverse engineering or code. Its answers
+    are spot-checked. **Never running during a game, FPS, stutter or timing test**: `--stop` before those.
+
+Rules for the whole project (from the brief): ask before installing anything and before every commit to a public
+place, push, release or public post; no game files in the repo or a release; test copies only (never the disc images,
+real saves or other projects); measured, not guessed; compare with the console before "fixing"; every change from
+stock behaviour has a switch; a "Tried and wrong" list in NOTES.md; stop only programs I started, by process id; don't
+change system settings; **performance baseline: the Steam Deck at 1280x720, locked 60** (or the console's own rate in
+modes that run lower).
+
+## 5. Stage A: the 1:1 port
+
+Rules for all of Stage A: stock game code, no hooks that change behaviour, the console's own render size (1280x720
+**(expected)**), original frame rate and pacing, `vsync = true`, controller (and wheel) input only, no added UI. Only
+fixes that make the PC result match the console, each written down with its evidence and behind a switch.
+
+### Phase 0: setup
+- `git init` (local); `.gitignore` for `game/`, `generated/`, `work/`, `out/`, `dist/`, `*.iso`, `*.xex`, `*.xexp`,
+  `*.log`, `/Xenia Canary/`, and the two disc images in the project folder.
+- From the FS3 layout: `forza3_manifest.toml`, `CMakeLists.txt`, `CMakePresets.json`, `devenv.bat`, `config/`
+  (`forza3_functions.toml`, `forza3_scanned.toml`, `forza3.runtime.toml`), `src/` (main, app, hooks), `tools/`
+  (the game-independent ones, with paths and ranges made parameters), `tests/input/`, `docs/`, `packaging/`.
+- SDK: `third_party/rexglue-sdk` submodule = the fork, new local branch `forza3` from `fifastreet3`.
+- **Done when:** the `rexglue` tool builds and runs on this PC.
+
+### Phase 1: know the game
+- Extract both discs to `game/` (copies; the images stay untouched). Confirm from the files: two discs, what disc 2
+  holds and how the console installs it (an STFS content package, or a disc-install cache **(expected)**), whether a
+  title update or DLC is present or needed, and what "Ultimate Collection" changes over the 2009 disc.
+- `config/supported-discs.json`: title ID, media ID, version, region, disc number, SHA-1 of
+  each image and of `default.xex` (and any `.xexp`). Other images are refused (or, as FS3 ended up doing, allowed with
+  an "untested" warning: your call at release time).
+- `rexgluerd dump-xex`: image base, size, sections, entry point, compression/encryption, imports. Audit every kernel
+  and XAM import against the SDK (implemented / stub / missing). Content, install and marketplace calls
+  (`XamContent*`, `XamShowMarketplace*`, `XContent*`), user/profile, storage-device and Live calls matter most here.
+- Find setjmp/longjmp, SEH (`__C_specific_handler`, `RtlUnwind`), extra modules (`.xexp`, other XEX, `.dll`-style
+  XEX), threads the game creates and their affinities.
+- **1:1 target, decided with you:** what a patched retail console with disc 2 installed runs, unless the files give a
+  reason not to.
+- Data: archives (`.zip` with LZX members, as FM4 **(expected)**), movie format, audio (FMOD over XMA, as FM4
+  **(expected)**), game database (SQLite `gamedb.slt` in FM4), save format
+  (profile, garage, liveries, replays, photos), how the installed disc-2 content is read at runtime.
+- Engine facts to measure, not assume: physics tick (FM4: 359 Hz from `PhysicsSettings.ini`, substeps from the real frame time **(expected)**), render size and MSAA, frame rate per mode
+  (race, menus, showroom, photo mode, replays, split screen), thread layout, predicated tiling, memexport use.
+- Reference set captured in Xenia Canary (and footage list) for the scenes in section 6.
+- **Done when:** `docs/ANALYSIS.md` holds all of the above.
+
+### Phase 2: clean codegen
+- Codegen; fix unresolved calls in `config/forza3_functions.toml`: setjmp/longjmp without .pdata, leaf functions
+  reached by tail branches, this-adjust thunks, byte-offset jump tables without a bounds check (pin as
+  `[[switch_tables]]` with the size the callers enforce). FS3's scanners (`scan_data_ptrs.py`, `scan_code_ptrs.py`,
+  `pick_missed.py`) pointed at this game's .text, rules from 4.7. Second scan finds nothing new.
+- A title update, if it is the target, means codegen against the patched image (Condemned 2 / PGR4 show how).
+- **Done when:** zero unresolved calls, zero fatal stubs, the exe links.
+
+### Phase 3: boot
+- Crashes one by one with the guest backtrace, in a numbered boot log in NOTES.md.
+- **Scripted loop on day one:** `tools/iterate.ps1` (codegen, build, copy, run, log tail), `tools/run_script.ps1`
+  (launch with `--input_script`, fresh user-data folder per run under `work/userdata/`, `snap` frames, log copied to
+  `work/runs/`), `snapsheet.py`. A change is tested before and after in minutes.
+- Disc 2 content mounted the way the console sees it once installed (decided in Phase 1).
+- **Done when:** the intro movies play and the title screen shows with no crash.
+
+### Phase 4: everything works
+In this order, each with a `tests/input/` route and a PARITY.md row:
+1. Front end: profile, menus, the online items failing as on a console without Xbox Live.
+2. **One race start to finish** (quick race, one car, one track): grid, countdown, laps, finish, results.
+3. Audio: engines, tyres, music, crowd, menu sounds; no XMA errors.
+4. All movies.
+5. Controller and rumble; the **Xbox 360 wheel** with force feedback, if the game supports it (and how it asks for it).
+6. Profile and saves: create, save, quit, load; garage, settings, career progress.
+7. Every offline mode: career (season play), quick race / free play, time trial, drift, and the rest the menus offer.
+8. Car and track list **including disc-2 content and DLC**.
+9. Paint and vinyl editor, photo mode, replays (watch, save, load), storefront/auction failing offline as on console.
+10. Split screen (2 players).
+- **Done when:** every row in `docs/PARITY.md` works, and two hours of play have no crash.
+
+### Phase 5: prove 1:1
+Work through the gate in section 6. Each difference is fixed, or shown to be the original look with reference
+evidence. You sign off; I don't declare it.
+
+### Phase 6: package
+- A portable folder: exe, runtime DLLs (incl. `rexgpu-xenos`), the VC++ runtime, `forza3.toml`, README, licences,
+  `VERSION`, `recomplauncher.json`. **No game files.** Tested from a clean folder elsewhere before any release.
+
+## 6. The 1:1 gate (Stage A is finished only when all of these hold)
+
+| Area | Check | Evidence |
+|---|---|---|
+| Picture | Same-spot screenshots match the reference at the console's resolution: geometry, textures, car paint and reflections, lighting, shadows, post effects (bloom, motion blur if any), HUD, fonts | Side-by-side sets: menus, garage/showroom, several tracks, cockpit/bumper/chase cams, replays, photo mode |
+| Movies | Every movie plays, right colours, in sync | List of all movie files, each ticked |
+| Audio | Engines (per car class), tyres, collisions, music, crowd, menu sounds; right pitch and mix, no crackle or drift | Recordings vs reference; no XMA errors in the log |
+| Timing | Same frame rate per mode and same game speed as the console | Stopwatch: **lap times and race clocks vs console footage**; frame-time logs |
+| Physics | Same car behaviour | **A replayed recorded input gives the same lap time** (if the game is deterministic; Phase 1 finds out) and the same lap as the console footage where we can match setups |
+| Input | All buttons, sticks, triggers (analog throttle/brake), rumble; wheel and force feedback if supported; no added latency beyond the display's | Scripted input tests, latency measurement |
+| Saves | Create, save, load; a real console save loads here if you have one | Save round trip |
+| Stability | No crash, no hang, no frame over 2x target in a 2-hour session; memory flat | Hitch log, committed-memory log |
+| Content | Every mode, car, track and DLC reachable | Checklist |
+
+## 7. Stage B: a native-feeling PC port
+
+Starts only after your sign-off on section 6. Rule kept for good: **every option's default reproduces the Xbox 360
+exactly.** A new feature is an option, never a changed default.
+
+### The recipe (every option, the same way, as in FS3)
+1. A setting in `forza3.user.toml` (a cvar) whose default is the console behaviour.
+2. **The same row in three places with the same choices**: the in-game settings page (inside the game's own menus),
+   the game's launcher, and `packaging/recomplauncher.json` (`set` per choice, `defaults` = the game's default).
+   Add a row to one and you add it to all three.
+3. A 1:1 A/B test: option off = console picture/behaviour (freeze a frame under the pause menu, snap, switch on, snap,
+   switch off, snap: "back off" equals defaults pixel for pixel, `tools/imgdiff.py`).
+4. A release-notes line: what it does, its default, applies now or at restart.
+
+### Likely options (order decided with you after Stage A)
+| Option | Notes |
+|---|---|
+| Resolution and render scale | FS3's rows; check the half-pixel-offset seam fix applies here |
+| Aspect ratio 16:10 / 21:9 / 32:9, HUD at the edges | Field of view per camera; fill where the world model ends |
+| Frame rate above 60 at the real game speed | **Hardest item.** With a fixed physics tick the simulation must stay at the console rate (interpolated presentation) or every step must scale. Measure lap times vs 60 FPS; never changes the default |
+| Upscaling (FSR 1 / CAS), anti-aliasing, texture filtering | From the fork |
+| Controllers (SDL), keyboard | From the fork; keyboard steering needs its own smoothing |
+| **Racing wheels with force feedback** | SDL haptics / DirectInput FFB mapped from the game's own wheel output |
+| Settings page in the game's menus, in-app updater, Linux and Steam Deck builds | As FS3 |
+
+### RecompLauncher (from the first release on)
+- `packaging/recomplauncher.json` from FS3's. **The schema supports several discs and an update**: inputs with role
+  `disc` (ids `disc1`, `disc2`, labels "Disc 1"/"Disc 2", a `check` on each, no `game` input) and role `update`
+  (and `dlc`). Each is passed to the program by its own argument (`--disc1={input:disc1}`). The schema notes "no
+  multidisc hashing", so the game checks the discs itself. Both discs, `check.ids` = this game's title ID,
+  `--launcher=false`, `{install}/forza3.user.toml` with `game_path`, saves and logs folders.
+- `RECOMPLAUNCHER=1`: saves to `RECOMPLAUNCHER_DATA`, shader cache to its `cache` subfolder; an explicit
+  `user_data_root` / `cache_root` still wins; the game's own update check and its "check at start" row are off and the
+  Updates page says RecompLauncher updates the game (FS3: `src/fifastreet3_app.h`, `src/fifastreet3_update.cpp`).
+- Every release (Windows and Linux) carries `recomplauncher.json`; before each release: validate against the schema
+  (WSL `python3` + `jsonschema`) and check the JSON parses. Listing in the catalog: ask you first.
+
+## 8. Risks
+
+- **Size and speed.** Forza 3 is a much bigger, more CPU-heavy game than FIFA Street 3 (several busy threads, a fast
+  physics tick **(expected)**). A locked 60 at 720p on the Steam Deck is the target and may be the hardest part of
+  Stage A, not Stage B. Profile early (Phase 3), on the Deck as well as the PC.
+- **Disc 2 install.** If the game expects installed content in a specific package form, we must present disc 2 the
+  same way (and RecompLauncher must pass both discs). Found in Phase 1.
+- **Title update.** If the 1:1 target needs one and the Ultimate Collection doesn't already include it, codegen works
+  on the patched image, and RecompLauncher needs an `update` input.
+- **SDK gaps**: content/marketplace, storage-device, wheel/force-feedback and Live calls may be stubs. Found in the
+  import audit; fixed in the `forza3` branch as small patches.
+- **GPU**: heavy use of resolves, predicated tiling, MSAA and maybe memexport; readback paths for photos and liveries
+  cost frame time. Renderer path chosen by comparison against the reference, as in FS3.
+- **Determinism**: if physics isn't deterministic across runs, the "same lap from recorded input" check becomes a
+  statistical one (lap-time spread vs Xenia's and the console's).
+- **Nothing here has been run yet.**
