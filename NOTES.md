@@ -333,6 +333,20 @@ Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in l
   the car maps to R uv (0.74, 0.68), just outside the blurred silhouette (u 0.3-0.7). Console frames with the
   same sun/heading are still needed to tell whether our R silhouette is too small/placed wrong or whether the
   blur pass (rdshfix event 3175) loses it.
+- **Sun direction is track data, loaded verbatim** (2026-12-15): `sub_828038F8` takes the shadow light
+  direction from the track-lighting object (vcall 44 of `52(r31)`): byte +96 = `OverrideShadowLightDirection`,
+  +100/+104 = `ShadowEnds` 85/200, +112 = `ShadowLightDirection`, all from the track's TrackSettings.xml. Camino
+  Viejo de Montserrat is `Tracks/CrownJewel`: x=0.714145 y=-0.680362 z=-0.164636, exactly what guest memory
+  holds (mscan6, 0x43056780). The showroom (`UITrack`) uses the same vector. So the sun is almost straight
+  behind the cars on the start straight (3.6 deg off their heading, 43 deg up) on the console too.
+- Console grid (3:13-3:14, "GO!"): our green car has its shadow under the body like the console; the console's
+  darker patch to the left of the moving green car can't be this sun's shadow and can't be told apart from
+  rubbered road at video quality. Not evidence of a bug.
+- Car select / showroom: ours (rdgrid1/showroom.png) has the soft dark shadow under the car like the console at
+  1:54-2:04 (the only car screen before the first race in the reference video). Which screen the owner saw
+  without a shadow is still to be asked.
+- Red/white boards at the first corner (3:19-3:20): ours (rdcorner1/corner.png) shows the same red boards with
+  white arrows as the console - not a bug. Draws 11329/11333 in rdcorner1 are their frames.
 - Next: capture at the console's 3:34-3:42 spot (sun on the car's right), check R along the road left of the
   car; compare the blur pass output with its 512x512 input.
 - Tools: `tools/rd/spv_debug_out.py` (make a pixel shader output chosen SPIR-V values; RenderDoc's debugger
@@ -340,8 +354,12 @@ Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in l
   `tools/rd/drawstate.py` RD_SHADER=Vertex, `tools/rd/shadowconst.py` (c13-18 of the shadow-map road draws),
   `tools/rd/vpscan.py` (viewport, depth target, RD_NCONST constants per draw), `tools/memscan.py` /
   `tools/memdump.py` (read a running game's guest memory, read-only; guest base is 0x200000000 in current
-  builds), SDK `--debug_watch_guest_write=ADDR[:LEN]` (hardware write breakpoint, logs the host RIP; resolve
-  with `llvm-symbolizer --obj=forza3.exe 0x140000000+offset`).
+  builds), SDK `--debug_watch_guest_write=ADDR[:LEN]` (hardware write breakpoint, logs module+offset of the writer and
+  five callers; resolve forza3.exe offsets with `llvm-symbolizer --obj=forza3.exe 0x140000000+offset`), SDK
+  `--debug_watch_guest_pattern=w1,w2,...@offset[@seconds]` (finds the words in guest 0x40000000-0x7EFFFFFF -
+  once after the delay, or every 200 ms from start - and watches match+offset; for heap objects that move per
+  run), `tools/memfloat.py` (find floats by value, any order/sign). Note: an SDK-only change relinks
+  rexruntimerd.dll but does not copy it next to forza3.exe; copy it from third_party/rexglue-sdk/out/win-amd64.
 
 ### Stutter on a first run (owner's drive, log forza3_132)
 
@@ -371,6 +389,8 @@ warm cache from all test runs is `work\cache`: pass `--cache_root="...\work\cach
 
 ## Tried and wrong
 
+- Sun shadow "90 deg off" (a component swap in the sun direction): wrong - the direction is the track's own
+  ShadowLightDirection, loaded as-is (see "Missing sun shadow on the road").
 - Road streaks: zero-filling pages on commit (NT semantics; `zero_on_commit`, patch kept in
   work/patches/zero_on_commit.diff) - still streaky in 2 of 3 runs (zero1, zero2): the strips come from the
   game's own pool, not a kernel allocation. Reverted.

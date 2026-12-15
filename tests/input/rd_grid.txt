@@ -1,0 +1,19 @@
+# To the race grid, snap and RenderDoc capture during the countdown (car standing; console grid at YouTube Fpk5r0SRkj0 3:25). Run with -RenderDoc.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+126000 snap grid
+126100 set renderdoc_capture_guest_frame true
+131000 quit
