@@ -344,7 +344,7 @@ reuses to be clear (something that zeroes it on the console that we skip), or th
 puts them over old data. Next: find the code that allocates the strips (break on the fetch constant writes /
 the allocator returning 0x0A... addresses) and what it does with the memory on the console path.
 
-### Missing sun shadow on the road - open
+### Missing sun shadow on the road - matches the console (owner confirmed the car list)
 
 Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in live runs:
 - The road draws (7763 left lane/kerbs, 7772 others) take `min(R, G)` of slot 11, a 256x256 R16G16_UNORM
@@ -377,8 +377,8 @@ Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in l
   darker patch to the left of the moving green car can't be this sun's shadow and can't be told apart from
   rubbered road at video quality. Not evidence of a bug.
 - Car select / showroom: ours (rdgrid1/showroom.png) has the soft dark shadow under the car like the console at
-  1:54-2:04 (the only car screen before the first race in the reference video). Which screen the owner saw
-  without a shadow is still to be asked.
+  1:54-2:04 (the only car screen before the first race in the reference video). The owner confirmed (2026-12-15,
+  18:10) that the car-list screen now shows the car shadow; only the road is still wrong.
 - Red/white boards at the first corner (3:19-3:20): ours (rdcorner1/corner.png) shows the same red boards with
   white arrows as the console - not a bug. Draws 11329/11333 in rdcorner1 are their frames.
 - Next: capture at the console's 3:34-3:42 spot (sun on the car's right), check R along the road left of the
@@ -390,7 +390,7 @@ Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in l
   `tools/memdump.py` (read a running game's guest memory, read-only; guest base is 0x200000000 in current
   builds), SDK `--debug_watch_guest_write=ADDR[:LEN]` (hardware write breakpoint, logs module+offset of the writer and
   five callers; resolve forza3.exe offsets with `llvm-symbolizer --obj=forza3.exe 0x140000000+offset`), SDK
-  `--debug_watch_guest_pattern=w1,w2,...@offset[@seconds]` (finds the words in guest 0x40000000-0x7EFFFFFF -
+  `--debug_watch_guest_pattern=w1,w2,...@offset[@seconds]` (finds the words in guest 0x00010000-0x7EFFFFFF; `*` matches any word -
   once after the delay, or every 200 ms from start - and watches match+offset; for heap objects that move per
   run), `tools/memfloat.py` (find floats by value, any order/sign), `tools/memmask.py` (find dwords
   under a mask, e.g. texture fetch constants), SDK `--debug_watch_guest_file=PATH` (relative path without spaces;
