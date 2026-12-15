@@ -1,0 +1,32 @@
+# race_drive.txt to 4 s after the start, then 12 snaps ~1 frame apart to look for flicker.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 log go
+128000 trigger R 1.0 80000
+130000 snap drive130
+135000 snap b0
+135017 snap b1
+135034 snap b2
+135051 snap b3
+135068 snap b4
+135085 snap b5
+135102 snap b6
+135119 snap b7
+135136 snap b8
+135153 snap b9
+135170 snap b10
+135187 snap b11
+137000 quit

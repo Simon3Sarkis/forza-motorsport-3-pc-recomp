@@ -257,6 +257,45 @@ Still seen by the compare in every run, before and after the fix: 1-5 pages at 1
 `00 00 04 00 .. 01` patterns, GPU float data). Probably a buffer the CPU is rewriting for the next frame while the
 compare runs; not confirmed.
 
+### Compared with console footage (YouTube Fpk5r0SRkj0, 360 playthrough part 1)
+
+- 3:25 grid, 3:34-3:42 first corners, 6:00 intro race: every car casts a **dark sun shadow to its left** on the
+  road; the asphalt is smooth dark grey.
+- 6:30 CAR SELECT (white showroom): a soft grey shadow under the car.
+- Ours (drivefix1, rdroad, rburst1): no sun shadow on the road and none in the showroom - still open after the
+  16-bit fix above; and bright dashes/streaks over the asphalt (next section).
+
+### Road streaks (all GPUs, with and without the 16-bit fix) - open
+
+**Seen:** bright grey dashes all over the asphalt, along the driving direction, worst near the camera; strength
+changes between runs (rburst1: whole road whitish). The owner's "flickering road" in the intro race. The console
+road at the same spots (3:34-3:42) has none. Same with `resolve_16bpc_number_format=false
+spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
+
+**Chain** (rdroad capture, tests/input/rd_drive.txt; pixel 1172,38 of the HDR target):
+- One road draw (7772) writes the pixel; streak pixel 0.367 vs neighbour 0.248.
+- Its shader adds texture slot 0 straight onto the asphalt colour: r10 = tex0.wxyz, r11.xyz = r10.yzw + c1.xyz
+  (c1 = 0.29 grey).
+- Slot 0: k_8_8_8_8, 512x512, 10 mips, tiled, swizzle zyxw. Its mip 0 holds exactly the streak pattern (thin
+  bright parallel lines on black, all four channels alike). The other road textures are fine: slot 1 tyre marks
+  (BC3), slot 2 asphalt (BC3), slot 7 (BC1), slot 11 shadow map.
+- The texture is **rendered by the game every frame, not loaded from disc**: logging its memory
+  (`debug_log_shared_memory_range`, `debug_log_texture_loads_range`, run rlog1) shows the GPU writing its
+  mip levels about 300 times each in 30 s (resolves of 0x40000, 0x10000, 0x4000, 0x1000 bytes = mips 1, 2, 3, 4+),
+  and the texture cache reloading the mips 2709 times. Its address changes between runs (09296000 in rdroad,
+  09170000 in rlog1).
+
+**Next:** find the draws that render this texture's level 0 and the resolves that build its mips (in rdroad,
+before event 7772), and compare their output with what the road needs (a smooth overlay). The constant mip
+reloads are also a CPU/GPU cost to look at.
+
+### Stutter on a first run (owner's drive, log forza3_132)
+
+"[first use] frame held back: a pipeline is still being built" and bursts of 40+ background pipelines (up to
+438 ms) at the car-select screen: an empty shader cache. That run used `work/userdata/play/cache` (the default
+`<user data>/cache`), which was saved correctly; the next run with the same folder preloads those pipelines. The
+warm cache from all test runs is `work\cache`: pass `--cache_root="...\work\cache"` to use it.
+
 ## Test loop
 
 - `tools/iterate.ps1 [-RunSeconds N] [-SkipCodegen] [-SkipBuild]`: codegen, build, copy DLLs + config, junction

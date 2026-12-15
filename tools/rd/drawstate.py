@@ -43,7 +43,7 @@ try:
         if refl:
             targets = ctl.GetDisassemblyTargets(True)
             dis = ctl.DisassembleShader(ps.GetGraphicsPipelineObject(), refl, targets[0])
-            w('--- ps disassembly (%s)' % targets[0]); w(dis[:12000])
+            w('--- ps disassembly (%s)' % targets[0]); w(dis[:int(os.environ.get("RD_DIS_MAX", "12000"))])
             for i, cb in enumerate(refl.constantBlocks):
                 try:
                     bind = ps.GetConstantBlock(rd.ShaderStage.Pixel, i, 0)
