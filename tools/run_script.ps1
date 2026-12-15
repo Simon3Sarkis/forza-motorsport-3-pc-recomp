@@ -1,12 +1,13 @@
 # Run the game with a test input script, take screenshots, and wait for the script's quit.
 # Usage: & .\tools\run_script.ps1 -Script tests\input\press_start.txt -At 10,20,30 [-Name run1] [-Timeout 180]
 #        [-Save work\saves\main_menu]   start from a copy of this user-data folder (default: empty)
+#        [-RenderDoc]  start under RenderDoc; `set renderdoc_capture 1` in the script captures a frame to work\rdc\<Name>\
 # Every run gets its own user-data folder, work\userdata\<Name> (saves, profiles), so runs repeat;
 # the shader cache is shared (work\cache). Your normal Documents\forza3 folder is not used.
 # Screenshots go to work\snaps\<Name>_<t>s.png (t = seconds since the game started); the game's log
 # is copied to work\runs\<Name>.log.
 param([Parameter(Mandatory = $true)][string]$Script, [int[]]$At = @(), [string]$Name = '',
-      [int]$Timeout = 300, [string]$Save = '', [string[]]$GameArgs = @(), [string]$Cache = '')
+      [int]$Timeout = 300, [string]$Save = '', [string[]]$GameArgs = @(), [string]$Cache = '', [switch]$RenderDoc)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -33,9 +34,15 @@ $before = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log -ErrorAction Silen
 # (converted to .png at the end). They can't be covered by other windows, unlike -At screen copies.
 $snapDir = Join-Path $root "work\snaps\$Name"
 $args = @("--input_script=`"$scriptPath`"", "--user_data_root=`"$userData`"", "--cache_root=`"$cache`"",
-          "--input_script_snap_dir=`"$snapDir`"", "--dlc_content_root=`"$(Join-Path $root 'work\dlc')`"") + $GameArgs
+          "--input_script_snap_dir=`"$snapDir`"", "--dlc_content_root=`"$(Join-Path $root 'work\dlc')`"", "--log_max_file_size_mb=1024") + $GameArgs
 # Only the process started here is waited for and, on a time-out, stopped (by its id).
-$game = Start-Process (Join-Path $bin 'forza3.exe') -WorkingDirectory $bin -ArgumentList $args -PassThru
+if ($RenderDoc) {
+  $rdc = Join-Path $root "work\rdc\$Name"; New-Item -ItemType Directory -Force $rdc | Out-Null
+  $rdArgs = @('capture', '-w', '-d', "`"$bin`"", '-c', "`"$(Join-Path $rdc 'frame')`"", "`"$(Join-Path $bin 'forza3.exe')`"") + $args
+  $game = Start-Process 'C:\Program Files\RenderDoc\renderdoccmd.exe' -WorkingDirectory $bin -ArgumentList $rdArgs -PassThru
+} else {
+  $game = Start-Process (Join-Path $bin 'forza3.exe') -WorkingDirectory $bin -ArgumentList $args -PassThru
+}
 Start-Sleep -Seconds 1
 "run $Name"
 if ($At.Count -gt 0) { & (Join-Path $PSScriptRoot 'snap.ps1') -NoLaunch -At $At -Prefix $Name }
@@ -43,6 +50,8 @@ if ($At.Count -gt 0) { & (Join-Path $PSScriptRoot 'snap.ps1') -NoLaunch -At $At 
 $deadline = (Get-Date).AddSeconds($Timeout)
 while (-not $game.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
 if (-not $game.HasExited) {
+  # Under RenderDoc the game is renderdoccmd's child: stop that child (by id) first.
+  Get-CimInstance Win32_Process -Filter "ParentProcessId=$($game.Id)" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
   Stop-Process -Id $game.Id -Force; "timed out after ${Timeout}s (script had no quit, or the game hung)"
 }
 

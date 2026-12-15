@@ -100,6 +100,24 @@ Open, seen in first1 (to compare with the console before changing anything):
 - `XmaContext 46: input offset 32799 exceeds buffer size 16384` once.
 - One "Skipping Vulkan frame presentation due to async placeholder draw usage".
 
+## Phase 4: rendering (2026-12-15, night)
+
+RenderDoc capture of a whole guest frame: run `tools/run_script.ps1 -RenderDoc` with a script line
+`set renderdoc_capture_guest_frame true` (SDK cvar, swap to swap). Read the capture with the qrenderdoc scripts in
+`tools/rd/` (summary, stages, inputs, drawstate, pixhist). Capture: work/rdc/rd2/frame_capture_2.rdc (race).
+
+- **Empty resolves are harmless**: the game uses predicated tiling (3 bands: rows 0-256, 256-512, 512-720) and
+  replays each resolve per band; for the bands it doesn't cover it is outside the scissor, as on the console.
+  Failed draws don't stop the command buffer. Logging now reports each distinct empty resolve once.
+- **Speckles**: the scene target (guest 7e3, 0..31.875) holds -65504..1992 on the host render-target path
+  (RGBA16F, no clamp). Gone with `render_target_path_vulkan=fsi`. To fix for the FBO path (Steam Deck has no FSI).
+- **Darkness**: the post chain (downsample -> R32F luminance -> 32x32 exposure read by the final combine's vertex
+  shader, bloom 320x192) is all zeros. First zero: event 16806, a downsample of the (fine) resolved scene, runs
+  with **depth test on, compare NEVER** (pixel history: nothing passes). Next: log the guest RB_DEPTHCONTROL /
+  RB_MODECONTROL for such draws and find why the guest state says NEVER (stale register, predicated write, or a
+  console rule that ignores depth without a depth surface).
+- Ruled out for the darkness: async shader compilation, resolve readback (fast/full), FSI path.
+
 ## Test loop
 
 - `tools/iterate.ps1 [-RunSeconds N] [-SkipCodegen] [-SkipBuild]`: codegen, build, copy DLLs + config, junction
@@ -112,4 +130,5 @@ Open, seen in first1 (to compare with the console before changing anything):
 
 ## Tried and wrong
 
-(empty)
+- `async_shader_compilation=false`, `readback_resolve=fast|full`, `readback_memexport=true`,
+  `render_target_path_vulkan=fsi`: none fixes the dark 3D (fsi removes the speckles only).

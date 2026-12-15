@@ -33,6 +33,7 @@ set(FORZA3_SOURCES
     src/main.cpp
     src/forza3_devices.cpp
     src/forza3_disc2.cpp
+    src/forza3_debug.cpp
 )
 
 # Exe/window icon: the game's cover art, so it is not committed. Drop your own src/forza3.ico in place.
@@ -50,6 +51,8 @@ endif()
 # Since SDK 0.10 the Xenos GPU emulation is a runtime-loaded plugin; this stages
 # rexgpu-xenos next to the exe (the runtime config selects it via gpu_plugin).
 rexglue_setup_target(forza3 GPU_PLUGINS xenos)
+# renderdoc_app.h, for the renderdoc_capture testing command (src/forza3_debug.cpp).
+target_include_directories(forza3 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/rexglue-sdk/thirdparty/renderdoc)
 
 # The SDK writes librexruntime into its own out/<platform> folder, but the host
 # only looks next to itself (@loader_path / $ORIGIN). Windows stages it via

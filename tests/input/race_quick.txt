@@ -1,0 +1,22 @@
+# Fresh profile to the first race as fast as the menus allow: frames of the showroom, the loading
+# screen and the race. Same inputs as first_run.txt (A every 6 s), fewer frames, quits at 135 s.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 snap race0
+131000 snap race1
+134000 snap race2
+135000 log end
+135001 quit

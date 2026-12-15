@@ -34,7 +34,7 @@ if (-not (Test-Path .\game)) { cmd /c mklink /J game "$(Join-Path $root 'game')"
 if (-not (Test-Path .\disc2) -and (Test-Path (Join-Path $root 'disc2'))) { cmd /c mklink /J disc2 "$(Join-Path $root 'disc2')" | Out-Null }
 
 # Disc 2's DLC is installed once into work\dlc and shared by every run.
-$p = Start-Process .\forza3.exe -PassThru -ArgumentList "--dlc_content_root=`"$(Join-Path $work 'dlc')`""
+$p = Start-Process .\forza3.exe -PassThru -ArgumentList "--dlc_content_root=`"$(Join-Path $work 'dlc')`" --log_max_file_size_mb=1024"
 $deadline = (Get-Date).AddSeconds($RunSeconds)
 while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
 $alive = -not $p.HasExited
