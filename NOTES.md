@@ -166,6 +166,42 @@ exp1fsi). Host path (default) is clean. FSI is not needed on any target GPU now.
 
 Both locked 60.0 fps, worst frame ~18 ms, one 42.8 ms hitch on host. GPU far from limit; not informative.
 
+### Car shadow box (all GPUs): 16-bit integer resolves and textures - fixed
+
+**Seen:** a dark rectangle on the road around the player's car (and the cars near it), with hard
+edges; showroom car too dark, rims almost black. Same on NVIDIA and the AMD iGPU.
+
+**Chain** (RenderDoc, rdshadow): the game draws a top-down height map of the nearby cars into a
+k_16_16 render target, resolves it to a k_16_16 texture (1BE83000), blurs it into a second
+k_16_16 target and resolves that to 1BF83000; the road and car shaders sample the result. Inside
+the map's area the road shader darkens by the map's R channel, which was 0 everywhere -> the box.
+
+**Cause, from the game's own registers** (`debug_log_fixed16_resolves`, fetch constants in the
+capture):
+- Height map resolve: RB_COPY_DEST_INFO number format 3 (**signed integer**), exponent bias +10;
+  read back with fetch constant num_format = **integer**, signed, exp_adjust -15. On the GPU that
+  is round(v * 2^10) stored as int16, read as int * 2^-15 = v/32 (the k_16_16 target's +-32
+  range becomes +-1).
+- The SDK ignored both number formats: the resolve shaders always packed 16-bit destinations as
+  clamp(v, 0, 1) * 65535 (everything saturated to 0xFFFF), and texture fetches always returned
+  normalized values (raw / 32767, then * 2^-15 -> ~0). The blur pass then produced R = 0.
+- Second resolve: number format 0 (unsigned normalized), bias 0: the old packing was already right.
+
+**Fix** (each with its own switch, default on):
+- `resolve_16bpc_number_format`: resolves to k_16 / k_16_16 / k_16_16_16_16 follow the
+  destination number format (0 unorm as before, 1 snorm, 2 uint, 3 sint). The SDK has only the
+  compiled resolve shaders, so `tools/patch_resolve_spirv.py` patches the SPIR-V word arrays in
+  `vulkan_spirv/resolve_full_{16,32,64}bpp{,_scaled}_cs.h` (disassemble, add the packing paths,
+  reassemble, spirv-val). Off: the CPU passes number format 0, the shaders take the old path.
+- `spirv_texture_integer_num_format`: texture fetches with num_format = integer on 8- and
+  16-bit-per-component formats return the raw integer (normalized value * 255/127 or
+  65535/32767) before exp_adjust. Translator kVersion 21.
+
+**Result:** box gone, shadow map holds the car shapes (height map +-1 range as intended),
+showroom car lighting brighter with silver rims; NVIDIA and AMD match (shfix1, shoff1,
+shfixamd1, rdshfix). Cost on the AMD iGPU, race_perf: 33.3 ms with vs 33.0 ms without.
+Still to compare with console footage: the strength of the soft shadow under the car.
+
 ### Playing further (2026-12-15, NVIDIA, default settings)
 
 - **Audio** (audio2, `debug_audio_dump_raw`): 170 s of the guest's own frames, 6 channels all carrying sound, no
