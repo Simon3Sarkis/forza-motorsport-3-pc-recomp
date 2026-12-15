@@ -354,7 +354,19 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
   and every one of 1 MB+ (zt7, zt8) shows none covering the strip range (0x09BF0000-0x09FA8000), from boot to
   race. Another part of the game hands out that raw pool memory - most likely its texture-streaming cache,
   which also held the menu car pictures found in stale strips.
-- **Best lead**: header setup without XMemAlloc goes through the XGSetTextureHeader wrappers
+- **Parent block found** (pool1, temporary log hook on `sub_826F8808`, the game's pool allocator: r3 allocator
+  object from `sub_821E3670`, r4 heap id, r5 size, r6 alignment): 1 s after boot, heap 33 hands out a
+  **27 MB block, 0x19C811C bytes at physical 0x0954D000-0x0AF15000** (caller 0x827A6570); in that run every
+  strip (0x0A12C000-0x0A579000) lies inside it. It is a long-lived cache that menu pictures and the road strips
+  share; nothing writes a strip after it is placed. No file open fails during the race (only optional DLC
+  patch folders, fresh-profile files and the absent `update:` device at boot/menus), so no sign of a strip
+  load that fails on PC.
+- `sub_82788CF0` is a generic "texture from stream" loader (size from the first XGSetTextureHeader call,
+  memory from `sub_826F8808` heap 32, data read through the stream's vtable +40, base set by
+  `sub_8250DC98`); its four header calls are format variants, not four strips.
+- Next: read the code at 0x827A6570 (owner of the 27 MB block) and how it places strips - whether it is meant
+  to clear or fill a block before handing it out, and what decides the place.
+- Earlier lead (weaker now): header setup without XMemAlloc goes through the XGSetTextureHeader wrappers
   `sub_8250D9A8`/`DA18`/`DA90`/`DB00`/`DB78`/`DBD8` (-> `sub_8250D7A0` -> `sub_824ADC90`). `sub_82788CF0` calls
   `sub_8250D9A8` four times - the strips come in groups of four - and is the same function as in the stx
   read path (`sub_828A4D18` zip stream <- `sub_82788CF0` <- `sub_82870918`). So the code that streams the
