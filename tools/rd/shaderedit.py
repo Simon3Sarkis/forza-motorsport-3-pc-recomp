@@ -1,6 +1,6 @@
 # Run inside qrenderdoc. RD_IN capture, RD_OUT folder, RD_EVENT draw, RD_TEX texture to save, RD_N replays,
 # RD_SPV optional SPIR-V file that replaces the draw's pixel shader for the whole replay.
-# Writes orig.spv (the draw's pixel shader), <i>.png per replay and shaderedit.txt.
+# Writes orig.spv (the draw's pixel shader), <i>.png per replay, 0.raw (target texels) and shaderedit.txt.
 import os
 import renderdoc as rd
 def _replay_opts():
@@ -39,6 +39,8 @@ try:
         s = rd.TextureSave(); s.resourceId = tid; s.destType = rd.FileType.PNG
         s.alpha = rd.AlphaMapping.Discard
         ctl.SaveTexture(s, os.path.join(out, '%d.png' % i))
+        if i == 0:  # raw texel data of the target at the event (e.g. RGBA16F), for exact debug values
+            open(os.path.join(out, '0.raw'), 'wb').write(bytes(ctl.GetTextureData(tid, rd.Subresource(0, 0, 0))))
         log.write('replay %d saved\n' % i)
     ctl.Shutdown(); cap.Shutdown()
 except Exception:

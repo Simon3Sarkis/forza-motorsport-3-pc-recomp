@@ -310,6 +310,31 @@ reuses to be clear (something that zeroes it on the console that we skip), or th
 puts them over old data. Next: find the code that allocates the strips (break on the fetch constant writes /
 the allocator returning 0x0A... addresses) and what it does with the memory on the console path.
 
+### Missing sun shadow on the road - open (lookup matrix offset)
+
+Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix):
+- The road draws (7763 left lane/kerbs, 7772 others) take `min(R, G)` of slot 11, a 256x256 R16G16_UNORM map:
+  **R** = a soft blob for the player car, rendered at 256x256 with the player exactly at (0.5, 0.5) (depth
+  target 35851); **G** = the sun shadow of the cars from a wider view (depth target 23856, 4 cars, one at
+  (0.48, 0.51)). The map itself is right (t11/rg.png, blur_rg.png).
+- Lookup matrices in the road vertex shader: R uses c13-c15, G uses c16-c18. In every capture
+  `c16-18 = diag(s) * c13-15 + t` to 1e-7: the scale s (0.24, 0.41, 0.35 here) is plausible for the wider
+  view, but t = (-1.91, 3.53, -2.91) puts every road pixel at G uv ~(-1.8, 3.7), outside the map -> G = 1
+  (lit) everywhere -> no sun shadow. c13-15 maps the player car's position (47.78, -44.63, -698.50, from the
+  car's world matrix in draw 5808) to exactly (0.5, 0.5, 0.5); c16-18 maps it to (-1.80, 3.74, -2.73).
+- Replaying the road shader with t = 0.5 - 0.5*s (se7763/fix.spv) makes G shadows appear on the kerb ahead.
+  Not yet proven which side is wrong: if the G view were centred on another car (~85 m ahead), the lookup
+  would be right and the player car would simply be outside it. A car sits at the G centre in every capture,
+  which points at the lookup offset being wrong (computed on the CPU by the game).
+- Next: find the game code that builds c16-18 (memory scan for the matrices found nothing in plain form at
+  140 s, tools/memscan.py; next a write-watch or the shader-constant upload path), compare with the code that
+  builds the G render matrix.
+- Tools: `tools/rd/spv_debug_out.py` (make a pixel shader output chosen SPIR-V values; RenderDoc's debugger
+  can't step these shaders), `tools/rd/shaderedit.py` now also writes the target's raw texels (0.raw),
+  `tools/rd/drawstate.py` RD_SHADER=Vertex, `tools/rd/shadowconst.py` (c13-18 of the shadow-map road draws),
+  `tools/rd/vpscan.py` (viewport, depth target and c0-c4 per draw), `tools/memscan.py` (search a running
+  game's guest memory, read-only).
+
 ### Stutter on a first run (owner's drive, log forza3_132)
 
 "[first use] frame held back: a pipeline is still being built" and bursts of 40+ background pipelines (up to

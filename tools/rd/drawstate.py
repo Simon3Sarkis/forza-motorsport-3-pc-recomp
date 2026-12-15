@@ -39,16 +39,17 @@ try:
                 w('vsout', i, [repr(x) for x in vals])
         except Exception as e:
             w('postvs failed', e)
-        refl = ps.GetShaderReflection(rd.ShaderStage.Pixel)
+        stage = getattr(rd.ShaderStage, os.environ.get('RD_SHADER', 'Pixel'))
+        refl = ps.GetShaderReflection(stage)
         if refl:
             targets = ctl.GetDisassemblyTargets(True)
             dis = ctl.DisassembleShader(ps.GetGraphicsPipelineObject(), refl, targets[0])
-            w('--- ps disassembly (%s)' % targets[0]); w(dis[:int(os.environ.get("RD_DIS_MAX", "12000"))])
+            w('--- %s disassembly (%s)' % (stage, targets[0])); w(dis[:int(os.environ.get("RD_DIS_MAX", "12000"))])
             for i, cb in enumerate(refl.constantBlocks):
                 try:
-                    bind = ps.GetConstantBlock(rd.ShaderStage.Pixel, i, 0)
-                    vars = ctl.GetCBufferVariableContents(ps.GetGraphicsPipelineObject(), refl.resourceId, rd.ShaderStage.Pixel,
-                                                          ps.GetShaderEntryPoint(rd.ShaderStage.Pixel), i,
+                    bind = ps.GetConstantBlock(stage, i, 0)
+                    vars = ctl.GetCBufferVariableContents(ps.GetGraphicsPipelineObject(), refl.resourceId, stage,
+                                                          ps.GetShaderEntryPoint(stage), i,
                                                           bind.descriptor.resource, bind.descriptor.byteOffset, bind.descriptor.byteSize)
                     def dump(vs, pre=''):
                         for v in vs:
