@@ -354,9 +354,13 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
   and every one of 1 MB+ (zt7, zt8) shows none covering the strip range (0x09BF0000-0x09FA8000), from boot to
   race. Another part of the game hands out that raw pool memory - most likely its texture-streaming cache,
   which also held the menu car pictures found in stale strips.
-- Next: find the streaming cache's allocator - the code that writes the {header, block} records (16-byte
-  records, block 64 KB apart) - e.g. a pattern watch on a record of the same table during race load, or the
-  callers of `sub_824AE568`-like header setup without XMemAlloc (`sub_824ADC90` XGSetTextureHeader callers).
+- **Best lead**: header setup without XMemAlloc goes through the XGSetTextureHeader wrappers
+  `sub_8250D9A8`/`DA18`/`DA90`/`DB00`/`DB78`/`DBD8` (-> `sub_8250D7A0` -> `sub_824ADC90`). `sub_82788CF0` calls
+  `sub_8250D9A8` four times - the strips come in groups of four - and is the same function as in the stx
+  read path (`sub_828A4D18` zip stream <- `sub_82788CF0` <- `sub_82870918`). So the code that streams the
+  track's stx data also builds four texture headers. Next: read `sub_82788CF0` - where the header base
+  comes from, and whether it should copy (or read) stx data into the strip blocks; then compare with what our
+  run does there (a watch on its header writes, or a guest-call log).
 - Next: find the code that builds the strip headers at race load (they appear ~1 s before the first strip upload,
   108 s into tests/input/memscan_drive.txt) and where it takes the base from; the 1086 `.data` records are small
   textures (sizes like 32x16 .. 512x512, mips 1-10), none 32x512; `.gpu` also holds other data (meshes).
