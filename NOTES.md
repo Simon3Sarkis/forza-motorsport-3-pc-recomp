@@ -335,6 +335,17 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
   layout is still unknown.
 - No-DLC check: without Disc 2 installed the game stops at the "install Disc 2?" prompt (nodlc1/2), so a race
   can't be reached that way.
+- The textures are made by `sub_824AE568` (D3D CreateTexture: header from `sub_824ADC90`, memory from
+  `sub_822991D8` = XMemAlloc -> `sub_826F9278`, which calls a per-thread allocator object (vtable +36) when
+  the title has installed one - the game's pool - else the default path; the address goes into dword1 with
+  rlwimi). CreateTexture does not clear the memory; the zero_on_commit test showed kernel zeroing doesn't
+  reach these blocks, so it is the game's own allocator that hands them out uncleared.
+- Not an address-alias problem (alias1): guest virtual 0x09F78000 and 0x49F78000 are not committed, so the
+  CPU has no separate view of a strip; the pool exists only as physical memory (0xA/0xC/0xE aliases share it).
+- No outside reports of this artefact in Forza 3 under Xenia (web search, 2026-12-15).
+- Next: log XMemAlloc (`sub_826F9278`) arguments for the strip allocations (size 0x8000, alignment, the
+  ZeroInitialize attribute bit) and which path serves them; if the title asks for zeroed memory and the
+  allocator path we take doesn't zero it, that is the bug.
 - Next: find the code that builds the strip headers at race load (they appear ~1 s before the first strip upload,
   108 s into tests/input/memscan_drive.txt) and where it takes the base from; the 1086 `.data` records are small
   textures (sizes like 32x16 .. 512x512, mips 1-10), none 32x512; `.gpu` also holds other data (meshes).
