@@ -343,9 +343,20 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
 - Not an address-alias problem (alias1): guest virtual 0x09F78000 and 0x49F78000 are not committed, so the
   CPU has no separate view of a strip; the pool exists only as physical memory (0xA/0xC/0xE aliases share it).
 - No outside reports of this artefact in Forza 3 under Xenia (web search, 2026-12-15).
-- Next: log XMemAlloc (`sub_826F9278`) arguments for the strip allocations (size 0x8000, alignment, the
-  ZeroInitialize attribute bit) and which path serves them; if the title asks for zeroed memory and the
-  allocator path we take doesn't zero it, that is the bug.
+- Memory layout (physlog1, SDK `--debug_log_physical_alloc`): at boot the game takes **one physical pool of
+  0x14420000 bytes (324 MB) at 0x08080000** plus 0x3800000 at 0x1C4A0000, sets protections on parts of it, and
+  never asks the kernel for physical memory again (63 allocations, all at boot or small). Menus and races are
+  both carved out of that pool by game code, so no kernel-side zeroing can reach the strips.
+- XMemAlloc (`sub_826F9278`): with the flag at 0x82C62A10 = 1 it serves D3D allocations (AllocatorId 128/129;
+  CreateTexture passes 0x8C800000 | protect<<28 = physical, 4 KB alignment, no ZeroInitialize) from the
+  game's pool allocator `sub_826F8F40`, clearing only when ZeroInitialize is set.
+- But the strips are **not** XMemAlloc allocations: logging every XMemAlloc of 16 KB+ in 0x09000000-0x0B000000
+  and every one of 1 MB+ (zt7, zt8) shows none covering the strip range (0x09BF0000-0x09FA8000), from boot to
+  race. Another part of the game hands out that raw pool memory - most likely its texture-streaming cache,
+  which also held the menu car pictures found in stale strips.
+- Next: find the streaming cache's allocator - the code that writes the {header, block} records (16-byte
+  records, block 64 KB apart) - e.g. a pattern watch on a record of the same table during race load, or the
+  callers of `sub_824AE568`-like header setup without XMemAlloc (`sub_824ADC90` XGSetTextureHeader callers).
 - Next: find the code that builds the strip headers at race load (they appear ~1 s before the first strip upload,
   108 s into tests/input/memscan_drive.txt) and where it takes the base from; the 1086 `.data` records are small
   textures (sizes like 32x16 .. 512x512, mips 1-10), none 32x512; `.gpu` also holds other data (meshes).
@@ -406,7 +417,8 @@ Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in l
   run), `tools/memfloat.py` (find floats by value, any order/sign), `tools/memmask.py` (find dwords
   under a mask, e.g. texture fetch constants), SDK `--debug_watch_guest_file=PATH` (relative path without spaces;
   the game re-reads 'ADDR[:LEN][:rw]' from it every 250 ms; rw = also reads), SDK `--debug_log_reads_file=TEXT`
-  (log NtReadFile/Scatter on matching paths), `tools/zip_lzx_extract.py` + `tools/unlzx.c` (extract an LZX entry
+  (log NtReadFile/Scatter on matching paths), SDK `--debug_log_physical_alloc` (log MmAllocatePhysicalMemoryEx,
+  MmFreePhysicalMemory, MmSetAddressProtect), `tools/zip_lzx_extract.py` + `tools/unlzx.c` (extract an LZX entry
   from a game zip). Note: an SDK-only change relinks
   rexruntimerd.dll but does not copy it next to forza3.exe; copy it from third_party/rexglue-sdk/out/win-amd64.
 
@@ -453,6 +465,9 @@ warm cache from all test runs is `work\cache`: pass `--cache_root="...\work\cach
 - Road streaks: zero-filling pages on commit (NT semantics; `zero_on_commit`, patch kept in
   work/patches/zero_on_commit.diff) - still streaky in 2 of 3 runs (zero1, zero2): the strips come from the
   game's own pool, not a kernel allocation. Reverted.
+- Road streaks: clearing every new D3D XMemAlloc block (AllocatorId 128/129; hook kept in
+  work/patches/zero_new_d3d_allocs_hook.cpp) - still 126-131 of 126-131 strips stale in zt4-zt6: the strips
+  are not XMemAlloc allocations. Removed.
 - Road streaks: clearing all GPU caches on the grid - still streaky (the guest data itself is old).
 - `async_shader_compilation=false`, `readback_resolve=fast|full`, `readback_memexport=true`,
   `render_target_path_vulkan=fsi`: none fixes the dark 3D (fsi removes the speckles only).
