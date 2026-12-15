@@ -40,18 +40,21 @@ def main():
     first_i, first_b = fixed[0]
     addr = base; end = base + 0x100000000
     hits = 0
+    scanned = 0; skipped = {}
     mbi = MBI()
     while addr < end:
         if not k32.VirtualQueryEx(h, addr, ctypes.byref(mbi), ctypes.sizeof(mbi)):
             break
         size = mbi.RegionSize; rbase = mbi.BaseAddress
+        if mbi.State == MEM_COMMIT and not ((mbi.Protect & 0xff) in READABLE and not (mbi.Protect & 0x100)):
+            skipped[hex(mbi.Protect)] = skipped.get(hex(mbi.Protect), 0) + size
         if mbi.State == MEM_COMMIT and (mbi.Protect & 0xff) in READABLE and not (mbi.Protect & 0x100):
             off = 0
             while off < size:
                 n = min(size - off, 64 << 20)
                 buf = ctypes.create_string_buffer(n); got = ctypes.c_size_t()
                 if k32.ReadProcessMemory(h, rbase + off, buf, n, ctypes.byref(got)) and got.value:
-                    data = buf.raw[:got.value]
+                    data = buf.raw[:got.value]; scanned += got.value
                     p = data.find(first_b)
                     while p >= 0:
                         s = p - 4 * first_i
@@ -66,7 +69,7 @@ def main():
                         p = data.find(first_b, p + 1)
                 off += n
         addr = rbase + size
-    print('hits', hits)
+    print('hits', hits, 'scanned MiB', scanned >> 20, 'skipped (protect: MiB)', {k: v >> 20 for k, v in skipped.items()})
 
 
 main()

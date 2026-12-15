@@ -28,7 +28,7 @@ try:
                                                     ps.GetShaderEntryPoint(rd.ShaderStage.Vertex), i,
                                                     b.descriptor.resource, b.descriptor.byteOffset, b.descriptor.byteSize)
                 arr = vs[0].members if vs and vs[0].members else vs
-                for k in range(0, 5):
+                for k in range(0, int(os.environ.get("RD_NCONST", "5"))):
                     if k < len(arr):
                         line += '\n  c%d %s' % (k, ' '.join('%.7g' % arr[k].value.f32v[j] for j in range(4)))
         log.write(line + '\n')

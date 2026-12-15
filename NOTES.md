@@ -310,30 +310,38 @@ reuses to be clear (something that zeroes it on the console that we skip), or th
 puts them over old data. Next: find the code that allocates the strips (break on the fetch constant writes /
 the allocator returning 0x0A... addresses) and what it does with the memory on the console path.
 
-### Missing sun shadow on the road - open (lookup matrix offset)
+### Missing sun shadow on the road - open
 
-Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix):
-- The road draws (7763 left lane/kerbs, 7772 others) take `min(R, G)` of slot 11, a 256x256 R16G16_UNORM map:
-  **R** = a soft blob for the player car, rendered at 256x256 with the player exactly at (0.5, 0.5) (depth
-  target 35851); **G** = the sun shadow of the cars from a wider view (depth target 23856, 4 cars, one at
-  (0.48, 0.51)). The map itself is right (t11/rg.png, blur_rg.png).
-- Lookup matrices in the road vertex shader: R uses c13-c15, G uses c16-c18. In every capture
-  `c16-18 = diag(s) * c13-15 + t` to 1e-7: the scale s (0.24, 0.41, 0.35 here) is plausible for the wider
-  view, but t = (-1.91, 3.53, -2.91) puts every road pixel at G uv ~(-1.8, 3.7), outside the map -> G = 1
-  (lit) everywhere -> no sun shadow. c13-15 maps the player car's position (47.78, -44.63, -698.50, from the
-  car's world matrix in draw 5808) to exactly (0.5, 0.5, 0.5); c16-18 maps it to (-1.80, 3.74, -2.73).
-- Replaying the road shader with t = 0.5 - 0.5*s (se7763/fix.spv) makes G shadows appear on the kerb ahead.
-  Not yet proven which side is wrong: if the G view were centred on another car (~85 m ahead), the lookup
-  would be right and the player car would simply be outside it. A car sits at the G centre in every capture,
-  which points at the lookup offset being wrong (computed on the CPU by the game).
-- Next: find the game code that builds c16-18 (memory scan for the matrices found nothing in plain form at
-  140 s, tools/memscan.py; next a write-watch or the shader-constant upload path), compare with the code that
-  builds the G render matrix.
+Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in live runs:
+- The road draws (7763 left lane/kerbs, 7772 others) take `min(R, G)` of slot 11, a 256x256 R16G16_UNORM
+  shadow-factor map made by a blur pass. **R** = the player car alone: its input is a 512x512 depth render of
+  the player car seen from the sun (rdshfix/height_r.png, a clean silhouette); lookup c13-c15 maps the player
+  car's position (47.78, -44.63, -698.50) to exactly (0.5, 0.5, 0.5). **G** = the other cars: depth render
+  (target 23856, 4 cars) and lookup c16-c18.
+- c16-18 = diag(s) * c13-15 + t in every capture, and put the player car at G uv (-1.8, 3.7), outside the map.
+  **That is consistent, not a bug**: the G render's matrix (recovered from car parts drawn in both the G pass
+  and the main pass) matches c16-18, and its view is centred on the cars ahead ((95..106, -47, -753..-780)),
+  fitted to the box the game stores next to it ((108.6, -52.1, -800.4) / (87.0, -42.9, -708.5) in mscan2).
+  Replaying the road shader with a player-centred G offset (se7763/fix.spv) was a wrong test - **tried and wrong**.
+- Game code (guest memory `tools/memscan.py`/`memdump.py`, write watch `--debug_watch_guest_write`):
+  view objects of 240 bytes at 0x40084380 (+0xF0 each); `sub_827B44D0` fits a view to a list of positions +
+  radii (box starts at +-FLT_MAX); `sub_827B4958` calls it per view; `sub_82594BC0` builds the lists: view 0 =
+  the player car only (count 1), other views = cars from a spatial query within a distance, or **none if byte
+  457 of the scene object is set** (view 1 at 0x40084470 is left with an empty box: translation (-0, 3.2e30,
+  -FLT_MAX) - possibly an unused view on the console too, not confirmed).
+- So the player's sun shadow should come from R. In rdroad, R < 1 only under the rear bumper; the road left of
+  the car maps to R uv (0.74, 0.68), just outside the blurred silhouette (u 0.3-0.7). Console frames with the
+  same sun/heading are still needed to tell whether our R silhouette is too small/placed wrong or whether the
+  blur pass (rdshfix event 3175) loses it.
+- Next: capture at the console's 3:34-3:42 spot (sun on the car's right), check R along the road left of the
+  car; compare the blur pass output with its 512x512 input.
 - Tools: `tools/rd/spv_debug_out.py` (make a pixel shader output chosen SPIR-V values; RenderDoc's debugger
   can't step these shaders), `tools/rd/shaderedit.py` now also writes the target's raw texels (0.raw),
   `tools/rd/drawstate.py` RD_SHADER=Vertex, `tools/rd/shadowconst.py` (c13-18 of the shadow-map road draws),
-  `tools/rd/vpscan.py` (viewport, depth target and c0-c4 per draw), `tools/memscan.py` (search a running
-  game's guest memory, read-only).
+  `tools/rd/vpscan.py` (viewport, depth target, RD_NCONST constants per draw), `tools/memscan.py` /
+  `tools/memdump.py` (read a running game's guest memory, read-only; guest base is 0x200000000 in current
+  builds), SDK `--debug_watch_guest_write=ADDR[:LEN]` (hardware write breakpoint, logs the host RIP; resolve
+  with `llvm-symbolizer --obj=forza3.exe 0x140000000+offset`).
 
 ### Stutter on a first run (owner's drive, log forza3_132)
 
