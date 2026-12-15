@@ -305,6 +305,26 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
 - Clearing every GPU cache on the grid (tests/input/streak_clear1.txt, stclr1b/c) does not help: the stale data
   is the guest's own.
 
+**2026-12-15 evening** (runs stripw1-8, reads1, decomp1, opens1, gpusec1; tools below):
+- The strips are bound through a prebuilt array of D3D texture headers (0x80 apart, at about 0x2EA1xxxx,
+  dword0 0x81000002, dword2 0x003FE01F = 32x512) with a {header, data} slot table (0x10000 apart). Neither the
+  headers nor the table change while driving (write watches). The draw path is `sub_8279A258` (material
+  texture loop) -> `sub_824AE8E8` (SetTexture). All ~130 slots in a run are dirty (stripw1: 0x0A080000-0x0A48F000).
+- The track's streamed data is `crownjewel.stx.bin` in Tracks/CrownJewel/bin.zip: a CAFF container
+  ("CAFF21.11.05.0034", 41,477,716 bytes, LZX method 21): header 0x190, `.data` 0x4B4C4 (1086 "texture" records:
+  format, size, mips), `.gpu` 0x2743000. The game reads all of it at race load (259 reads in 0.5 s: 32 KB chunks
+  into two alternating buffers, `sub_828A4D18` zip stream -> `sub_82A826E0`/`sub_82A82CD8` LZX -> memcpy
+  `sub_82530850`); every read succeeds (`--debug_log_reads_file`).
+- **The decompressed `.gpu` section is in guest memory, correct**: five 16-byte signatures from it (offsets
+  0x12020 .. 0x2700000) sit at exactly .gpu base + offset, base = physical 0x0D8AD000 in gpusec1. So file I/O and
+  LZX decompression work.
+- **The strip textures do not point into it**: the same run uploads strips at 0x0A1B6000, 0x0A242000, 0x0A24A000 -
+  a separate pool whose memory nobody writes. So the strips are either a cache that something should fill
+  from `.gpu` (a copy we never see - CPU, resolve or memexport), or their headers were built with a wrong base.
+- Next: find the code that builds the strip headers at race load (they appear ~1 s before the first strip upload,
+  108 s into tests/input/memscan_drive.txt) and where it takes the base from; check whether one of the 1086
+  `.gpu` textures is the 32x512 strip data (record sizes look like block/tile counts, not pixels - decode them).
+
 **Open:** what on the console keeps these strips zero (or fills them). Either the game expects memory it
 reuses to be clear (something that zeroes it on the console that we skip), or the console's pool layout never
 puts them over old data. Next: find the code that allocates the strips (break on the fetch constant writes /
@@ -358,7 +378,11 @@ Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in l
   five callers; resolve forza3.exe offsets with `llvm-symbolizer --obj=forza3.exe 0x140000000+offset`), SDK
   `--debug_watch_guest_pattern=w1,w2,...@offset[@seconds]` (finds the words in guest 0x40000000-0x7EFFFFFF -
   once after the delay, or every 200 ms from start - and watches match+offset; for heap objects that move per
-  run), `tools/memfloat.py` (find floats by value, any order/sign). Note: an SDK-only change relinks
+  run), `tools/memfloat.py` (find floats by value, any order/sign), `tools/memmask.py` (find dwords
+  under a mask, e.g. texture fetch constants), SDK `--debug_watch_guest_file=PATH` (relative path without spaces;
+  the game re-reads 'ADDR[:LEN][:rw]' from it every 250 ms; rw = also reads), SDK `--debug_log_reads_file=TEXT`
+  (log NtReadFile/Scatter on matching paths), `tools/zip_lzx_extract.py` + `tools/unlzx.c` (extract an LZX entry
+  from a game zip). Note: an SDK-only change relinks
   rexruntimerd.dll but does not copy it next to forza3.exe; copy it from third_party/rexglue-sdk/out/win-amd64.
 
 ### Stutter on a first run (owner's drive, log forza3_132)
