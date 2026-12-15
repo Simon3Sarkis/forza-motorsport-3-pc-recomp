@@ -2,6 +2,13 @@
 # and the pixel shader's disassembly for each event.
 import os
 import renderdoc as rd
+def _replay_opts():
+    # RD_GPU=AMD|NVIDIA replays on that vendor's GPU (a capture taken on the AMD iGPU loses the device on NVIDIA).
+    o = rd.ReplayOptions()
+    v = os.environ.get('RD_GPU', '')
+    if v:
+        o.forceGPUVendor = getattr(rd.GPUVendor, 'AMD' if v.upper() == 'AMD' else 'nVidia')
+    return o
 
 inp = os.environ['RD_IN']; out = os.environ['RD_OUT']
 events = [int(x) for x in os.environ['RD_EVENTS'].split(',') if x]
@@ -9,7 +16,9 @@ log = open(out, 'w')
 def w(*a): log.write(' '.join(str(x) for x in a) + '\n')
 try:
     cap = rd.OpenCaptureFile(); cap.OpenFile(inp, '', None)
-    st, ctl = cap.OpenCapture(rd.ReplayOptions(), None)
+    st, ctl = cap.OpenCapture(_replay_opts(), None)
+    if ctl is None:
+        raise RuntimeError('OpenCapture: %s' % st)
     for eid in events:
         ctl.SetFrameEvent(eid, True)
         ps = ctl.GetPipelineState()
@@ -20,14 +29,14 @@ try:
             w('viewport', vp.x, vp.y, vp.width, vp.height, vp.minDepth, vp.maxDepth, 'scissor', sc.x, sc.y, sc.width, sc.height)
         for i, b in enumerate(vk.colorBlend.blends):
             w('blend', i, 'enabled', b.enabled, 'writeMask', b.writeMask, 'color', b.colorBlend.source, b.colorBlend.operation, b.colorBlend.destination)
-        w('rasterizer cull', vk.rasterizer.cullMode, 'discard', vk.rasterizer.rasterizerDiscardEnable)
+        w('rasterizer cull', vk.rasterizer.cullMode, 'discard', vk.rasterizer.rasterizerDiscardEnable, 'depthClamp', vk.rasterizer.depthClampEnable, 'depthClip', vk.rasterizer.depthClipEnable)
         try:
-            mesh = ctl.GetPostVSData(0, 0, rd.MeshDataStage.VSOut)
-            data = ctl.GetBufferData(mesh.vertexResourceId, mesh.vertexByteOffset, mesh.vertexByteStride * min(mesh.numIndices, 6))
+            mesh = ctl.GetPostVSData(0, 0, getattr(rd.MeshDataStage, os.environ.get("RD_STAGE", "VSOut")))
+            data = ctl.GetBufferData(mesh.vertexResourceId, mesh.vertexByteOffset, mesh.vertexByteStride * min(mesh.numIndices, 12))
             import struct
-            for i in range(min(mesh.numIndices, 6)):
-                vals = struct.unpack_from('4f', data, i * mesh.vertexByteStride)
-                w('vsout', i, [round(x, 3) for x in vals])
+            for i in range(min(mesh.numIndices, 12)):
+                vals = struct.unpack_from('%df' % (mesh.vertexByteStride // 4), data, i * mesh.vertexByteStride)
+                w('vsout', i, [repr(x) for x in vals])
         except Exception as e:
             w('postvs failed', e)
         refl = ps.GetShaderReflection(rd.ShaderStage.Pixel)
@@ -44,7 +53,7 @@ try:
                     def dump(vs, pre=''):
                         for v in vs:
                             if v.members: dump(v.members, pre + v.name + '.')
-                            else: w('cb', i, pre + v.name, [round(v.value.f32v[k], 4) for k in range(v.columns * max(v.rows, 1))])
+                            else: w('cb', i, pre + v.name, [round(v.value.f32v[k], 4) for k in range(v.columns * max(v.rows, 1))], [hex(v.value.u32v[k]) for k in range(v.columns * max(v.rows, 1))])
                     dump(vars)
                 except Exception as e:
                     w('cb', i, 'failed', e)

@@ -60,7 +60,23 @@ Codegen takes ~12 s (`rexgluerd --force codegen forza3_manifest.toml`, log in `w
 
 ## SDK changes (branch `forza3` in third_party/rexglue-sdk, on top of b529aec1)
 
-None yet.
+Each one has a switch; defaults are the setting that matches the console.
+
+- `853ff0d2` Each distinct empty resolve is logged once; `renderdoc_capture_guest_frame` (debug, off).
+- `a3221785` **Texture exp_adjust comes from fetch constant word 3** (was read from the wrong word). Fixed the dark
+  3D (shader `kVersion` 13).
+- **7e3 output clamp** (`host_render_target_clamp_7e3`, default true): on the host render-target path, colour
+  written to a k_2_10_10_10_FLOAT target is clamped to 0..31.875 (alpha 0..1), what the console can store. The host
+  target held -65504..1992 without it. No visible change yet; kept because it is what the console does
+  (`kVersion` 14; 15 was a reverted experiment, now 16).
+- **Explicit invalidations reach unwatched pages** (`physical_invalidate_unwatched`, default true): see "AMD road
+  stripes" below. src/system/xmemory.cpp, `PhysicalHeap::TriggerCallbacks`.
+- Debug only, all off by default:
+  - `debug_clear_gpu_caches N` (command, for input-script `set`): at the next frame end clear 1 = all GPU caches,
+    2 = textures only, 3 = the GPU copy of guest memory only; 4 = compare the GPU copy of guest memory with guest
+    memory and log valid pages that differ (with the first differing bytes).
+  - `debug_log_texture_loads_range` / `debug_log_shared_memory_range` ("start-end", hex physical): log texture
+    loads, uploads and CPU-write invalidations that touch the range, with guest thread and lr.
 
 ## Boot log
 
@@ -111,12 +127,63 @@ RenderDoc capture of a whole guest frame: run `tools/run_script.ps1 -RenderDoc` 
   Failed draws don't stop the command buffer. Logging now reports each distinct empty resolve once.
 - **Speckles**: the scene target (guest 7e3, 0..31.875) holds -65504..1992 on the host render-target path
   (RGBA16F, no clamp). Gone with `render_target_path_vulkan=fsi`. To fix for the FBO path (Steam Deck has no FSI).
-- **Darkness**: the post chain (downsample -> R32F luminance -> 32x32 exposure read by the final combine's vertex
-  shader, bloom 320x192) is all zeros. First zero: event 16806, a downsample of the (fine) resolved scene, runs
-  with **depth test on, compare NEVER** (pixel history: nothing passes). Next: log the guest RB_DEPTHCONTROL /
-  RB_MODECONTROL for such draws and find why the guest state says NEVER (stale register, predicated write, or a
-  console rule that ignores depth without a depth surface).
+- **Darkness: fixed** (SDK a3221785). The post chain read its textures with the wrong exponent bias: exp_adjust
+  is in fetch constant word 3. The "depth compare NEVER" lead was a RenderDoc artefact (the replayed state, not the
+  game's).
 - Ruled out for the darkness: async shader compilation, resolve readback (fast/full), FSI path.
+
+### Car paint corruption (NVIDIA, host render-target path) - open
+
+Magenta car in the showroom, confetti on the race car. Clean with `render_target_path_vulkan=fsi` and clean on
+the AMD GPU (`vulkan_device=1`) with the default host path. Captures: work/rdc/rd3 (host), work/rdc/rdfsi (FSI).
+
+- Same draw in both captures (host 3462 = FSI 2943): vertex outputs, constants, textures and the SPIR-V body are
+  identical; only the output variable and the FSI prologue/epilogue differ. The resolve is correct.
+- Magenta from the first visible frame of the showroom fade-in (tests/input/showroom_burst.txt).
+- **Nondeterministic**: the same capture replayed twice gives different results. In band 0 the first draw that
+  differs is 1881 (all before it repeat exactly). Only the green channel, only pixels at even x and even y (lane
+  0 of each 2x2 quad), values 0..255. Pixel history: the shader's own output differs between replays, with
+  identical inputs, textures (all mips) and initialised registers. Green goes through `muls_prev`.
+- So it looks like undefined behaviour the NVIDIA driver resolves differently per run, in the host-path variant
+  of the shader. Candidates not yet tested: the gl_SampleMask write, OpKill, centroid interpolation with MSAA, a
+  driver compiler bug. Shaders: work/shaders/shader_6FF6842EA41FCF05.ucode.frag (paint),
+  shader_8685E27FB9D74EA6 (door/glass).
+- Not centroid: `debug_vulkan_no_centroid=true` (every input at the pixel centre) still corrupts (nvnocent1).
+- Plan if no root cause: FSI on NVIDIA (native there), host path on AMD and the Deck. FSI speed on NVIDIA not
+  measured yet.
+
+### AMD road stripes: fixed (physical_invalidate_unwatched)
+
+On the AMD GPU about half the runs drew cyan stripes and blocks on the road from the pre-race screen on, then
+stayed for the whole run (17 runs: 12 striped). No switch for render targets, stencil export, SNORM, sparse
+memory or texture load paths changed the rate. AMD captures don't replay (device lost, no MSAA readback).
+
+How it was found (tests/input/race_clearcache.txt, race_cleartex.txt, race_clearmem.txt, race_comparemem.txt):
+- Clearing all GPU caches mid-race made a striped road clean: the game's data is fine, a GPU copy is stale.
+- Clearing only textures did not; re-uploading only guest memory did: the GPU copy of guest memory is stale.
+- Comparing that copy with guest memory (`debug_clear_gpu_caches 4`): in striped runs only, physical
+  1FCA1000-1FCA3FFF differ (121 bytes): a 64x64 k_8 linear texture at 1FCA0000 that the game rewrites ~45 times
+  per run. Guest memory has the new bytes, the GPU copy the old ones.
+- Logging that range: clean runs see two exact-range invalidations of 1FCA0000+4000 from guest thread B (lr
+  826FA0F4); striped runs see one. The second was dropped.
+
+Cause: `EnableAccessCallbacks` never arms a write watch on pages the guest has read-only or inaccessible, but the
+upload still marks them valid. If the GPU uploaded the texture in such a window, the game's next explicit
+invalidation (file read, decommit, release, protect: all "exact range") found no watched page, and
+`TriggerCallbacks` returned before telling the GPU. The next CPU write then went unseen. Timing decides whether
+the upload lands in that window, hence random runs and more of them on the slower GPU. Upstream Xenia has the same
+early return.
+
+Fix: exact-range invalidations always reach the GPU caches. Faults are not exact-range and only ever hit watched
+pages, so they behave as before. Result: AMD 9 runs, 1 striped (amdon6) - was about 1 in 2; NVIDIA unchanged.
+Second part: a page uploaded after the game released it (guest no-access, so no watch) and before it was
+allocated again was never invalidated either - physical Alloc / AllocFixed / AllocRange with commit now
+invalidate their range too (same switch; done after dropping the heap lock, the GPU callback takes the global
+lock). With both: AMD 8 runs, 0 striped (amdfx1-8), 7 exact invalidations of the texture range per run.
+
+Still seen by the compare in every run, before and after the fix: 1-5 pages at 142xxxxx-145xxxxx differ (guest
+`00 00 04 00 .. 01` patterns, GPU float data). Probably a buffer the CPU is rewriting for the next frame while the
+compare runs; not confirmed.
 
 ## Test loop
 
@@ -125,10 +192,29 @@ RenderDoc capture of a whole guest frame: run `tools/run_script.ps1 -RenderDoc` 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Save work\saves\<folder>]`: launches with
   `--input_script`, a fresh user-data folder `work/userdata/<n>`, `snap` frames to `work/snaps/<n>/`, log to
   `work/runs/<n>.log`. Waits for and, on a time-out, stops only the process it started (by id).
-- Scripts in `tests/input/`: boot.txt (no input, 75 s), boot_start.txt, boot_title.txt, first_run.txt.
+- Scripts in `tests/input/`: boot.txt (no input, 75 s), boot_start.txt, boot_title.txt, first_run.txt,
+  race_quick.txt (fresh profile to the first race, 135 s), rd_race.txt (RenderDoc race frame), showroom_burst.txt,
+  race_clearcache / race_cleartex / race_clearmem / race_comparemem (`debug_clear_gpu_caches` 1/2/3/4 mid-race).
+- Don't pipe `run_script.ps1` into `Select-Object -First N`: it stops the script early (no log copy, BMP snaps).
+  Wait for `forza3` to exit before the next run.
+- GPUs here: `vulkan_device=0` RTX 4090 (default), `vulkan_device=1` AMD Radeon iGPU (closest to the Deck we have;
+  the Deck runs RADV on Linux, a different driver).
+- RenderDoc scripts in `tools/rd/` (run with `qrenderdoc --python`, input in RD_* variables): summary, stages,
+  inputs, drawstate, drawio, pixhist (RD_N), texinfo, savetex (RD_EVENT list, RD_PIX), drawlist, repro (replay
+  twice, compare), mips, depthstate, debugpix. `RD_GPU=AMD|NVIDIA` picks the replay GPU.
 - Identity tools: `tools/xex_info.py <xex>`, `tools/stfs_info.py <package>`.
 
 ## Tried and wrong
 
 - `async_shader_compilation=false`, `readback_resolve=fast|full`, `readback_memexport=true`,
   `render_target_path_vulkan=fsi`: none fixes the dark 3D (fsi removes the speckles only).
+- NVIDIA paint corruption, no change: 7e3 output clamp, `snorm16_render_target_full_range=false`,
+  `native_2x_msaa=false`, hiding the previous-frame scene texture from the paint draws (it is not feedback),
+  keeping colour in Function variables with one final store (reverted), `depth_float24_convert_in_pixel_shader`
+  (D3D12-only, so that run was a default run - it showed the corruption varies per run).
+- AMD road stripes, no change (before the real fix): `snorm16_render_target_full_range=false`,
+  `vulkan_sparse_shared_memory=false`, `vulkan_storage_image_texture_loads=true`, ALWAYS instead of NOT_EQUAL for
+  depth transfers with stencil export (reverted), turning off VK_EXT_shader_stencil_export (reverted). Single
+  runs looked clean several times: the stripes are random per run, so one run proves nothing - use 3+.
+- RenderDoc: captures made on the AMD iGPU lose the device on replay about half the time, can't read back MSAA
+  images on AMD and won't open on NVIDIA. `tools/rd/rdrun.sh` retries; `RD_GPU=AMD` picks the replay GPU.

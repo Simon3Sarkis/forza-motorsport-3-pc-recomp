@@ -2,6 +2,13 @@
 # For each event: the min/max of each colour output, and a PNG of it (0..1 range) in RD_OUT.
 import os
 import renderdoc as rd
+def _replay_opts():
+    # RD_GPU=AMD|NVIDIA replays on that vendor's GPU (a capture taken on the AMD iGPU loses the device on NVIDIA).
+    o = rd.ReplayOptions()
+    v = os.environ.get('RD_GPU', '')
+    if v:
+        o.forceGPUVendor = getattr(rd.GPUVendor, 'AMD' if v.upper() == 'AMD' else 'nVidia')
+    return o
 
 inp = os.environ['RD_IN']; outdir = os.environ['RD_OUT']
 events = [int(x) for x in os.environ['RD_EVENTS'].split(',') if x]
@@ -9,7 +16,9 @@ os.makedirs(outdir, exist_ok=True)
 log = open(os.path.join(outdir, 'stages.txt'), 'w')
 try:
     cap = rd.OpenCaptureFile(); cap.OpenFile(inp, '', None)
-    st, ctl = cap.OpenCapture(rd.ReplayOptions(), None)
+    st, ctl = cap.OpenCapture(_replay_opts(), None)
+    if ctl is None:
+        raise RuntimeError('OpenCapture: %s' % st)
     texs = {t.resourceId: t for t in ctl.GetTextures()}
     def find(acts, eid):
         for a in acts:

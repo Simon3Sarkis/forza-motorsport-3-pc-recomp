@@ -1,0 +1,55 @@
+# Snaps every 250 ms while the showroom car first appears, to see whether the paint
+# corruption starts at once or grows from frame to frame.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+76250 snap s76250
+76500 snap s76500
+76750 snap s76750
+77000 snap s77000
+77250 snap s77250
+77500 snap s77500
+77750 snap s77750
+78000 snap s78000
+78250 snap s78250
+78500 snap s78500
+78750 snap s78750
+79000 snap s79000
+79250 snap s79250
+79500 snap s79500
+79750 snap s79750
+80000 snap s80000
+80250 snap s80250
+80500 snap s80500
+80750 snap s80750
+81000 snap s81000
+81250 snap s81250
+81500 snap s81500
+81750 snap s81750
+82000 snap s82000
+82250 snap s82250
+82500 snap s82500
+82750 snap s82750
+83000  press A 150
+83250 snap s83250
+83500 snap s83500
+83750 snap s83750
+84000 snap s84000
+84250 snap s84250
+84500 snap s84500
+84750 snap s84750
+85000 snap s85000
+85250 snap s85250
+85500 snap s85500
+85750 snap s85750
+86000 snap s86000
+86250 snap s86250
+86500 snap s86500
+86750 snap s86750
+87000 snap s87000
+87250 snap s87250
+87500 snap s87500
+87750 snap s87750
+88000 snap s88000
+88500 quit
