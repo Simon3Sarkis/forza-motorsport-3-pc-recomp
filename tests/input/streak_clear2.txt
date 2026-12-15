@@ -1,0 +1,22 @@
+# race_drive.txt, clears GPU caches (mode 2) on the grid just before the throttle, snaps at the usual spot: do the road streaks still appear?
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+127000 set debug_clear_gpu_caches 2
+128000 log go
+128000 trigger R 1.0 80000
+130000 snap drive130
+135000 snap c135
+135100 quit

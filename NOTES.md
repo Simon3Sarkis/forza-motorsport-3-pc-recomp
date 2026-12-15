@@ -285,9 +285,30 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
   and the texture cache reloading the mips 2709 times. Its address changes between runs (09296000 in rdroad,
   09170000 in rlog1).
 
-**Next:** find the draws that render this texture's level 0 and the resolves that build its mips (in rdroad,
-before event 7772), and compare their output with what the road needs (a smooth overlay). The constant mip
-reloads are also a CPU/GPU cost to look at.
+**Where the streaks come from** (rdroad4 and rdroad6 captures, logs rlog3-rlog8, scmp1, `debug_log_resolves_range`,
+`debug_log_texture_loads_size`, `tools/decode_xenos_bc1.py`):
+- The 512x512 texture is rebuilt over a four-frame cycle (~66 ms): frame 1 renders and resolves the top 512x256
+  of level 0 (EDRAM pitch 560, base 0), frame 2 mip 1, frame 3 the bottom half (base 112), frame 4 mips 2-9.
+- The level-0 draw (rdroad4 capture 2, event 2604, viewport 512x256) reads the asphalt (BC3) and **four 32x512 BC1
+  strip textures** with four 2x2 transforms (c1-c4), and outputs a weighted difference of strip samples
+  (`(r3 - r2)`, `(r5 - r4)` times c5.x, dotted with c6). Strips all zero -> output zero -> clean road.
+- The strips are sub-allocated by the game from its own pool (08EF0000+B2F0000, the range it passes to
+  `MmSetAddressProtect` at race load) in groups of four as the car moves along the track (~70 loads per drive).
+- **Their memory is never written by anyone** - no CPU write, file read, resolve or GPU write logged before or
+  after the upload; the GPU copy equals guest memory (`debug_clear_gpu_caches 4`: 0 of 45,322 pages differ).
+  They are drawn with whatever the pool held before.
+- Where the pool puts them decides the run (6 of 6 logged runs): at 0x11xxxxxx the memory is zero -> **clean
+  road, as on the console** (rlog7, zero3, rdroad4, rdroad6); at 0x09xxxxxx-0x0Axxxxxx it still holds menu data -
+  decoded, the first strips are pieces of car pictures (red paint, a blue car, chrome; work/texdump_rlog6) ->
+  **streaks** (rlog5, rlog6, rlog8, zero1, zero2, scmp1). The placement varies with timing (RenderDoc runs land
+  at 0x11 more often).
+- Clearing every GPU cache on the grid (tests/input/streak_clear1.txt, stclr1b/c) does not help: the stale data
+  is the guest's own.
+
+**Open:** what on the console keeps these strips zero (or fills them). Either the game expects memory it
+reuses to be clear (something that zeroes it on the console that we skip), or the console's pool layout never
+puts them over old data. Next: find the code that allocates the strips (break on the fetch constant writes /
+the allocator returning 0x0A... addresses) and what it does with the memory on the console path.
 
 ### Stutter on a first run (owner's drive, log forza3_132)
 
@@ -317,6 +338,10 @@ warm cache from all test runs is `work\cache`: pass `--cache_root="...\work\cach
 
 ## Tried and wrong
 
+- Road streaks: zero-filling pages on commit (NT semantics; `zero_on_commit`, patch kept in
+  work/patches/zero_on_commit.diff) - still streaky in 2 of 3 runs (zero1, zero2): the strips come from the
+  game's own pool, not a kernel allocation. Reverted.
+- Road streaks: clearing all GPU caches on the grid - still streaky (the guest data itself is old).
 - `async_shader_compilation=false`, `readback_resolve=fast|full`, `readback_memexport=true`,
   `render_target_path_vulkan=fsi`: none fixes the dark 3D (fsi removes the speckles only).
 - NVIDIA paint corruption, no change: 7e3 output clamp, `snorm16_render_target_full_range=false`,
