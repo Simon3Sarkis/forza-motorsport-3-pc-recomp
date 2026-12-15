@@ -321,6 +321,9 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
 - **The strip textures do not point into it**: the same run uploads strips at 0x0A1B6000, 0x0A242000, 0x0A24A000 -
   a separate pool whose memory nobody writes. So the strips are either a cache that something should fill
   from `.gpu` (a copy we never see - CPU, resolve or memexport), or their headers were built with a wrong base.
+- A race restart (hdrw1, tests/input/race_restart.txt) keeps the same strip headers (a write watch on one saw
+  nothing) and the same strip addresses (0x0A0F3000-0x0A4DB000 in that run): the pool and its headers are made
+  once, at the first race load, and stay unfilled.
 - Next: find the code that builds the strip headers at race load (they appear ~1 s before the first strip upload,
   108 s into tests/input/memscan_drive.txt) and where it takes the base from; check whether one of the 1086
   `.gpu` textures is the 32x512 strip data (record sizes look like block/tile counts, not pixels - decode them).
