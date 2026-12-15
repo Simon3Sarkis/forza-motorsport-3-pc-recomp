@@ -132,25 +132,39 @@ RenderDoc capture of a whole guest frame: run `tools/run_script.ps1 -RenderDoc` 
   game's).
 - Ruled out for the darkness: async shader compilation, resolve readback (fast/full), FSI path.
 
-### Car paint corruption (NVIDIA, host render-target path) - open
+### Car paint corruption (NVIDIA): NVIDIA shader compiler, conditional texture samples - fixed
 
-Magenta car in the showroom, confetti on the race car. Clean with `render_target_path_vulkan=fsi` and clean on
-the AMD GPU (`vulkan_device=1`) with the default host path. Captures: work/rdc/rd3 (host), work/rdc/rdfsi (FSI).
+Magenta car in the showroom, confetti on the race car, NVIDIA only (AMD clean). Captures: work/rdc/rd3.
 
-- Same draw in both captures (host 3462 = FSI 2943): vertex outputs, constants, textures and the SPIR-V body are
-  identical; only the output variable and the FSI prologue/epilogue differ. The resolve is correct.
-- Magenta from the first visible frame of the showroom fade-in (tests/input/showroom_burst.txt).
-- **Nondeterministic**: the same capture replayed twice gives different results. In band 0 the first draw that
-  differs is 1881 (all before it repeat exactly). Only the green channel, only pixels at even x and even y (lane
-  0 of each 2x2 quad), values 0..255. Pixel history: the shader's own output differs between replays, with
-  identical inputs, textures (all mips) and initialised registers. Green goes through `muls_prev`.
-- So it looks like undefined behaviour the NVIDIA driver resolves differently per run, in the host-path variant
-  of the shader. Candidates not yet tested: the gl_SampleMask write, OpKill, centroid interpolation with MSAA, a
-  driver compiler bug. Shaders: work/shaders/shader_6FF6842EA41FCF05.ucode.frag (paint),
-  shader_8685E27FB9D74EA6 (door/glass).
-- Not centroid: `debug_vulkan_no_centroid=true` (every input at the pixel centre) still corrupts (nvnocent1).
-- Plan if no root cause: FSI on NVIDIA (native there), host path on AMD and the Deck. FSI speed on NVIDIA not
-  measured yet.
+- **Nondeterministic**: the same capture replayed twice gives different results (first differing draw 1881,
+  ~160 pixels per replay pair). Inputs, constants, textures (all mips) identical.
+- Method: tools/rd/shaderedit.py + tools/rd/se_try.sh replace the draw's pixel shader with edited SPIR-V in
+  replay and count differing pixels over 4 replays (spirv-as/-val/-dis built from the SDK's own SPIRV-Tools
+  sources into work/spvbuild, nothing installed). All 298 dumped shaders pass spirv-val.
+- Bisect: fixed LOD for all fetches -> 0 differences; per fetch only the first cube map fetch matters. Its
+  derivatives are fine with an interpolant as input, so the gradient values vary; but the inputs themselves are
+  deterministic. Changing the shape of the code around it removes it: the never-taken signed-view sample after it
+  removed, or given a fixed LOD, or both the unsigned and signed samples made unconditional -> 0 differences.
+  Unsigned unconditional alone -> 0 in that draw; still faint stripes and a blue rear window in game.
+- Cause (driver 610.88, RTX 4090): NVIDIA's compiler mishandles explicit-gradient samples inside (uniform) branches when another one
+  follows. Fix (SDK): `spirv_unsigned_sample_unconditional` and `spirv_signed_sample_unconditional` (both
+  default true; unused views have a null descriptor, or a dummy image without nullDescriptor). With both:
+  NVIDIA race and showroom match AMD (nvdef1 / amddef1). Cost on the AMD iGPU, race start, 45 s:
+  42.0 ms per frame branched vs 41.5 ms unconditional (amdperf_off / amdperf_both) - none measurable.
+- Not the cause (each tested, NVIDIA still corrupt): centroid (`debug_vulkan_no_centroid`), uninitialised
+  gl_SampleMask (now initialised anyway: `spirv_init_sample_mask`, spec), Invariant colour outputs
+  (`debug_spirv_no_invariant_color`), float controls (`debug_spirv_no_float_controls` - changes the pattern to
+  orange, not a fix), OpKill, direct host resolve, divergent cube face selection (branchless ALU cube and fetch
+  coordinates: no change, reverted), the null descriptor of the unused signed view.
+
+### FSI path: black boxes around road decals (NVIDIA) - open
+
+`render_target_path_vulkan=fsi`: black rectangles around the grid markings and car shadow (also in older runs
+exp1fsi). Host path (default) is clean. FSI is not needed on any target GPU now.
+
+### NVIDIA frame time, host vs FSI (RTX 4090, race start, 45 s)
+
+Both locked 60.0 fps, worst frame ~18 ms, one 42.8 ms hitch on host. GPU far from limit; not informative.
 
 ### AMD road stripes: fixed (physical_invalidate_unwatched)
 
