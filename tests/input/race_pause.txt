@@ -1,0 +1,32 @@
+# race_quick.txt to the grid, then the pause menu: a snap after every input.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 trigger R 1.0 6000
+135000 press START 150
+137000 snap pause0
+138500 press DOWN 150
+139500 snap pause1
+141000 press DOWN 150
+142000 snap pause2
+143500 press DOWN 150
+144500 snap pause3
+146000 press DOWN 150
+147000 snap pause4
+148500 press DOWN 150
+149500 snap pause5
+151000 press DOWN 150
+152000 snap pause6
+153000 quit

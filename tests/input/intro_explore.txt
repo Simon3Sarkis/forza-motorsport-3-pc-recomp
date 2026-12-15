@@ -1,0 +1,101 @@
+# race_quit.txt, then into the next race, quit it the same way, and keep pressing A with a snap before each press.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 trigger R 1.0 6000
+135000 press START 150
+137000 snap q0
+137700 press DOWN 150
+138400 press DOWN 150
+139100 press DOWN 150
+139800 press DOWN 150
+140500 press DOWN 150
+141200 press DOWN 150
+142700 snap q1
+143700 press A 150
+147700 snap q2
+148700 press A 150
+152700 snap q3
+153700 press A 150
+157700 snap q4
+158700 press A 150
+162700 snap q5
+163700 press A 150
+167700 snap q6
+168700 press A 150
+172700 snap q7
+173700 press A 150
+177700 snap q8
+178700 press A 150
+186700 press START 150
+188700 snap r2pause
+189400 press DOWN 150
+190100 press DOWN 150
+190800 press DOWN 150
+191500 press DOWN 150
+192200 press DOWN 150
+192900 press DOWN 150
+195400 snap e0
+195900 press A 150
+200400 snap e1
+200900 press A 150
+205400 snap e2
+205900 press A 150
+210400 snap e3
+210900 press A 150
+215400 snap e4
+215900 press A 150
+220400 snap e5
+220900 press A 150
+225400 snap e6
+225900 press A 150
+230400 snap e7
+230900 press A 150
+235400 snap e8
+235900 press A 150
+240400 snap e9
+240900 press A 150
+245400 snap e10
+245900 press A 150
+250400 snap e11
+250900 press A 150
+255400 snap e12
+255900 press A 150
+260400 snap e13
+260900 press A 150
+265400 snap e14
+265900 press A 150
+270400 snap e15
+270900 press A 150
+275400 snap e16
+275900 press A 150
+280400 snap e17
+280900 press A 150
+285400 snap e18
+285900 press A 150
+290400 snap e19
+290900 press A 150
+295400 snap e20
+295900 press A 150
+300400 snap e21
+300900 press A 150
+305400 snap e22
+305900 press A 150
+310400 snap e23
+310900 press A 150
+315400 snap e24
+315900 press A 150
+320900 snap eend
+321400 quit

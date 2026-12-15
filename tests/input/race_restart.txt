@@ -1,0 +1,31 @@
+# race_quick.txt, drive, pause -> RESTART: snaps to learn the flow.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 trigger R 1.0 10000
+140000 press START 150
+142000 press DOWN 150
+143000 snap r0
+143500 press A 150
+145500 snap r1
+146000 press A 150
+148000 snap r2
+151000 snap r3
+154000 snap r4
+157000 snap r5
+160000 snap r6
+165000 snap r7
+170000 snap r8
+171000 quit

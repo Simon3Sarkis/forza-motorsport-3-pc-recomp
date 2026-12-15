@@ -166,6 +166,28 @@ exp1fsi). Host path (default) is clean. FSI is not needed on any target GPU now.
 
 Both locked 60.0 fps, worst frame ~18 ms, one 42.8 ms hitch on host. GPU far from limit; not informative.
 
+### Playing further (2026-12-15, NVIDIA, default settings)
+
+- **Audio** (audio2, `debug_audio_dump_raw`): 170 s of the guest's own frames, 6 channels all carrying sound, no
+  NaN/Inf, sample steps at frame boundaries the same size as elsewhere (no seams), frames arrive at real-time rate
+  (`audio_stats`: 187.5/s, no silence chunks after start). Centre channel peaks at 1.54 (392 samples > 1.0): the
+  game's mix, not ours. One `XmaContext ... input offset exceeds buffer size` per run, no audible effect measured.
+- **Driving** (race_drive.txt): full throttle, 80 s, 60.0 fps, worst 18 ms. Collision with the first-corner wall,
+  rewind hint, HUD, braking boards all fine.
+- **Pause menu** (race_pause.txt): Resume, Restart, Photo Mode, Audio, HUD, Rewind, Quit Race.
+- **Photo Mode** (race_photo_quit.txt): free camera moves and renders correctly; "take photo" shows the logo and
+  spinner (saving the photo not checked yet).
+- **Quit Race** (race_quit.txt): confirm -> POST-RACE ("You placed 8th") -> Continue -> loading -> PRE-RACE of the same
+  intro race. The intro race has to be **finished** to go on; quitting loops back to it (intro_explore.txt).
+- **Assists & Difficulty** (assists.txt): game difficulty, autobrake, ABS, stability, traction, shifting, suggested
+  line - no steering assist, so a script cannot finish the intro race. D-pad down in a race cycles the telemetry
+  pages (works).
+- **Restart** (race_restart.txt): pause -> Restart -> confirm -> PRE-RACE -> Start Race.
+- **Profile save**: a fresh profile writes ForzaProfile (ForzaProfile, PlayerDatabase, VersionFlags, NeedsAA +
+  header) under user data; booting with that save (load_profile.txt, -Save) opens it without the not-found probes.
+- Log noise: "Failed in backend" for the harmless empty band resolves (~36,000 lines per 3 min run) is now logged
+  for the first 16 per EDRAM mode and every 4096th.
+
 ### AMD road stripes: fixed (physical_invalidate_unwatched)
 
 On the AMD GPU about half the runs drew cyan stripes and blocks on the road from the pre-race screen on, then

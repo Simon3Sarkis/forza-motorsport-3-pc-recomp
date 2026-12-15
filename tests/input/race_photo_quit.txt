@@ -1,0 +1,51 @@
+# race_quick.txt to the grid, drive 6 s, pause -> Photo Mode (snaps, move camera), back, Quit Race -> menus.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 trigger R 1.0 6000
+135000 press START 150
+137000 press DOWN 150
+138000 press DOWN 150
+139000 press A 150
+142000 snap photo0
+142500 stick R 1.0 0.0 1500
+145000 snap photo1
+145500 stick L 0.0 1.0 1500
+148000 snap photo2
+149000 press A 150
+152000 snap photo3
+154000 press B 150
+156000 snap photo4
+157000 press B 150
+159000 snap photo5
+160000 press START 150
+162000 snap quit0
+162700 press DOWN 150
+163400 press DOWN 150
+164100 press DOWN 150
+164800 press DOWN 150
+165500 press DOWN 150
+166200 press DOWN 150
+167700 snap quit1
+168200 press A 150
+170200 snap quit2
+171200 press A 150
+175200 snap menu0
+180200 snap menu1
+181200 press A 150
+185200 snap menu2
+186200 press A 150
+190200 snap menu3
+191200 quit

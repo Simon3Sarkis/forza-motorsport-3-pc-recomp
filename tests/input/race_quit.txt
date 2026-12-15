@@ -1,0 +1,43 @@
+# race_quick.txt to the grid, drive 6 s, pause -> Quit Race -> confirm -> menus, a snap after every input.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 trigger R 1.0 6000
+135000 press START 150
+137000 snap q0
+137700 press DOWN 150
+138400 press DOWN 150
+139100 press DOWN 150
+139800 press DOWN 150
+140500 press DOWN 150
+141200 press DOWN 150
+142700 snap q1
+143700 press A 150
+147700 snap q2
+148700 press A 150
+152700 snap q3
+153700 press A 150
+157700 snap q4
+158700 press A 150
+162700 snap q5
+163700 press A 150
+167700 snap q6
+168700 press A 150
+172700 snap q7
+173700 press A 150
+177700 snap q8
+178700 press A 150
+182700 snap q9
+183700 quit

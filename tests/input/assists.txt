@@ -1,0 +1,62 @@
+# race_quick.txt to the loading screen, then wait for PRE-RACE (snap every s), DOWN to ASSISTS, A, step through.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+108000 snap w108
+109000 snap w109
+110000 snap w110
+111000 snap w111
+112000 snap w112
+113000 snap w113
+114000 snap w114
+115000 snap w115
+116000 snap w116
+117000 snap w117
+118000 snap w118
+119000 snap w119
+120000 snap w120
+121000 snap w121
+122000 snap w122
+123000 snap w123
+124000 snap w124
+124500 press DOWN 150
+125500 snap pre1
+126000 press A 150
+129000 snap as0
+129800 press DOWN 150
+130500 snap as1
+131300 press DOWN 150
+132000 snap as2
+132800 press DOWN 150
+133500 snap as3
+134300 press DOWN 150
+135000 snap as4
+135800 press DOWN 150
+136500 snap as5
+137300 press DOWN 150
+138000 snap as6
+138800 press DOWN 150
+139500 snap as7
+140300 press DOWN 150
+141000 snap as8
+141800 press DOWN 150
+142500 snap as9
+143300 press DOWN 150
+144000 snap as10
+144800 press DOWN 150
+145500 snap as11
+146300 press DOWN 150
+147000 snap as12
+147800 press DOWN 150
+148500 snap as13
+149300 press DOWN 150
+150000 snap as14
+150500 quit

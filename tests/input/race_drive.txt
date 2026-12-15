@@ -1,0 +1,37 @@
+# race_quick.txt to the grid, then full throttle for 80 s (no steering), snaps every 5 s.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 log go
+128000 trigger R 1.0 80000
+130000 snap drive130
+135000 snap drive135
+140000 snap drive140
+145000 snap drive145
+150000 snap drive150
+155000 snap drive155
+160000 snap drive160
+165000 snap drive165
+170000 snap drive170
+175000 snap drive175
+180000 snap drive180
+185000 snap drive185
+190000 snap drive190
+195000 snap drive195
+200000 snap drive200
+205000 snap drive205
+210000 snap drive210
+211000 log end
+211001 quit

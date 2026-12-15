@@ -1,0 +1,33 @@
+# Boot with an existing profile (-Save): a snap before each A press.
+0 log boot
+62000 press START 150
+67500 snap l0
+68000 press A 150
+73500 snap l1
+74000 press A 150
+79500 snap l2
+80000 press A 150
+85500 snap l3
+86000 press A 150
+91500 snap l4
+92000 press A 150
+97500 snap l5
+98000 press A 150
+103500 snap l6
+104000 press A 150
+109500 snap l7
+110000 press A 150
+115500 snap l8
+116000 press A 150
+121500 snap l9
+122000 press A 150
+127500 snap l10
+128000 press A 150
+133500 snap l11
+134000 press A 150
+139500 snap l12
+140000 press A 150
+145500 snap l13
+146000 press A 150
+150000 snap lend
+150500 quit

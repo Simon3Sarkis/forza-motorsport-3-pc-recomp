@@ -1,0 +1,74 @@
+# soak_restart.txt with 8 cycles.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 trigger R 1.0 40000
+148000 snap c1
+170000 press START 150
+172000 press DOWN 150
+173000 press A 150
+175000 press A 150
+179000 press A 150
+192000 trigger R 1.0 40000
+212000 snap c2
+234000 press START 150
+236000 press DOWN 150
+237000 press A 150
+239000 press A 150
+243000 press A 150
+256000 trigger R 1.0 40000
+276000 snap c3
+298000 press START 150
+300000 press DOWN 150
+301000 press A 150
+303000 press A 150
+307000 press A 150
+320000 trigger R 1.0 40000
+340000 snap c4
+362000 press START 150
+364000 press DOWN 150
+365000 press A 150
+367000 press A 150
+371000 press A 150
+384000 trigger R 1.0 40000
+404000 snap c5
+426000 press START 150
+428000 press DOWN 150
+429000 press A 150
+431000 press A 150
+435000 press A 150
+448000 trigger R 1.0 40000
+468000 snap c6
+490000 press START 150
+492000 press DOWN 150
+493000 press A 150
+495000 press A 150
+499000 press A 150
+512000 trigger R 1.0 40000
+532000 snap c7
+554000 press START 150
+556000 press DOWN 150
+557000 press A 150
+559000 press A 150
+563000 press A 150
+576000 trigger R 1.0 40000
+596000 snap c8
+618000 press START 150
+620000 press DOWN 150
+621000 press A 150
+623000 press A 150
+627000 press A 150
+647000 log end
+647001 quit

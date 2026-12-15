@@ -1,0 +1,144 @@
+# Soak: race_quick.txt, then 18 x (drive 40 s, pause -> Restart -> confirm -> Start Race), a snap per cycle.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 trigger R 1.0 40000
+148000 snap c1
+170000 press START 150
+172000 press DOWN 150
+173000 press A 150
+175000 press A 150
+179000 press A 150
+192000 trigger R 1.0 40000
+212000 snap c2
+234000 press START 150
+236000 press DOWN 150
+237000 press A 150
+239000 press A 150
+243000 press A 150
+256000 trigger R 1.0 40000
+276000 snap c3
+298000 press START 150
+300000 press DOWN 150
+301000 press A 150
+303000 press A 150
+307000 press A 150
+320000 trigger R 1.0 40000
+340000 snap c4
+362000 press START 150
+364000 press DOWN 150
+365000 press A 150
+367000 press A 150
+371000 press A 150
+384000 trigger R 1.0 40000
+404000 snap c5
+426000 press START 150
+428000 press DOWN 150
+429000 press A 150
+431000 press A 150
+435000 press A 150
+448000 trigger R 1.0 40000
+468000 snap c6
+490000 press START 150
+492000 press DOWN 150
+493000 press A 150
+495000 press A 150
+499000 press A 150
+512000 trigger R 1.0 40000
+532000 snap c7
+554000 press START 150
+556000 press DOWN 150
+557000 press A 150
+559000 press A 150
+563000 press A 150
+576000 trigger R 1.0 40000
+596000 snap c8
+618000 press START 150
+620000 press DOWN 150
+621000 press A 150
+623000 press A 150
+627000 press A 150
+640000 trigger R 1.0 40000
+660000 snap c9
+682000 press START 150
+684000 press DOWN 150
+685000 press A 150
+687000 press A 150
+691000 press A 150
+704000 trigger R 1.0 40000
+724000 snap c10
+746000 press START 150
+748000 press DOWN 150
+749000 press A 150
+751000 press A 150
+755000 press A 150
+768000 trigger R 1.0 40000
+788000 snap c11
+810000 press START 150
+812000 press DOWN 150
+813000 press A 150
+815000 press A 150
+819000 press A 150
+832000 trigger R 1.0 40000
+852000 snap c12
+874000 press START 150
+876000 press DOWN 150
+877000 press A 150
+879000 press A 150
+883000 press A 150
+896000 trigger R 1.0 40000
+916000 snap c13
+938000 press START 150
+940000 press DOWN 150
+941000 press A 150
+943000 press A 150
+947000 press A 150
+960000 trigger R 1.0 40000
+980000 snap c14
+1002000 press START 150
+1004000 press DOWN 150
+1005000 press A 150
+1007000 press A 150
+1011000 press A 150
+1024000 trigger R 1.0 40000
+1044000 snap c15
+1066000 press START 150
+1068000 press DOWN 150
+1069000 press A 150
+1071000 press A 150
+1075000 press A 150
+1088000 trigger R 1.0 40000
+1108000 snap c16
+1130000 press START 150
+1132000 press DOWN 150
+1133000 press A 150
+1135000 press A 150
+1139000 press A 150
+1152000 trigger R 1.0 40000
+1172000 snap c17
+1194000 press START 150
+1196000 press DOWN 150
+1197000 press A 150
+1199000 press A 150
+1203000 press A 150
+1216000 trigger R 1.0 40000
+1236000 snap c18
+1258000 press START 150
+1260000 press DOWN 150
+1261000 press A 150
+1263000 press A 150
+1267000 press A 150
+1280000 log end
+1280001 quit
