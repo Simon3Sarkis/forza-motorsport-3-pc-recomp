@@ -364,7 +364,11 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
 - `sub_82788CF0` is a generic "texture from stream" loader (size from the first XGSetTextureHeader call,
   memory from `sub_826F8808` heap 32, data read through the stream's vtable +40, base set by
   `sub_8250DC98`); its four header calls are format variants, not four strips.
-- Next: read the code at 0x827A6570 (owner of the 27 MB block) and how it places strips - whether it is meant
+- 0x827A6570 is inside `sub_827A6528(this, size)`, an allocator-interface method (heap id at this+24 ->
+  `sub_826F8698` heap lookup -> `sub_826F8808`, 4 KB alignment) with no direct callers (called through a
+  vtable). The cache that owns the 27 MB block is one level up: log a guest call stack (or the caller's
+  LR saved at r1+0x68 after the prologue) for the 0x19C811C allocation.
+- Next: find that owner (the strip cache) and how it places strips - whether it is meant
   to clear or fill a block before handing it out, and what decides the place.
 - Earlier lead (weaker now): header setup without XMemAlloc goes through the XGSetTextureHeader wrappers
   `sub_8250D9A8`/`DA18`/`DA90`/`DB00`/`DB78`/`DBD8` (-> `sub_8250D7A0` -> `sub_824ADC90`). `sub_82788CF0` calls
