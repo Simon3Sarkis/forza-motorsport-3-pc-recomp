@@ -336,8 +336,8 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
 - No-DLC check: without Disc 2 installed the game stops at the "install Disc 2?" prompt (nodlc1/2), so a race
   can't be reached that way.
 - Next: find the code that builds the strip headers at race load (they appear ~1 s before the first strip upload,
-  108 s into tests/input/memscan_drive.txt) and where it takes the base from; check whether one of the 1086
-  `.gpu` textures is the 32x512 strip data (record sizes look like block/tile counts, not pixels - decode them).
+  108 s into tests/input/memscan_drive.txt) and where it takes the base from; the 1086 `.data` records are small
+  textures (sizes like 32x16 .. 512x512, mips 1-10), none 32x512; `.gpu` also holds other data (meshes).
 
 **Open:** what on the console keeps these strips zero (or fills them). Either the game expects memory it
 reuses to be clear (something that zeroes it on the console that we skip), or the console's pool layout never
@@ -405,6 +405,16 @@ Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in l
 438 ms) at the car-select screen: an empty shader cache. That run used `work/userdata/play/cache` (the default
 `<user data>/cache`), which was saved correctly; the next run with the same folder preloads those pipelines. The
 warm cache from all test runs is `work\cache`: pass `--cache_root="...\work\cache"` to use it.
+
+### Memory over race restarts - texture cache, bounded (not a leak)
+
+8 restarts each (tests/input/soak_restart8.txt, samples in work/soak*2_mem.csv, 2026-12-15 18:00):
+- Default: private memory 2637 -> 3276 MB after the first race (about +80 MB per restart); working set flat
+  at about 1.75 GB; handles and threads flat.
+- `--texture_cache_memory_limit_soft=64 --texture_cache_memory_limit_soft_lifetime=1`: 2581 -> 2636 MB.
+- So the growth is the texture cache keeping textures of earlier races. It is bounded by the SDK defaults
+  (soft 2048 MB, evicting textures unused for 300 s above it; hard 4096 MB). Idle in a race it is flat
+  (soakidle1). For the Steam Deck (16 GB shared) a lower soft limit may be worth measuring in Phase 5.
 
 ## Test loop
 
