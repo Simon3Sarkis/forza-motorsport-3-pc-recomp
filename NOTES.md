@@ -368,6 +368,17 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
   `sub_826F8698` heap lookup -> `sub_826F8808`, 4 KB alignment) with no direct callers (called through a
   vtable). The cache that owns the 27 MB block is one level up: log a guest call stack (or the caller's
   LR saved at r1+0x68 after the prologue) for the 0x19C811C allocation.
+- **Owner found** (owner1, temporary hook on `sub_827A6528` logging the caller): the 27 MB block is
+  allocated by `sub_82A0D2C0` at 0x82A0D478, a resource-bundle loader: it byte-swaps a file header
+  (`sub_82B02CB0`), then allocates one block per section (40-byte section entries, alignment in byte 11,
+  heap per section, allocator vtable +12). The same call makes four ~1.9 MB blocks (heap 34) and the 27 MB
+  one (heap 38 in owner1, 33 in pool1). So the strips sit inside **a section of a bundle loaded at boot** -
+  very likely the GPU data of the front-end bundle, which is why stale strips show car pictures.
+- Two readings to tell apart next: (a) that bundle is unloaded for the race and a strip cache reuses its
+  memory without clearing it (game behaviour; the console would differ only by placement), or (b) the strip
+  headers are relocated against the wrong section base (they belong to the track's stx `.gpu`, loaded at
+  0x0D8AD000 in gpusec1). Check: log `sub_82A0D2C0` for the stx bundle at race load (section sizes, bases),
+  and whether the boot bundle is freed before the strips appear.
 - Next: find that owner (the strip cache) and how it places strips - whether it is meant
   to clear or fill a block before handing it out, and what decides the place.
 - Earlier lead (weaker now): header setup without XMemAlloc goes through the XGSetTextureHeader wrappers
