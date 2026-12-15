@@ -31,6 +31,8 @@ endif()
 
 set(FORZA3_SOURCES
     src/main.cpp
+    src/forza3_devices.cpp
+    src/forza3_disc2.cpp
 )
 
 # Exe/window icon: the game's cover art, so it is not committed. Drop your own src/forza3.ico in place.

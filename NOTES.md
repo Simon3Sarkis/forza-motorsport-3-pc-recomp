@@ -64,7 +64,41 @@ None yet.
 
 ## Boot log
 
-Not started.
+Phase 3, 2026-12-15. Runs with `tools/iterate.ps1` / `tools/run_script.ps1`; logs in `work/runs/`, frames in `work/snaps/`.
+
+1. **"Entrypoint XEX not found"**: the app looked for `default.xex` next to the exe. Fix: `OnConfigurePaths` falls back
+   to `<exe>\game` when `game_data_root` has no `default.xex` (src/forza3_app.h). Host-side path only.
+2. **Rendering at 2x** (log: src_scaled=2560x1440): the SDK's default `draw_resolution_scale_x/y` is 2. Stage A sets 1
+   in config/forza3.runtime.toml; the line is gone and frames are 1280x720.
+3. **boot1, no input, 75 s**: legal text, ESRB, Turn 10 / Microsoft Game Studios / Dolby logos, the Audi R8 intro
+   movie, title screen at ~60 s. No crash. The game then showed its own "BONUS CONTENT: install Disc 2?" prompt, its
+   skip confirmation and the RACING GAME EXPERIENCE menu. Checked later: that run had no disc 2 content installed.
+4. **Disc 2 install** (src/forza3_disc2.cpp): before launch, each PIRS package in
+   `disc2\Content\0000000000000000\4D53084D\00000002\` is unpacked with the SDK's `ContentManager::InstallContent`
+   (all 8 in ~15 s, 3.4 GB). Skipped when already there. Switches: `install_disc2` (default true), `disc2_path`
+   (default `disc2\` next to the exe; missing = console without the install), `dlc_content_root` (test runs share
+   `work\dlc`). The game mounts them as `DLCRoot1:`..`DLCRoot8:` (log: it probes `DLCRootN:\media\dlczips\
+   <pack>_pri_65\media\db\patch\`).
+5. **boot2: crash right after PRESS START**: `cache:\replay_stream` fails (no device), then a call to guest address
+   0 (lr=0x82867978). The SDK registers no `cache:` device on purpose (src/system/runtime.cpp); a retail console with
+   a hard drive gives every title its utility partition there, and Xenia mounts it. Fix: src/forza3_devices.cpp
+   mounts `<user data>\utility` as `cache:\` (switch `mount_utility_drive`, default true). The game now writes
+   `replay_stream` (64 KB) and `main_side_stream` there.
+6. **Title screen reads "PRESS (A) TO START"**: START only skips the movie; A starts. Scripts: boot_title.txt,
+   first_run.txt.
+7. **first1 (A on every screen, fresh profile)**: title -> FORZA MOTORSPORT 3 menu -> RACING GAME EXPERIENCE
+   (Casual) -> Audi R8 5.2 FSI quattro showroom -> controller/Rewind loading screen -> PRE RACE (Start race) -> the
+   first race (Amalfi-like coast, 8 cars, 2 laps), GO!, timer running for 30 s. **No crash.** With disc 2 installed
+   the game no longer offers the disc 2 install.
+
+Open, seen in first1 (to compare with the console before changing anything):
+- The race and showroom scenes are very dark, and the car body shows coloured speckle noise. Menus and movies look
+  right.
+- ~10,000 pairs of "Resolve region is empty" + "PM4_DRAW_INDX_2(3, 8, 2): Failed in backend (edram_mode=6)" per run
+  (FIFA Street 3: 0). Likely tied to the dark/noisy 3D.
+- `Update:\media\cars\driver` and `update:\media.zip`: the game probes title-update data; we have none.
+- `XmaContext 46: input offset 32799 exceeds buffer size 16384` once.
+- One "Skipping Vulkan frame presentation due to async placeholder draw usage".
 
 ## Test loop
 
@@ -73,6 +107,7 @@ Not started.
 - `tools/run_script.ps1 -Script tests\input\<x>.txt [-Name n] [-Save work\saves\<folder>]`: launches with
   `--input_script`, a fresh user-data folder `work/userdata/<n>`, `snap` frames to `work/snaps/<n>/`, log to
   `work/runs/<n>.log`. Waits for and, on a time-out, stops only the process it started (by id).
+- Scripts in `tests/input/`: boot.txt (no input, 75 s), boot_start.txt, boot_title.txt, first_run.txt.
 - Identity tools: `tools/xex_info.py <xex>`, `tools/stfs_info.py <package>`.
 
 ## Tried and wrong

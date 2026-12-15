@@ -19,6 +19,7 @@ if (Get-Process forza3 -ErrorAction SilentlyContinue) { throw 'forza3 is already
 Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | Copy-Item -Destination $bin -Force
 Copy-Item (Join-Path $root 'config\forza3.runtime.toml') (Join-Path $bin 'forza3.toml') -Force
 if (-not (Test-Path (Join-Path $bin 'game'))) { cmd /c mklink /J "$(Join-Path $bin 'game')" "$(Join-Path $root 'game')" | Out-Null }
+if (-not (Test-Path (Join-Path $bin 'disc2')) -and (Test-Path (Join-Path $root 'disc2'))) { cmd /c mklink /J "$(Join-Path $bin 'disc2')" "$(Join-Path $root 'disc2')" | Out-Null }
 
 $userData = Join-Path $root "work\userdata\$Name"
 if (Test-Path $userData) { throw "user data folder $userData exists; pick another -Name" }
@@ -32,7 +33,7 @@ $before = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log -ErrorAction Silen
 # (converted to .png at the end). They can't be covered by other windows, unlike -At screen copies.
 $snapDir = Join-Path $root "work\snaps\$Name"
 $args = @("--input_script=`"$scriptPath`"", "--user_data_root=`"$userData`"", "--cache_root=`"$cache`"",
-          "--input_script_snap_dir=`"$snapDir`"") + $GameArgs
+          "--input_script_snap_dir=`"$snapDir`"", "--dlc_content_root=`"$(Join-Path $root 'work\dlc')`"") + $GameArgs
 # Only the process started here is waited for and, on a time-out, stopped (by its id).
 $game = Start-Process (Join-Path $bin 'forza3.exe') -WorkingDirectory $bin -ArgumentList $args -PassThru
 Start-Sleep -Seconds 1

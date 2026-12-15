@@ -1,0 +1,25 @@
+# Boot, skip the intro movie with START (~62 s), A on the title screen ("PRESS A TO START", ~68 s), then frames
+# 2 s with no other input: the first-run screens the game puts up after the title.
+0      log boot
+58000  snap t058s
+62000  log START (skip the movie)
++0     press START 150
+66000  snap t066s_title
+68000  log A (title: "PRESS A TO START")
++0     press A 150
+70000  snap t070s
+72000  snap t072s
+74000  snap t074s
+76000  snap t076s
+78000  snap t078s
+80000  snap t080s
+82000  snap t082s
+84000  snap t084s
+86000  snap t086s
+88000  snap t088s
+90000  snap t090s
+92000  snap t092s
+94000  snap t094s
+96000  snap t096s
+96500  log end
++0     quit

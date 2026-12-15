@@ -1,0 +1,24 @@
+# Boot, wait for the title screen (PRESS START at ~60 s), press START, then frames every 2 s.
+# No other input: shows the first-run screens the game puts up after the title.
+0      log boot
+30000  snap t030s
+45000  snap t045s
+58000  snap t058s
+62000  log press START
++0     press START 150
+64000  snap t064s
+66000  snap t066s
+68000  snap t068s
+70000  snap t070s
+72000  snap t072s
+74000  snap t074s
+76000  snap t076s
+78000  snap t078s
+80000  snap t080s
+82000  snap t082s
+84000  snap t084s
+86000  snap t086s
+88000  snap t088s
+90000  snap t090s
+90500  log end
++0     quit

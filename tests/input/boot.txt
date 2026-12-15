@@ -1,0 +1,30 @@
+# Boot with no input: a frame every 3 s for 75 s, then quit. Shows how far the game gets on its own.
+# Times are ms since the game started.
+0      log boot
+3000   snap boot_003s
+6000   snap boot_006s
+9000   snap boot_009s
+12000  snap boot_012s
+15000  snap boot_015s
+18000  snap boot_018s
+21000  snap boot_021s
+24000  snap boot_024s
+27000  snap boot_027s
+30000  snap boot_030s
+33000  snap boot_033s
+36000  snap boot_036s
+39000  snap boot_039s
+42000  snap boot_042s
+45000  snap boot_045s
+48000  snap boot_048s
+51000  snap boot_051s
+54000  snap boot_054s
+57000  snap boot_057s
+60000  snap boot_060s
+63000  snap boot_063s
+66000  snap boot_066s
+69000  snap boot_069s
+72000  snap boot_072s
+75000  snap boot_075s
+75500  log end
++0     quit

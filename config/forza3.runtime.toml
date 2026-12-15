@@ -14,6 +14,11 @@ vsync = true
 # Steam Deck at 1280x720.
 resolution = '720p'
 
+# The console's own render size: 1x. The SDK's default draw scale is 2x (first run, 2026-12-15: the log showed
+# "src_scaled=2560x1440" for the 1280x720 frontbuffer).
+draw_resolution_scale_x = 1
+draw_resolution_scale_y = 1
+
 # Renderer: Vulkan to start with, as FIFA Street 3 ended on (D3D12 washed its players out). Not yet compared for
 # this game: host render targets vs FSI, and D3D12, are checked against the reference in Phase 3-5.
 gpu_backend = 'vulkan'

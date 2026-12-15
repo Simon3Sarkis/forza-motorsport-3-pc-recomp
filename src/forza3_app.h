@@ -14,6 +14,9 @@
 #include <rex/rex_app.h>
 #include <rex/ui/windowed_app_context.h>
 
+#include "forza3_devices.h"
+#include "forza3_disc2.h"
+
 class Forza3App : public rex::ReXApp {
  public:
   using rex::ReXApp::ReXApp;
@@ -30,6 +33,11 @@ class Forza3App : public rex::ReXApp {
     const auto exe_dir = rex::filesystem::GetExecutableFolder();
     if (paths.game_data_root.is_relative()) {
       paths.game_data_root = exe_dir / paths.game_data_root;
+    }
+    // No game_data_root given (or it holds no default.xex): the extracted disc 1 in game\ next to the exe.
+    if (!std::filesystem::exists(paths.game_data_root / "default.xex") &&
+        std::filesystem::exists(exe_dir / "game" / "default.xex")) {
+      paths.game_data_root = exe_dir / "game";
     }
     if (std::filesystem::exists(exe_dir / "portable.txt")) {
       if (!rex::cvar::HasNonDefaultValue("user_data_root")) {
@@ -48,5 +56,12 @@ class Forza3App : public rex::ReXApp {
         paths.cache_root = data_dir / "cache";
       }
     }
+  }
+
+  // Runtime built, XEX loaded, game not started yet: give it what a retail console with a hard drive has
+  // (the utility partition, disc 2's DLC installed).
+  void OnPreLaunchModule() override {
+    forza3::MountUtilityDrive(runtime());
+    forza3::InstallDisc2Content(runtime());
   }
 };

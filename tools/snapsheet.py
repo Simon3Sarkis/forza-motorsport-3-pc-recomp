@@ -1,5 +1,5 @@
 """Contact sheet of a run's in-game snaps: snapsheet.py <run> [<run> ...] -> work/snaps/<first>_snaps.png
-One row per run, frames in name order (settings first)."""
+One row per run, frames in name order (settings first). A single run wraps into rows of 5."""
 import glob, os, sys
 from PIL import Image, ImageDraw
 W, H = 480, 270
@@ -7,6 +7,9 @@ rows = []
 for run in sys.argv[1:]:
     files = sorted(glob.glob(f'work/snaps/{run}/*.png'), key=lambda f: (not os.path.basename(f).startswith('settings'), f))
     rows.append((run, files))
+if len(rows) == 1 and len(rows[0][1]) > 5:  # one run: wrap into a grid
+    run, files = rows[0]
+    rows = [(run, files[i:i + 5]) for i in range(0, len(files), 5)]
 cols = max(len(f) for _, f in rows)
 sheet = Image.new('RGB', (cols * W, len(rows) * H))
 for r, (run, files) in enumerate(rows):

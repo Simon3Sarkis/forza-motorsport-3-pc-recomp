@@ -1,0 +1,73 @@
+# First run from a fresh profile: skip the movie, A on the title, A on the first menu, then whatever the game asks.
+# Frames every 2 s. Answers: A on each screen (the default choice), 6 s apart.
+0      log boot
+62000  log START (skip the movie)
++0     press START 150
+68000  log A (title)
++0     press A 150
+74000  snap a_menu
+76000  log A (FORZA MOTORSPORT 3)
++0     press A 150
+78000  snap s00_a
+80000  snap s00_b
+82000  snap s00_c
+83000  log A 0
++0     press A 150
+84000  snap s01_a
+86000  snap s01_b
+88000  snap s01_c
+89000  log A 1
++0     press A 150
+90000  snap s02_a
+92000  snap s02_b
+94000  snap s02_c
+95000  log A 2
++0     press A 150
+96000  snap s03_a
+98000  snap s03_b
+100000 snap s03_c
+101000 log A 3
++0     press A 150
+102000 snap s04_a
+104000 snap s04_b
+106000 snap s04_c
+107000 log A 4
++0     press A 150
+108000 snap s05_a
+110000 snap s05_b
+112000 snap s05_c
+113000 log A 5
++0     press A 150
+114000 snap s06_a
+116000 snap s06_b
+118000 snap s06_c
+119000 log A 6
++0     press A 150
+120000 snap s07_a
+122000 snap s07_b
+124000 snap s07_c
+125000 log A 7
++0     press A 150
+126000 snap s08_a
+128000 snap s08_b
+130000 snap s08_c
+131000 log A 8
++0     press A 150
+132000 snap s09_a
+134000 snap s09_b
+136000 snap s09_c
+137000 log A 9
++0     press A 150
+138000 snap s10_a
+140000 snap s10_b
+142000 snap s10_c
+143000 log A 10
++0     press A 150
+144000 snap s11_a
+146000 snap s11_b
+148000 snap s11_c
+149000 log A 11
++0     press A 150
+152000 snap end
+152500 log end
++0     quit

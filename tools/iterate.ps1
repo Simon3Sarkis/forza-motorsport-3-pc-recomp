@@ -31,8 +31,10 @@ Get-ChildItem (Join-Path $sdk 'out\win-amd64') -Filter *.dll | Copy-Item -Destin
 Copy-Item (Join-Path $root 'config\forza3.runtime.toml') .\forza3.toml -Force
 # The game data is reached through a junction, so the exe folder looks like a release folder.
 if (-not (Test-Path .\game)) { cmd /c mklink /J game "$(Join-Path $root 'game')" | Out-Null }
+if (-not (Test-Path .\disc2) -and (Test-Path (Join-Path $root 'disc2'))) { cmd /c mklink /J disc2 "$(Join-Path $root 'disc2')" | Out-Null }
 
-$p = Start-Process .\forza3.exe -PassThru
+# Disc 2's DLC is installed once into work\dlc and shared by every run.
+$p = Start-Process .\forza3.exe -PassThru -ArgumentList "--dlc_content_root=`"$(Join-Path $work 'dlc')`""
 $deadline = (Get-Date).AddSeconds($RunSeconds)
 while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
 $alive = -not $p.HasExited
