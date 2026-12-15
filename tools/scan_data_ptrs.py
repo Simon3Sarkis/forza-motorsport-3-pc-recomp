@@ -2,7 +2,7 @@
 scan_data_ptrs.py <bin> <forza3_init.cpp>"""
 import re, struct, sys
 data = open(sys.argv[1], 'rb').read()
-known = sorted(int(m, 16) for m in re.findall(r'\{ 0x([0-9A-F]{8}), sub_', open(sys.argv[2]).read()))
+known = sorted(int(m, 16) for m in re.findall(r'\{ 0x([0-9A-F]{8}), (?:sub_|rexcrt_)', open(sys.argv[2]).read()))
 known_set = set(known)
 from image import CODE_LO, CODE_HI, BASE
 import bisect

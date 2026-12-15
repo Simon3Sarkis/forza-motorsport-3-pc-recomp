@@ -2,7 +2,7 @@
 func_strings.py <bin> <forza3_init.cpp> <addr>..."""
 import bisect, re, struct, sys
 data = open(sys.argv[1], 'rb').read(); BASE = 0x82000000
-funcs = sorted(int(m, 16) for m in re.findall(r'\{ 0x([0-9A-F]{8}), sub_', open(sys.argv[2]).read()))
+funcs = sorted(int(m, 16) for m in re.findall(r'\{ 0x([0-9A-F]{8}), (?:sub_|rexcrt_)', open(sys.argv[2]).read()))
 def w(a): return struct.unpack_from('>I', data, a - BASE)[0]
 def cstr(a):
     o = a - BASE

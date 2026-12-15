@@ -3,7 +3,7 @@ and look like function starts. scan_code_ptrs.py <bin> <forza3_init.cpp>"""
 import re, struct, sys
 data = open(sys.argv[1], 'rb').read(); BASE = 0x82000000
 from image import CODE_LO, CODE_HI
-known = set(int(m, 16) for m in re.findall(r'\{ 0x([0-9A-F]{8}), sub_', open(sys.argv[2]).read()))
+known = set(int(m, 16) for m in re.findall(r'\{ 0x([0-9A-F]{8}), (?:sub_|rexcrt_)', open(sys.argv[2]).read()))
 def w(a): return struct.unpack_from('>I', data, a - BASE)[0]
 found = {}
 for pc in range(CODE_LO, CODE_HI - 4, 4):

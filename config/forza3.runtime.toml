@@ -1,0 +1,19 @@
+# Runtime settings for forza3.exe. Copied next to the exe as forza3.toml by tools/iterate.ps1 / run_script.ps1.
+#
+# Stage A (1:1) baseline: only what the game needs to run as on the console. Any setting added later to fix a
+# difference gets a comment saying what it fixes and how it was confirmed (FIFA Street 3's file is the model).
+
+# Since SDK 0.10 the Xenos GPU emulation is a plugin; without this the game starts with no GPU.
+gpu_plugin = 'xenos'
+
+# Real 60 Hz vblanks. With vsync off the runtime fires vblank at 1000 Hz and a game that paces on vblank runs
+# uncapped (Skate 1 / FIFA Street 3).
+vsync = true
+
+# Video mode the game reads (VdQueryVideoMode): 720p, as a 360 set to 720p output. The baseline target is the
+# Steam Deck at 1280x720.
+resolution = '720p'
+
+# Renderer: Vulkan to start with, as FIFA Street 3 ended on (D3D12 washed its players out). Not yet compared for
+# this game: host render targets vs FSI, and D3D12, are checked against the reference in Phase 3-5.
+gpu_backend = 'vulkan'

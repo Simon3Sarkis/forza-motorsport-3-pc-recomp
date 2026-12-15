@@ -1,4 +1,53 @@
-# Function boundary overrides for Forza Motorsport 3 codegen (Ultimate Collection, USA; see
-# config/supported-discs.json). Every entry says why it is here and how it was found.
+# Function boundary overrides for Forza Motorsport 3 codegen (Ultimate Collection USA, disc 1 media 6F74359D,
+# v0.0.0.8, default.xex SHA-1 A0B5A258...; see config/supported-discs.json and docs/ANALYSIS.md).
+# Every entry says why it is here and how it was found.
+
+# The title imports __C_specific_handler / RtlUnwind / RtlCaptureContext, so generate the SEH exception wrappers.
+generate_exception_handlers = true
+
+# CRT setjmp/longjmp, redirected to native versions. Found by their f14-f31 save/restore (2026-12-15).
+# setjmp: hook check at +0 (lis r4,0x82CE / lwz r0,0x72D8(r4) / bnectr), then saves LR, CR, f14-f31 to 0(r3)
+# and returns 0 at 0x82534DE8. No .pdata entry. Same layout and sizes as FIFA Street 3's and PGR4's.
+setjmp_address = 0x82534B20
+# longjmp: .pdata entry 0x825345E0 size 0x314; restores f14-f31 from 0(r7) (r7 = jmp_buf).
+longjmp_address = 0x825345E0
+
+# XAPI fibers, run on host fibers by the SDK (src/kernel/crt/threading.cpp), as Forza 4's port does.
+# Found 2026-12-15 from the context switch at 0x82A82210 (saves r14-r31/f14-f31 into the thread's fiber at
+# r13+0x100 -> +0x164): ConvertThreadToFiber returns ERROR_ALREADY_FIBER (0x500) when +0x164 is set;
+# CreateFiber(stack size, start, param) allocates the 0xA50 fiber block; DeleteFiber exits the thread when
+# deleting the current fiber; SwitchToFiber is a one-instruction thunk `b 0x82A82210`. ConvertFiberToThread is
+# not linked in. Only caller: the group of functions at 0x82AB6998-0x82AB6AC4.
+[rexcrt]
+ConvertThreadToFiber = 0x82A7B098
+CreateFiber = 0x82A7B178
+DeleteFiber = 0x82A7B258
+SwitchToFiber = 0x82A7B2B8
 
 [functions]
+# No names: "setjmp"/"longjmp" clash with <csetjmp> in the generated headers.
+0x82534B20 = { size = 0x2CC }  # setjmp
+0x825345E0 = { size = 0x314 }  # longjmp
+0x82A7B2B8 = { size = 0x4 }    # SwitchToFiber thunk (no .pdata)
+# XAPI fiber internals (no .pdata). Kept as guest code so the thunk above and CreateFiber's start pointer
+# resolve; at run time the [rexcrt] host versions replace the public entry points.
+0x82A82200 = { size = 0x10 }   # fiber start stub: mr r3,r31 / bl 0x82A7B2C8 (calls the fiber proc) / exit
+0x82A82210 = { size = 0x40C }  # context switch: saves GPR/FPR/VMX128 into the current fiber, loads the target's
+
+# First codegen pass (2026-12-15): 15 unresolved tail branches. All are leaf functions or this-adjust thunks
+# without .pdata, reached only by `b` from a neighbouring function; bounds read from the disassembly
+# (tools/where.py, tools/ppcdis.py), each ending at its blr / bctr / tail b.
+0x8254ABF0 = { size = 0x24 }  # atomic increment of +0xE0 (lwarx/stwcx. loop), from 0x8254AC6C
+0x82576940 = { size = 0x4C }  # atomic release of +0x110, calls vtable +0x10 at zero, from 0x82567994
+0x826E0998 = { size = 0x18 }  # virtual-base adjust thunk -> 0x826E0F70, from 0x826831F4 and 0x826E0BD0
+0x82713848 = { size = 0x18 }  # argument shuffle -> 0x82713668, from 0x8270F7CC
+0x828DCE98 = { size = 0x8 }   # this-adjust thunk (addi r3,r3,0x8C ; b 0x828DCDF8), from 0x828D75FC
+0x8295AB84 = { size = 0x8 }   # li r3,0 ; blr, shared tail of 0x8295AB8C
+0x82972038 = { size = 0x8 }   # li r3,0 ; blr, shared tail of 0x82972040
+0x82972130 = { size = 0x8 }   # li r3,0 ; blr, shared tail of 0x82972138
+0x82A07F68 = { size = 0x4C }  # string compare against a constant, from 0x82A0256C
+0x82A60EF0 = { size = 0x28 }  # sets +0x23C to 1 or 2, from 0x82A521E4
+0x82A97418 = { size = 0x24 }  # atomic increment of +0x174, from 0x82A974A4
+0x82AB2668 = { size = 0x18 }  # float setter -> 0x82AB2468, from 0x82AAAEB4
+0x82B123E0 = { size = 0x4 }   # b 0x82B12068, from 0x82B127AC
+0x82B14310 = { size = 0x8 }   # this-adjust thunk (addi r3,r3,4 ; b 0x82B0DAC8), from 0x82B123DC
