@@ -324,6 +324,17 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
 - A race restart (hdrw1, tests/input/race_restart.txt) keeps the same strip headers (a write watch on one saw
   nothing) and the same strip addresses (0x0A0F3000-0x0A4DB000 in that run): the pool and its headers are made
   once, at the first race load, and stay unfilled.
+- Strip bookkeeping (slot1): the pool hands out 64 KB blocks; a table of 16-byte records (at 0x2E24Fxxx in that
+  run, heap, not static) holds {texture header, block base} pairs, e.g. header 0x2E30BA40 -> block 0xA9EF0000.
+  The header's dword1 base is that block (+0x52 flags). Records with 6/4 in word 2 point to other block kinds.
+- The strips are not stored on disc: none of the 2317 `.bix` textures in the track's bin.zip is 32x512 (sizes
+  128x128 .. 2048x512), and the 373 `*_B.bix` entries are 32 KB tails of those. So, as found before, the strips
+  are made at run time - or meant to be empty.
+- The loaded stx `.gpu` region (0x0D8AD000-0x0FFF0000 in gpusec1) lies inside the same pool range
+  (08EF0000+B2F0000). The 1086 `.data` records do not sum to the `.gpu` size under any simple size unit, so their
+  layout is still unknown.
+- No-DLC check: without Disc 2 installed the game stops at the "install Disc 2?" prompt (nodlc1/2), so a race
+  can't be reached that way.
 - Next: find the code that builds the strip headers at race load (they appear ~1 s before the first strip upload,
   108 s into tests/input/memscan_drive.txt) and where it takes the base from; check whether one of the 1086
   `.gpu` textures is the 32x512 strip data (record sizes look like block/tile counts, not pixels - decode them).
