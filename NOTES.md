@@ -76,6 +76,12 @@ Each one has a switch; defaults are the setting that matches the console.
   into guest memory at once, like the console's resolve, even with `readback_resolve=none`. Fixes the road
   streaks (see "Road streaks"). Vulkan only (the D3D12 backend is not used). src/graphics/util/draw.cpp
   (`IsReadbackResolveForcedSize`), vulkan/render_target_cache.cpp, vulkan/command_processor.cpp.
+- **Controller recording** (`input_record=PATH`, off by default): writes player 1's real pad as an input script
+  (hold/stick/trigger lines on the --input_script clock). Round trip checked: race_quick driven through the
+  virtual pad (`--input_backend=sdl --hid_virtual_pad=xbox360`) recorded to 12 lines within ~20 ms of the script
+  (rec1); replaying the recording alone reached the race (rec1play, tests/input/rec1_replay.txt). A press can
+  show as held longer when the game does not poll (loading). `tools/record_play.ps1 -Name X` plays normally and
+  records to work/recordings/X.txt with saves in work/userdata/X.
 - Debug only, all off by default:
   - `debug_clear_gpu_caches N` (command, for input-script `set`): at the next frame end clear 1 = all GPU caches,
     2 = textures only, 3 = the GPU copy of guest memory only; 4 = compare the GPU copy of guest memory with guest

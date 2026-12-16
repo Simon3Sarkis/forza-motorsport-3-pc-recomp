@@ -1,0 +1,15 @@
+# Recorded by --input_record: player 1's controller, ms since start.
+62018 hold START 150
+68016 hold A 1480
+76016 hold A 150
+83016 hold A 150
+89015 hold A 150
+95014 hold A 150
+101014 hold A 150
+107048 hold A 154
+113012 hold A 150
+119011 hold A 150
+125010 hold A 150
+128000 snap race0
+131000 snap race1
+135000 quit
