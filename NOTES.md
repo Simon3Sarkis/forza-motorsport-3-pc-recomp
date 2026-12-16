@@ -523,8 +523,26 @@ Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in l
   processor waits for the game (`no_commands_us` 53-131 ms), so it is guest CPU work, not shaders; the scripted
   drive meets the first-corner wall about then. Open: find what the game does there and whether the console
   stalls too.
-- For slower GPUs (Steam Deck) a FIFA Street 3-style shader prep (rebuild the shaders from the player's files
-  before the first frame) is still to do; it needs the game's shader files located first.
+- **Shader preparation before the first frame (2026-12-15, `forza3_prepare_shaders`, on by default):** the
+  game's shaders are Xbox 360 shader containers (0x102A1100 pixel, 0x102A1101 vertex; microcode at container +
+  word 1 + the shader record's offset) in .fxobj effect files - 10 loose under Media/Shaders, 752 inside the
+  zips (tracks' bin.zip, cars), which are XMemCompress LZX (zip method 21, frames `FF size16 csize16 data`,
+  window 128 KB) - and in the program image (engine shaders). 690 distinct shaders in all (493 pixel, 197
+  vertex). Pixel shaders are used byte for byte; vertex shaders differ only in vertex fetch words the game
+  fills from each model's layout (as in FIFA Street 3). Of the 309 shaders the test/play caches hold, 307 are
+  found (2 small vertex shaders are made by the game). `tools/make_shader_prep.py work/shader_scan
+  work/xex_image.bin work` writes src/forza3_shader_prep.inc (hashes, locations, the rewritten words, pipeline
+  descriptions; no microcode) from every cache under work/; `tools/xmem/extract_fxobj.py game work/shader_scan`
+  unpacks the .fxobj files with work/xmemdec.exe (tools/xmem/xmemdec.c, built from the SDK's libmspack);
+  work/xex_image.bin is guest 0x82000000.. read from a running game. At start (OnPreLaunchModule)
+  src/forza3_shader_prep.cpp rebuilds them from the player's own game (zips read in place, LZX via the SDK's
+  lzx_decompress), checks each XXH3 and appends them and the pipelines to the cache; the SDK then builds them.
+  cold5 (empty cache, driver cache off): 307 shaders + 1483 pipelines added in 10 ms (80 files read), 1171
+  pipelines built from storage in 297 ms, frames that built a pipeline during play 46 -> 13, worst menu frame
+  265 -> 85 ms, 0 held. Limits: the files hold the shaders, not the pipelines (shader pair + render states +
+  vertex layout + target formats, chosen by game code per draw), so only combinations seen in a session are
+  listed. Coverage grows with every test or play session (`tools/record_play.ps1` uses work/cache); regenerate
+  the .inc after them.
 
 "[first use] frame held back: a pipeline is still being built" and bursts of 40+ background pipelines (up to
 438 ms) at the car-select screen: an empty shader cache. That run used `work/userdata/play/cache` (the default

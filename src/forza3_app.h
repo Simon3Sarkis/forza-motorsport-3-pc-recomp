@@ -16,6 +16,7 @@
 
 #include "forza3_devices.h"
 #include "forza3_disc2.h"
+#include "forza3_shader_prep.h"
 
 class Forza3App : public rex::ReXApp {
  public:
@@ -63,5 +64,6 @@ class Forza3App : public rex::ReXApp {
   void OnPreLaunchModule() override {
     forza3::MountUtilityDrive(runtime());
     forza3::InstallDisc2Content(runtime());
+    forza3::PrepareShaders(runtime());
   }
 };

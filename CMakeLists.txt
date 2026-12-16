@@ -34,6 +34,7 @@ set(FORZA3_SOURCES
     src/forza3_devices.cpp
     src/forza3_disc2.cpp
     src/forza3_debug.cpp
+    src/forza3_shader_prep.cpp
 )
 
 # Exe/window icon: the game's cover art, so it is not committed. Drop your own src/forza3.ico in place.
@@ -64,3 +65,6 @@ if(NOT WIN32 AND TARGET rexruntime)
         VERBATIM
     )
 endif()
+
+# xxHash (header only, inlined) for the shader preparation's checks.
+target_include_directories(forza3 PRIVATE third_party/rexglue-sdk/thirdparty/xxHash)
