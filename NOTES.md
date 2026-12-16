@@ -506,6 +506,20 @@ Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in l
 
 ### Stutter on a first run (owner's drive, log forza3_132)
 
+**2026-12-15 night, measured (memscan_drive, RTX 4090, `debug_log_frame_timing`, runs cold1-4, warm1):**
+- The pre-race screens and the first ~2 s of the race run at 30 fps in every run (warm or cold): the game's own
+  pacing there, not stutter. Menus also show ~550 frames over 25 ms per run, warm or cold.
+- Driving (2.5-32 s after GO): warm cache 4-5 frames over 20 ms; cold cache with the SDK default (async
+  pipelines, placeholder, frame held back) 5-9 plus 10-14 held frames; cold with
+  `async_shader_compilation = false` 4-5, 0 held (worst pipeline build 16 ms). Same with the NVIDIA driver
+  cache off (`__GL_SHADER_DISK_CACHE=0`, cold3/cold4). Now set in config/forza3.runtime.toml.
+- Every run, warm or cold, has a ~0.3 s hitch ~7.1-7.3 s after GO (frames of 66, 150, 66 ms): the command
+  processor waits for the game (`no_commands_us` 53-131 ms), so it is guest CPU work, not shaders; the scripted
+  drive meets the first-corner wall about then. Open: find what the game does there and whether the console
+  stalls too.
+- For slower GPUs (Steam Deck) a FIFA Street 3-style shader prep (rebuild the shaders from the player's files
+  before the first frame) is still to do; it needs the game's shader files located first.
+
 "[first use] frame held back: a pipeline is still being built" and bursts of 40+ background pipelines (up to
 438 ms) at the car-select screen: an empty shader cache. That run used `work/userdata/play/cache` (the default
 `<user data>/cache`), which was saved correctly; the next run with the same folder preloads those pipelines. The

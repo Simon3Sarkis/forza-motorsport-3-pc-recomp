@@ -30,3 +30,10 @@ gpu_backend = 'vulkan'
 # lands in memory. Reading back exactly the 32x512 resolves (only these 128, all at race load) gives
 # complete strips in every run (runs rbsize1-3, rbwin1; NOTES "Road streaks").
 readback_resolve_force_size = '32x512'
+
+# First use of a shader: build its pipeline on the spot instead of drawing with a placeholder and holding the
+# frame back (the SDK default). On a cold cache the default held back 10-14 frames in 30 s of driving (runs
+# cold1, cold3; cold3 with the NVIDIA driver cache off) and 46-47 per run in all; built on the spot: 0 held and
+# the same slow-frame count as a warm cache (cold2, cold4, warm1: 4-5 frames over 20 ms, worst pipeline 16 ms).
+# The console has no shader builds at all, so this is the closer of the two. FIFA Street 3 made the same choice.
+async_shader_compilation = false
