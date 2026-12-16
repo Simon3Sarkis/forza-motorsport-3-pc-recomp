@@ -379,7 +379,26 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
   headers are relocated against the wrong section base (they belong to the track's stx `.gpu`, loaded at
   0x0D8AD000 in gpusec1). Check: log `sub_82A0D2C0` for the stx bundle at race load (section sizes, bases),
   and whether the boot bundle is freed before the strips appear.
-- Next: find that owner (the strip cache) and how it places strips - whether it is meant
+- **Which bundles** (bundle1-3, measuring hooks kept in work/patches/measure_bundles_hook.cpp: bundle
+  sections from `sub_82A0D2C0`, pool frees `sub_826F8B18`, pool allocs `sub_826F8808`):
+  - The 27 MB block is the `.gpu` section of **`Media/Tracks/UITrack/bin.zip` -> `uitrack.stx.bin`** (the menu
+    track; .data 0x8D98, .gpu 0x19C7000, 256 KB aligned), loaded at boot at physical 0x0954D000. It is
+    **never freed** (680 pool frees in the range, none of it) and stays loaded through the race.
+  - The race track's `crownjewel.stx.bin` is loaded at race start: .data 0x4B4C4 at 0x08880D5C, .gpu
+    0x2743000 at physical 0x0D87D000 (bundle3). Its reads end at 19:13:31.299 and the first four strips
+    are uploaded at 19:13:31.885 with no other track reads between - so the strips belong to the race
+    track's stx load, yet they point into UITrack's `.gpu` (0x0A0DA000-0x0A4B8000 in bundle3).
+  - The strip bytes are not UITrack's file data at those offsets (0 of 40 strips match: the menus have
+    overwritten that part, e.g. car pictures), and CrownJewel's `.gpu` at the same offsets holds other
+    textures (sky/scenery when decoded as 32x512 BC1, work/stripchk), so it is not a plain "UITrack base
+    instead of CrownJewel base" relocation either. Offsets inside UITrack differ per run (0x6A3000.. in
+    zt7, 0xB8D000.. in bundle3).
+  - After the strips, the drive streams `crownjewelout.NNNNN.rmb.bin` and `_0x....bix`/`_B.bix` entries
+    straight into the other boot block (0x1C4A0000+0x3800000).
+- Next: find the code that creates the strip headers right after the stx load (between the last stx read
+  and the first strip upload, ~0.6 s): who picks an address inside UITrack's .gpu, and what it was meant
+  to copy there (e.g. a CPU or GPU copy from CrownJewel's .gpu that never runs).
+- Next (old): find that owner (the strip cache) and how it places strips - whether it is meant
   to clear or fill a block before handing it out, and what decides the place.
 - Earlier lead (weaker now): header setup without XMemAlloc goes through the XGSetTextureHeader wrappers
   `sub_8250D9A8`/`DA18`/`DA90`/`DB00`/`DB78`/`DBD8` (-> `sub_8250D7A0` -> `sub_824ADC90`). `sub_82788CF0` calls
