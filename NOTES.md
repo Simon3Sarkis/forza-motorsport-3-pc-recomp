@@ -71,6 +71,11 @@ Each one has a switch; defaults are the setting that matches the console.
   (`kVersion` 14; 15 was a reverted experiment, now 16).
 - **Explicit invalidations reach unwatched pages** (`physical_invalidate_unwatched`, default true): see "AMD road
   stripes" below. src/system/xmemory.cpp, `PhysicalHeap::TriggerCallbacks`.
+- **Read back resolves of chosen sizes** (`readback_resolve_force_size`, "WxH[,WxH]", SDK default empty; Forza's
+  config/forza3.runtime.toml sets '32x512'): a resolve whose destination pitch x height matches is copied back
+  into guest memory at once, like the console's resolve, even with `readback_resolve=none`. Fixes the road
+  streaks (see "Road streaks"). Vulkan only (the D3D12 backend is not used). src/graphics/util/draw.cpp
+  (`IsReadbackResolveForcedSize`), vulkan/render_target_cache.cpp, vulkan/command_processor.cpp.
 - Debug only, all off by default:
   - `debug_clear_gpu_caches N` (command, for input-script `set`): at the next frame end clear 1 = all GPU caches,
     2 = textures only, 3 = the GPU copy of guest memory only; 4 = compare the GPU copy of guest memory with guest
@@ -265,7 +270,36 @@ compare runs; not confirmed.
 - Ours (drivefix1, rdroad, rburst1): no sun shadow on the road and none in the showroom - still open after the
   16-bit fix above; and bright dashes/streaks over the asphalt (next section).
 
-### Road streaks (all GPUs, with and without the 16-bit fix) - open
+### Road streaks (all GPUs, with and without the 16-bit fix) - fixed (readback_resolve_force_size = '32x512')
+
+**Cause (2026-12-15 night, runs striphdr1-5, rbfull1, rbwin1, rbres2-4, rbsize1-3):** at race load a road-detail
+baker (state machine `sub_82B01BA8`: state 2 makes 64+64 32x512 k_8_8_8_8 headers and 64+64 32x512 DXT1 headers
+through `sub_82B00750` -> `sub_8250DA18` (XGSetTextureHeader) and 64 KB blocks from the pool, heap 32; state 4
+`sub_82B01220` renders one strip per step (`sub_82B00FB0`) - 128 steps, 128 GPU resolves of 32x512 fmt 6 into the
+k_8_8_8_8 blocks; state 5 `sub_82B019C0` finishes) bakes asphalt grain. The DXT1 strips the road samples are then
+filled **from the guest copy of those resolves**. The SDK's default `readback_resolve=none` never copies resolve
+results back to guest memory, so the strips were made from whatever the 64 KB blocks held: menu pictures
+(the pool reuses the menu track's freed `.gpu` block) -> bright streaks, or zeros -> a clean road with no grain.
+- With `readback_resolve=full` every strip holds a complete DXT1 texture (1024 blocks, the tiled positions only,
+  identical hash every run: 3E9160D1A2D9BF64 for the strip at 0x09CA0000) and the decoded strip is asphalt grain.
+  Without readback the same strip is 340 bytes (zero1-like placement: 32 KB of menu data).
+- Reading back only resolves up to 64 KB (`native_render_force_resolve_readback_max_length=65536`, rbwin1) is
+  enough: 135 of 135 strip uploads complete, though that run placed the strips at 0x0A13E000 (a streaky spot).
+- Only the bake uses 32x512 resolves: in 34 s of driving (rbres3) there are exactly 128, all within 0.4 s at race
+  load. So `readback_resolve_force_size = '32x512'` costs 128 GPU drains at race load (bake 0.4 -> 0.6 s) and
+  nothing per frame. Result: rbsize1 136/136, rbsize2 132/132, rbsize3 40/40 strip uploads complete; road clean
+  with grain at 58-87 mph where zt4 (same script, before) showed heavy streaks at 85 mph.
+- Measuring hooks (baker states, strip header bases, a watch armed at race load through env FORZA3_WATCH) are
+  kept in work/patches/measure_strip_baker_hook.cpp.
+- Which code turns the k_8_8_8_8 blocks into DXT1 was not found: hardware watches on the first block and on a DXT1
+  strip through the 0xA, 0xC and 0xE aliases saw no game CPU access during the bake, no resolve targets the DXT1
+  range and no memexport draw runs. It reads the guest copy (that is what readback changes); the writer is not
+  game code through those aliases.
+- The menu track (`uitrack.stx.bin` .gpu, 27 MB, heap 33) is not freed through `sub_826F8B18`, but heap 32 starts
+  handing out its whole range at race load (bundle2/3: first heap-32 block inside it at race load, then 675) -
+  the game releases that region in bulk. Normal game behaviour; it only decided what the stale data looked like.
+
+**History of the search** (kept for reference):
 
 **Seen:** bright grey dashes all over the asphalt, along the driving direction, worst near the camera; strength
 changes between runs (rburst1: whole road whitish). The owner's "flickering road" in the intro race. The console
@@ -411,10 +445,8 @@ spirv_texture_integer_num_format=false` (driveoff1), so not caused by that fix.
   108 s into tests/input/memscan_drive.txt) and where it takes the base from; the 1086 `.data` records are small
   textures (sizes like 32x16 .. 512x512, mips 1-10), none 32x512; `.gpu` also holds other data (meshes).
 
-**Open:** what on the console keeps these strips zero (or fills them). Either the game expects memory it
-reuses to be clear (something that zeroes it on the console that we skip), or the console's pool layout never
-puts them over old data. Next: find the code that allocates the strips (break on the fetch constant writes /
-the allocator returning 0x0A... addresses) and what it does with the memory on the console path.
+(The earlier open question - what keeps the strips zero on the console - is answered above: nothing does; the
+console fills them from the resolved data.)
 
 ### Missing sun shadow on the road - matches the console (owner confirmed the car list)
 
@@ -509,6 +541,14 @@ warm cache from all test runs is `work\cache`: pass `--cache_root="...\work\cach
 - Identity tools: `tools/xex_info.py <xex>`, `tools/stfs_info.py <package>`.
 
 ## Tried and wrong
+
+- Road streaks: `readback_resolve=full` - fixes the strips but stalls on every resolve (bake 0.4 -> 3.7 s, the
+  drive scripts drift). `readback_resolve_force_length=65536` - no effect: in the SDK that path sets
+  `force_scaled_resolve_sync_only` and its flag is missing from `should_copy`, so it waits for the GPU but never
+  copies (vulkan/command_processor.cpp, IssueCopy_ReadbackResolvePath). Left as is; `readback_resolve_force_size`
+  is used instead.
+- Measuring: a guest stack walk (back chain, LR at sp-8) in hooks on `sub_8250D7A0`/`sub_8250DC98`/`sub_824AE568`
+  crashed a game thread (read past a stack top, striphdr1/2). Walk stacks only with a committed-memory check.
 
 - Sun shadow "90 deg off" (a component swap in the sun direction): wrong - the direction is the track's own
   ShadowLightDirection, loaded as-is (see "Missing sun shadow on the road").

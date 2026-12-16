@@ -22,3 +22,11 @@ draw_resolution_scale_y = 1
 # Renderer: Vulkan to start with, as FIFA Street 3 ended on (D3D12 washed its players out). Not yet compared for
 # this game: host render targets vs FSI, and D3D12, are checked against the reference in Phase 3-5.
 gpu_backend = 'vulkan'
+
+# Road detail: the game bakes 128 32x512 colour strips on the GPU at race load (resolves) and builds the
+# compressed strip textures the road draws from the guest copy of those resolves. The SDK does not copy
+# resolves back to guest memory by default, so the strips were built from whatever the memory held before
+# (menu pictures -> bright streaks on the asphalt, or zeros -> no asphalt grain). On the console the resolve
+# lands in memory. Reading back exactly the 32x512 resolves (only these 128, all at race load) gives
+# complete strips in every run (runs rbsize1-3, rbwin1; NOTES "Road streaks").
+readback_resolve_force_size = '32x512'
