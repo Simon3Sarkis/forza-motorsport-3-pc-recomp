@@ -1,0 +1,27 @@
+# From the owner's save (after_intro1): race, then RB (camera) five times with a snap after each.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+126000 trigger R 0.35 30000
+127500 snap v0
+127800 press RB 200
+128700 snap v1
+129600 press RB 200
+130500 snap v2
+131400 press RB 200
+132300 snap v3
+133200 press RB 200
+134100 snap v4
+135000 press RB 200
+135900 snap v5
+136800 press RB 200
+137700 snap v6
+139300 quit

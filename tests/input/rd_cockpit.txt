@@ -1,0 +1,18 @@
+# From the owner's save (after_intro1): race, RB twice = cockpit view, then a RenderDoc capture.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+126000 trigger R 0.35 30000
+127800 press RB 200
+129600 press RB 200
+131000 snap cockpit
+131100 set renderdoc_capture_guest_frame true
+135000 quit

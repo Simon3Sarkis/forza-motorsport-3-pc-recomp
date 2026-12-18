@@ -1,0 +1,29 @@
+# From the owner's save (after_intro1) into the next season race, then each camera view.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+126000 trigger R 0.6 40000
+128000 snap cam0
+130000 press RS 150
+131500 snap cam1_RS
+134000 press RS 150
+135500 snap cam2_RS
+138000 press RS 150
+139500 snap cam3_RS
+142000 press RS 150
+143500 snap cam4_RS
+146000 press RS 150
+147500 snap cam5_RS
+150000 press Y 150
+151500 snap cam6_Y
+154000 press Y 150
+155500 snap cam7_Y
+157000 quit

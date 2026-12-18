@@ -82,6 +82,17 @@ Each one has a switch; defaults are the setting that matches the console.
   (rec1); replaying the recording alone reached the race (rec1play, tests/input/rec1_replay.txt). A press can
   show as held longer when the game does not poll (loading). `tools/record_play.ps1 -Name X` plays normally and
   records to work/recordings/X.txt with saves in work/userdata/X.
+- `87d9e570` **Depth -> stencil-bit transfers kill unset bits** (bug fix, no switch: the old result matches
+  nothing the console does). On GPUs without VK_EXT_shader_stencil_export (NVIDIA; AMD has it and was always
+  right) the render-target ownership transfer writes stencil one bit per draw, killing pixels whose bit is 0.
+  For a depth source only the stencil texture is bound in that mode, so the code that builds the tested value
+  sat behind "is a depth texture bound" and the shader never killed: every transferred stencil came out 255.
+  Seen as the **cockpit view**: the game clears EDRAM through a 640-wide 4x MSAA alias (depth 0, stencil 0),
+  the 1280x720 2x scene target inherits it, the cockpit marks itself with stencil 10, a full-screen draw sets
+  depth 0.5 where stencil != 0 so the world (depth range 0..0.5) cannot overdraw the interior. With 255
+  everywhere the windscreen was masked too and showed flat grey (rdcock1 capture; cock3 grey, cockamd1 right on
+  the AMD iGPU, cock4 right on the RTX 4090 after the fix). In-race the camera button is RB
+  (gamedb.slt ControllerLayouts: RightShoulder = SwitchCamera), tests/input/cockpit_views2.txt.
 - **`SettingsModel::DefaultRows()`** (uncommitted): the rows as RestoreDefaults would leave them, computed on
   a copy, nothing applied (PC SETTINGS' RESET TO DEFAULT; RestoreDefaults split into LoadDefaults + apply).
 - Debug only, all off by default:
