@@ -1,0 +1,48 @@
+# Boot (-Save): title menu -> PC SETTINGS -> GRAPHICS: NVIDIA DLSS FILES -> DOWNLOAD, A -> licence popup -> A (YES);
+# later GRAPHICS again (downloading / downloaded); INTEL XESS FILES -> DOWNLOAD, A -> popup -> X (NO).
+0 log boot
+62000 press START 150
+68000 press A 150
+73500 press DOWN 150
+74300 press DOWN 150
+75100 press DOWN 150
+76000 press A 150
+80000 press DOWN 150
+81000 press A 150
+85000 press DOWN 150
+85600 press DOWN 150
+86200 press DOWN 150
+86800 press DOWN 150
+87400 press DOWN 150
+88500 snap dlss_row
+89000 press RIGHT 150
+90000 snap dlss_download
+90500 press A 150
+93000 snap dlss_popup
+93500 press A 150
+96500 snap after_yes
+97000 press A 150
+100500 snap graphics_again
+101000 press DOWN 150
+101600 press DOWN 150
+102200 press DOWN 150
+102800 press DOWN 150
+103400 press DOWN 150
+104500 snap dlss_status
+105000 press DOWN 150
+106000 snap xess_row
+106500 press RIGHT 150
+107500 press A 150
+110000 snap xess_popup
+110500 press X 150
+113500 snap after_xess_no
+135000 press A 150
+139000 press DOWN 150
+139600 press DOWN 150
+140200 press DOWN 150
+140800 press DOWN 150
+141400 press DOWN 150
+142500 snap dlss_status_later
+143000 press DOWN 150
+144000 snap xess_status_later
+145000 quit

@@ -1,0 +1,26 @@
+# Boot (-Save) through the menus into the next season race and pause, a snap on every screen (for render-scale checks).
+0 log boot
+40000 snap intro
+66000 snap title
+68000 press A 150
+72000 snap top_menu
+74000 press A 150
+79000 snap main_menu
+80000 press A 150
+85000 snap season
+86000 press A 150
+91000 snap calendar
+92000 press A 150
+97000 snap event
+98000 press A 150
+103000 snap loading
+104000 press A 150
+109000 snap flyby
+110000 press A 150
+115000 snap car
+116000 press A 150
+120000 snap race_start
+124000 snap race
+124500 press START 150
+126500 snap pause
+127000 quit

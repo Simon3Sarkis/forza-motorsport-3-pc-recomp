@@ -1,0 +1,29 @@
+# Boot (-Save) into the next season race, full throttle for 20 s, pause (REWIND row present), down to the end.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+128000 trigger R 1.0 20000
+150000 press START 150
+152000 snap pause
+152500 press DOWN 150
+153000 press DOWN 150
+153500 press DOWN 150
+154000 press DOWN 150
+154500 press DOWN 150
+155000 press DOWN 150
+156000 snap down6
+156500 press DOWN 150
+157500 snap down7
+158000 press DOWN 150
+159000 snap down8
+159500 press DOWN 150
+160500 snap down9
+161000 quit

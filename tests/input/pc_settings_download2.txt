@@ -1,0 +1,26 @@
+# Boot (-Save): title menu -> PC SETTINGS -> GRAPHICS: DLSS row (downloaded), INTEL XESS FILES -> DOWNLOAD, A -> popup
+# -> X (NO: nothing downloaded, the page closes).
+0 log boot
+62000 press START 150
+68000 press A 150
+73500 press DOWN 150
+74300 press DOWN 150
+75100 press DOWN 150
+76000 press A 150
+80000 press DOWN 150
+81000 press A 150
+85000 press DOWN 150
+85600 press DOWN 150
+86200 press DOWN 150
+86800 press DOWN 150
+87400 press DOWN 150
+88500 snap dlss_status
+89000 press DOWN 150
+90000 snap xess_row
+90500 press RIGHT 150
+91500 snap xess_download
+92000 press A 150
+94500 snap xess_popup
+95000 press X 150
+98000 snap after_no
+98500 quit

@@ -1,7 +1,7 @@
 // forza3 - ReXGlue Recompiled Project (Forza Motorsport 3, Xbox 360)
 //
-// Stage A (1:1) app: only what is needed to start the game. No launcher, settings page or updater yet
-// (those come from the FIFA Street 3 port in Stage B / for the first release).
+// The app: paths, the player's settings file, PC SETTINGS (forza3_pc_settings, forza3_menu) and game updates
+// (forza3_update).
 
 #pragma once
 
@@ -12,11 +12,15 @@
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
 #include <rex/rex_app.h>
+#include <rex/ui/overlay/launcher_overlay.h>
+#include <rex/ui/window.h>
 #include <rex/ui/windowed_app_context.h>
 
 #include "forza3_devices.h"
 #include "forza3_disc2.h"
+#include "forza3_pc_settings.h"
 #include "forza3_shader_prep.h"
+#include "forza3_update.h"
 
 class Forza3App : public rex::ReXApp {
  public:
@@ -31,6 +35,10 @@ class Forza3App : public rex::ReXApp {
   // shader cache in its cache subfolder (left out of save backups). An explicitly set user_data_root /
   // cache_root (test runs pass per-run folders) always wins.
   void OnConfigurePaths(rex::PathConfig& paths) override {
+    // Started by "restart now" (PC SETTINGS): the old game ends first (it holds the saves and the GPU).
+    forza3::WaitForPreviousInstance();
+    // After an update: the files it renamed (.old) go now that the old game has ended.
+    forza3::UpdaterStartup();
     const auto exe_dir = rex::filesystem::GetExecutableFolder();
     if (paths.game_data_root.is_relative()) {
       paths.game_data_root = exe_dir / paths.game_data_root;
@@ -57,6 +65,48 @@ class Forza3App : public rex::ReXApp {
         paths.cache_root = data_dir / "cache";
       }
     }
+    // The player's settings (PC SETTINGS) on top of the shipped forza3.toml: forza3.user.toml beside the
+    // exe. Scripted runs (tests) keep theirs in their own user data folder, so they never touch the
+    // player's file. Command-line values still win.
+    user_settings_path_ = IsScriptedRun() ? paths.user_data_root / "forza3.user.toml"
+                                          : exe_dir / "forza3.user.toml";
+    paths.config_path = user_settings_path_;
+    rex::cvar::LoadConfig(user_settings_path_);
+  }
+
+  void OnPostSetup() override {
+    if (!window()) {
+      return;
+    }
+    // PC SETTINGS in the game's menus: the launcher's settings, used on the UI thread.
+    rex::ui::SettingsModel::Config config;
+    config.settings_path = user_settings_path_;
+    config.defaults_path = rex::filesystem::GetExecutableFolder() / "forza3.toml";
+    config.in_game = true;
+    // A new internal resolution (render scale) applies at once: the GPU state is rebuilt with it.
+    config.reset_gpu_context = [this]() {
+      return runtime() && runtime()->graphics_system() && runtime()->graphics_system()->RequestContextReset();
+    };
+    settings_ = std::make_unique<rex::ui::SettingsModel>(window(), std::move(config));
+    forza3::SetPcSettingsModel(
+        settings_.get(),
+        [this](std::function<void()> task) { app_context().CallInUIThreadDeferred(std::move(task)); },
+        user_settings_path_);
+    // QUIT (main and pause menus) and "restart now": as closing the window.
+    forza3::SetPcQuit([this]() {
+      app_context().CallInUIThreadDeferred([this]() {
+        if (auto* w = window()) {
+          w->RequestClose();
+        }
+      });
+    });
+    // GAME UPDATES (PC SETTINGS, SYSTEM): the check at start, when it's on.
+    forza3::StartUpdateCheck(IsScriptedRun());
+  }
+
+  ~Forza3App() override {
+    forza3::SetPcQuit({});
+    forza3::SetPcSettingsModel(nullptr, {}, {});
   }
 
   // Runtime built, XEX loaded, game not started yet: give it what a retail console with a hard drive has
@@ -66,4 +116,10 @@ class Forza3App : public rex::ReXApp {
     forza3::InstallDisc2Content(runtime());
     forza3::PrepareShaders(runtime());
   }
+
+ private:
+  static bool IsScriptedRun() { return !rex::cvar::Query<std::string>("input_script").empty(); }
+
+  std::filesystem::path user_settings_path_;
+  std::unique_ptr<rex::ui::SettingsModel> settings_;
 };

@@ -1,0 +1,16 @@
+# Boot (-Save): title menu -> PC SETTINGS -> GRAPHICS: internal resolution 1280x720 -> 2560x1440, A (save) ->
+# "restart now?" -> A (YES): the game starts again by itself with the new resolution.
+0 log boot
+62000 press START 150
+68000 press A 150
+73500 press DOWN 150
+74300 press DOWN 150
+75100 press DOWN 150
+76000 press A 150
+80000 press DOWN 150
+81000 press A 150
+85000 press RIGHT 150
+86000 snap graphics_2x
+86500 press A 150
+89000 snap restart_popup
+89500 press A 150

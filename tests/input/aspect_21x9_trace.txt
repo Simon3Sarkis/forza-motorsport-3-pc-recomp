@@ -1,0 +1,23 @@
+# 21:9: log every draw of a pre-race intro frame and a race frame (centered HUD) to find what gets squeezed.
+0 log boot
+22000 press START 150
+28000 press A 150
+34000 press A 150
+40000 press A 150
+46000 press A 150
+52000 press A 150
+58000 press A 150
+64000 press A 150
+70000 press A 150
+76000 press A 150
+80000 set debug_log_draws_ps *
+80000 set debug_log_draws_remaining 2500
+80500 snap prerace
+82000 press A 150
+88000 press A 150
+104000 press A 150
+110000 press A 150
+122000 set debug_log_draws_remaining 2500
+122000 set debug_log_aspect_draws 300
+122500 snap race
+124000 quit

@@ -1,0 +1,29 @@
+# Boot with an existing profile (-Save): the menu under the title -> PC SETTINGS and back; down to QUIT ->
+# popup -> B (cancel); FREE PLAY and back (the rows must not double). A snap after every input.
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 snap top
+73500 press DOWN 150
+74300 press DOWN 150
+75100 press DOWN 150
+76000 snap top_pc
+76500 press A 150
+80500 snap list
+81000 press B 150
+84500 snap back_top
+85000 press DOWN 150
+86000 snap top_quit
+86500 press A 150
+89000 snap quit_popup
+89500 press B 150
+92000 snap quit_cancel
+92500 press UP 150
+93300 press UP 150
+94100 press UP 150
+95000 snap top_free
+95500 press A 150
+99000 snap free
+99500 press B 150
+103000 snap back_free
+104000 quit

@@ -1,0 +1,13 @@
+# Boot (-Save): the menu under the title -> QUIT (4th row) -> popup -> B (cancel). Snaps.
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+73800 press DOWN 150
+74600 press DOWN 150
+75500 snap top_quit
+76000 press A 150
+78500 snap quit_popup
+79000 press B 150
+81500 snap quit_cancel
+82000 quit

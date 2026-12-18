@@ -1,0 +1,63 @@
+# Boot with an existing profile (-Save), MY PROFILE -> AUDIO, HUD, CONTROLLER (+ advanced): a snap after every input.
+# Nothing is confirmed with A on a value, B leaves each page (the game may still save its own settings).
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press DOWN 150
+81500 press DOWN 150
+83000 press DOWN 150
+84500 press DOWN 150
+86000 press DOWN 150
+87500 press DOWN 150
+89500 press A 150
+# MY PROFILE: down 7 = AUDIO
+95000 press DOWN 150
+95800 press DOWN 150
+96600 press DOWN 150
+97400 press DOWN 150
+98200 press DOWN 150
+99000 press DOWN 150
+99800 press DOWN 150
+101000 press A 150
+104000 snap audio0
+104500 press DOWN 150
+105500 snap audio1
+106000 press DOWN 150
+106500 press DOWN 150
+107000 press DOWN 150
+107500 press DOWN 150
+108000 press DOWN 150
+108500 press DOWN 150
+109500 snap audio7
+110000 press Y 150
+111500 snap audio_y
+112000 press X 150
+113500 snap audio_x
+114000 press B 150
+117000 snap back_audio
+# up 1 = HUD
+117500 press UP 150
+118500 press A 150
+121500 snap hud0
+122000 press DOWN 150
+123000 snap hud1
+123500 press B 150
+126500 snap back_hud
+# up 1 = CONTROLLER
+127000 press UP 150
+128000 press A 150
+131000 snap ctrl0
+131500 press DOWN 150
+132500 snap ctrl1
+133000 press RIGHT 150
+134000 snap ctrl_r
+134500 press X 150
+136000 snap ctrl_x
+136500 press Y 150
+138000 snap ctrl_y
+138500 press B 150
+141000 snap ctrl_b1
+141500 press B 150
+144000 snap ctrl_b2
+144500 quit

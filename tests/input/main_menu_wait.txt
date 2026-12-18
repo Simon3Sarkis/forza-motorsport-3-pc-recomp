@@ -1,0 +1,7 @@
+# Boot (-Save) to the main menu and stay there (for screen captures of the presented picture).
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+79000 snap main_menu
+150000 quit

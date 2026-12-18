@@ -1,0 +1,27 @@
+# Boot (-Save) into the next season race with DLSS on; drive, snap the picture and the debug views.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+128000 trigger R 1.0 16000
+134000 snap race
+136000 set upscaler_debug_view 1
+137000 snap motion
+137500 set upscaler_debug_view 2
+138500 snap depth
+139000 set upscaler_debug_view 3
+140000 snap stencil
+140500 set upscaler_debug_view 4
+141500 snap hud
+142000 set upscaler_debug_view 5
+143000 snap nodlss
+143500 set upscaler_debug_view 0
+145000 snap race2
+146000 quit

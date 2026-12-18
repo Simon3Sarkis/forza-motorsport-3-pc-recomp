@@ -1,0 +1,42 @@
+# Boot with an existing profile (-Save): MY PROFILE -> AUDIO, HUD, CONTROLLER, each left with B and nothing
+# changed. A snap on every page.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press DOWN 150
+81500 press DOWN 150
+83000 press DOWN 150
+84500 press DOWN 150
+86000 press DOWN 150
+87500 press DOWN 150
+89500 press A 150
+95000 press DOWN 150
+95800 press DOWN 150
+96600 press DOWN 150
+97400 press DOWN 150
+98200 press DOWN 150
+99000 press DOWN 150
+99800 press DOWN 150
+100500 snap prof_audio
+101000 press A 150
+104000 snap audio
+105000 press B 150
+108000 snap back1
+108500 press UP 150
+109500 snap prof_hud
+110000 press A 150
+113000 snap hud
+113500 press DOWN 150
+114500 snap hud_down
+115000 press B 150
+118000 snap back2
+118500 press UP 150
+119500 snap prof_ctrl
+120000 press A 150
+124000 snap ctrl
+124500 press DOWN 150
+125500 snap ctrl_down
+126000 press B 150
+129000 snap back3
+129500 quit

@@ -1,0 +1,37 @@
+# Boot with an existing profile (-Save): the menu under the title (PC SETTINGS and QUIT before MARKETPLACE) ->
+# PC SETTINGS -> DISPLAY, vsync changed, A (saved: stays on the page, no restart popup) -> B -> B; QUIT ->
+# popup -> B (cancel); down to MARKETPLACE (scrolls). A snap after every input.
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 snap top
+73500 press DOWN 150
+74300 press DOWN 150
+75000 snap top_pc
+75500 press A 150
+79500 snap list
+80000 press A 150
+84000 snap display
+84500 press DOWN 150
+85000 press DOWN 150
+85500 press DOWN 150
+86000 press RIGHT 150
+87000 snap vsync
+87500 press A 150
+90500 snap saved
+91000 press RIGHT 150
+91500 press A 150
+94500 snap saved2
+95000 press B 150
+98500 snap back_list
+99000 press B 150
+102500 snap back_top
+103000 press DOWN 150
+104000 snap top_quit
+104500 press A 150
+107000 snap quit_popup
+107500 press B 150
+110000 snap quit_cancel
+110500 press DOWN 150
+111500 snap top_market
+112000 quit

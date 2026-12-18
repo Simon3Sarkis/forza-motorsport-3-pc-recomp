@@ -1,0 +1,40 @@
+# Boot with an existing profile (-Save): main menu -> PC SETTINGS (row 9), GRAPHICS, internal resolution up,
+# A (save) -> "restart now?" popup -> X (NO, the page closes); back to the main menu; QUIT (row 10) -> popup -> B
+# (cancel); QUIT again -> A (YES): the game closes. A snap after every input.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+79500 snap main
+80000 press DOWN 150
+80800 press DOWN 150
+81600 press DOWN 150
+82400 press DOWN 150
+83200 press DOWN 150
+84000 press DOWN 150
+84800 press DOWN 150
+85600 press DOWN 150
+86500 snap main_pc
+87000 press A 150
+91000 snap list
+91500 press DOWN 150
+92500 press A 150
+96000 snap graphics
+96500 press RIGHT 150
+97500 press A 150
+100000 snap restart_popup
+100500 press X 150
+103500 snap after_no
+104000 press B 150
+107500 snap back_main
+108000 press DOWN 150
+109000 snap main_quit
+109500 press A 150
+112000 snap quit_popup
+112500 press B 150
+115000 snap quit_cancel
+115500 press A 150
+118000 snap quit_popup2
+118500 press A 150
+126000 snap after_quit
+131000 quit

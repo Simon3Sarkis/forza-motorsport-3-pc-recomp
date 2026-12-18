@@ -1,0 +1,55 @@
+# Boot with an existing profile (-Save): MY PROFILE -> PC SETTINGS -> DISPLAY, change the FPS counter,
+# B (unsaved changes popup) -> A (YES, save), open DISPLAY again, back out. A snap after every input.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press DOWN 150
+81500 press DOWN 150
+83000 press DOWN 150
+84500 press DOWN 150
+86000 press DOWN 150
+87500 press DOWN 150
+89500 press A 150
+95000 press DOWN 150
+95800 press DOWN 150
+96600 press DOWN 150
+97400 press DOWN 150
+98200 press DOWN 150
+99000 press DOWN 150
+99800 press DOWN 150
+100600 press DOWN 150
+101400 press DOWN 150
+102200 press DOWN 150
+103500 snap profile_pc
+104000 press A 150
+108000 snap list
+108500 press DOWN 150
+109500 snap list_down
+110000 press UP 150
+111000 snap list_up
+111500 press A 150
+115000 snap display
+115500 press DOWN 150
+116500 snap display_1
+117000 press DOWN 150
+118000 snap display_2
+118500 press DOWN 150
+119500 snap display_3
+120000 press DOWN 150
+121000 snap display_4
+121500 press DOWN 150
+122500 snap display_5
+123000 press RIGHT 150
+124000 snap display_right
+124500 press B 150
+127000 snap unsaved
+127500 press A 150
+131000 snap after_save
+131500 press A 150
+135000 snap display_again
+135500 press B 150
+138500 snap back_list
+139000 press B 150
+142000 snap back_profile
+142500 quit

@@ -82,6 +82,8 @@ Each one has a switch; defaults are the setting that matches the console.
   (rec1); replaying the recording alone reached the race (rec1play, tests/input/rec1_replay.txt). A press can
   show as held longer when the game does not poll (loading). `tools/record_play.ps1 -Name X` plays normally and
   records to work/recordings/X.txt with saves in work/userdata/X.
+- **`SettingsModel::DefaultRows()`** (uncommitted): the rows as RestoreDefaults would leave them, computed on
+  a copy, nothing applied (PC SETTINGS' RESET TO DEFAULT; RestoreDefaults split into LoadDefaults + apply).
 - Debug only, all off by default:
   - `debug_clear_gpu_caches N` (command, for input-script `set`): at the next frame end clear 1 = all GPU caches,
     2 = textures only, 3 = the GPU copy of guest memory only; 4 = compare the GPU copy of guest memory with guest
@@ -558,6 +560,204 @@ warm cache from all test runs is `work\cache`: pass `--cache_root="...\work\cach
 - So the growth is the texture cache keeping textures of earlier races. It is bounded by the SDK defaults
   (soft 2048 MB, evicting textures unused for 300 s above it; hard 4096 MB). Idle in a race it is flat
   (soakidle1). For the Steam Deck (16 GB shared) a lower soft limit may be worth measuring in Phase 5.
+
+## Stage B: PC Settings - how the game builds its option screens (2026-12-16, study only)
+
+The owner asked for PC Settings inside the game's own options, drawn by the game. Runs optmenu1-6,
+pausemenu1 (tests/input/profile_menu.txt, profile_pages.txt, pause_options.txt, from work/saves/after_intro1);
+measuring hooks kept in work/patches/measure_ui_hook.cpp.
+
+- **There is no Options menu.** The settings rows sit in MAIN MENU -> MY PROFILE (MESSAGE CENTER, OPPONENTS,
+  MY PHOTOS, MY REPLAYS, MY MOVIES, CONTROLLER, HUD, AUDIO, TEAM CREDITS, MULTISCREEN) and in the pause menu
+  (RESUME, RESTART, PHOTO MODE, AUDIO, HUD, QUIT RACE).
+- **UI**: Anark Gameface scenes (`GAME:\Media\UI\Scenes\UI4\%s.bgf` + .bsg/.fbf, in Media/UI.zip) driven by C++
+  screen classes; the code binds named scene parts ("contracts": ANIMATED_SCROLLING_LIST, TUNE_SLIDER,
+  COMPONENT_HELP_BUTTON_BAR, TEXT_SCREEN_NAME ...). Lua behaviours are only small helpers.
+- **Screens by number**: a table of 181 {factory, scene name} pairs (filled by `sub_8232C9A8`, entry i at
+  table + 4 + 8i); `sub_823264E8(table, id, parent)` creates screen `id`. Audio 12 (837_C_OPT_AUDIO, class vt
+  8201BFCC), HUD 45 (scene 300_C_OPT_ASSISTS_DIFFICULTY, HUD class vt 8201B044, rows from fixed tables in the
+  code), controller 31 (831_C_OPT_CONTROLLER), profile 91 (801_C_PROFILE_MAIN, vt 8201D2D4), pause 95
+  (925_PAUSE_MENU), message popup 84. Navigation goes through a shared descriptor (screen number at +34) acted
+  on by `sub_82717BA0` -> `sub_82702DD8`; screens post numbered events with `sub_823311F8` / `sub_827007A0`
+  (118 = show a popup message, built by `sub_8232EB98`: title +12, body +16).
+- **MY PROFILE**: `sub_823A3440` builds the list (80-byte list object at screen+684): per row a text
+  (`sub_828AFC40` -> refcounted string object, vt 82107660, string id at +8) and `sub_82453048` /
+  `sub_824530F8`(list, text, row id, enabled) (24-byte item, `sub_82452FA8`, enabled byte at +20).
+  Row ids: 0 message center, 1 opponents, 2 photos, 3 replays, 4 movies, 5 controller, 6 HUD, 7 audio,
+  9 team credits, 8 multiscreen. `sub_823A3F10` routes rows to screens (table at screen+656, {1, screen}):
+  0->93, 5->31, 7->12, 6->45, 9->162, 8->87. The main menu uses the same list type (`sub_82393xxx`, ids 0-28,
+  with sub-lists).
+- **Option data**: gamedb.slt (SQLite, Media/db) - GameOptionCategories (9 AudioOptions, 10 HUDOptions,
+  5 ControllerLayout, 7 ControllerAdvancedOptions ...), GameOptionCategoryMap (group, category, option,
+  DefValue, isVisible, isLocked), GameOptions, GameOptionValues, GameOptionMap (option -> values),
+  ProfileOptionFloatDefaults. Labels are `_&<n>` references into the string tables. Group 4 = ProfileOptions:
+  the game's own settings are saved in the profile.
+- **Pages seen**: AUDIO = slider rows (category / adjustable option), help bar A SAVE, B CANCEL, Y RESET TO
+  DEFAULT, B with changes -> "You have unsaved changes. Do you want to save now?" (A YES, B CANCEL, X NO).
+  HUD = choice rows with arrows, scroll bar, description panel. CONTROLLER = choice rows + picture,
+  X ADVANCED.
+- **Text**: Media/StringTables/<lang>.zip, LSB2 .str tables (UTF-16BE; header count at 0x28, 6-byte {key,
+  offset} entries; tools/str_tables.py). Text ids are 16-bit hashes of `IDS_` names (`sub_828AFB40`, with
+  collisions). 16 tables: CHS CHT CZ DE DEV EN ES FR HU IT JP KO LOC MX PL RU.
+- **Fonts**: vector fonts A/B/D/E + SYM (Media/UI/Fonts.zip, `*_vector_aa.dt`, CAFF containers) and bitmap
+  fonts for CHT/JP/KOR (Media/UI/Fonts, `*_charlist.ini` = the glyphs: 1694 / 1529 / 1713). No CHS font.
+  Distinct characters in the game's own text: EN 110, FR 124, DE 107, ES 122, IT 116, PL 120, RU 173,
+  CZ 136, HU 117, JP 1266, KO 961, CHT 1662 (tools/str_tables.py chars work/strings).
+- **Input**: the game knows pads only (no pointer). The SDK's keyboard emulation (`mnk_mode`, `keybind_*`
+  cvars) feeds a virtual pad.
+
+### PC SETTINGS, step 1: the Display category (2026-12-16)
+
+src/forza3_menu.cpp (game side, switch `pc_settings_menu`, default on) + src/forza3_pc_settings.cpp (the SDK's
+SettingsModel, the launcher's rows, used on the UI thread). Runs pcs1-7, pcsreg1; screenshots
+work/snaps/report/pc_settings_display.png.
+- MY PROFILE gets row 10 PC SETTINGS after MULTISCREEN (`sub_824530F8` hooked while `sub_823A3440` builds the
+  list) and the route 10 -> screen 127 (`sub_823A3F10`, `sub_823A3980`).
+- Screens 127 (DEBUG_SPINNER_LIST_POPUP) and 180 (DEV_WATERMARK), never created in any logged run, are pointed
+  at the HUD page's factory and scene (`sub_8232C9A8` hooked). 127 = the categories, 180 = one category. On them:
+  `sub_82367878` skips all of the HUD's rows; after `sub_82369160` our rows go into the model (28-byte rows, vt
+  8201BF88; choice widget `sub_824494A8`(2) + `sub_824495B0` per choice; push `sub_828528E8`(model+32); value
+  row vt+44) and the model back to the list (list+60 vt+0); `sub_823681C0` sets the title (+348) and, on 127,
+  the help bar reads SELECT / BACK (HelpButtons 12481 / 33136) without Y (`sub_8242FC30` while it runs);
+  `sub_823684B0` kind 1 (focus) fills +324 description, +336, +360; `sub_82368A20` (SAVE / popup YES): on 127
+  opens screen 180 (manager `sub_827017E8` vt+64(mgr, +268, 180, 0, -1)), on 180 applies + saves and closes
+  (vt+56); `sub_82368C18` (Y) puts the rows to `SettingsModel::DefaultRows()` (new SDK method), redraws
+  (list+60 vt+40) and marks the page changed (+380); `sub_823311F8` events 118/119: the popup title is the page's.
+- Back, the unsaved-changes popup (YES / CANCEL / NO), sounds, scrolling and arrows are the game's own.
+- Text objects from the port: `sub_828AEED8`(new(16), UTF-16 string, -1); refcount at +12; `sub_8227E118`
+  takes a reference. Calls into guest code go through a helper that restores every register and puts its
+  scratch memory below the hook's stack frame.
+- Settings file: forza3.user.toml beside the exe (loaded at start, SettingsModel saves there); scripted runs use
+  `<user data>\forza3.user.toml` so tests never touch the player's file (pcs5 saved, pcs6/7 started from it
+  with the value loaded).
+- Greyed-out: the options list has no grey look. Its "locked" rows (+24 of the row; `sub_8243C9C0`) lose
+  their arrows and can't change (`sub_8243CBC0`, `sub_8243CDE0`); the not-yet-done categories use that, A does
+  nothing on them. The scenes' GRAY_OUT event fired at a row view changed nothing on this scene and the run
+  crashed right after (pcs3, read of guest 0x64696666): removed.
+- Not done yet: the other six categories, the pause-menu entry, mouse, key prompts, other languages.
+
+### PC SETTINGS, step 2: all categories, capitals (2026-12-16, owner's asks)
+
+- All text on the PC pages in capitals (owner's choice), still limited to the characters the game's own English
+  text uses. Category rows open all seven pages (pcsall2: every page opened and scrolled, no crash).
+- Rows: the SettingsModel's (Display 5, Graphics 5, Performance 3, Audio 3, Controls 5) and the port's own cvar
+  rows (saved with `SaveConfigValues` into the same file): BUTTONS AND KEYS = keyboard controls (`mnk_mode`),
+  mouse camera (`mnk_mouse`) and the 22 `keybind_*` keys (shown, locked until press-to-rebind exists; actions
+  named after the game's default controller layout); SYSTEM = language (`user_language`, restart) and prepare
+  shaders (`forza3_prepare_shaders`, restart). The 24-row page scrolls with the game's scroll bar.
+- Internal resolution: the model's resolution row limited to the 720p render scales (1280x720 .. 5120x2880).
+  The game's 1080p video mode still draws 1280x720 frames (res1080: boots, title and menus fine, snaps
+  1280x720), so its sizes are left out. pcsrs1/2: 2560x1440 saved, next start drew 2560x1440
+  (src_scaled=2560x1440).
+- Frame rate shown, locked at 60: above 60 the guest vblank runs faster; not checked against Forza's timing.
+- Language Japanese saved and used at the next start (pcsrs2): the game's text is Japanese, our capitals render
+  in its font, the help bar's SELECT / BACK come out in Japanese (game strings).
+
+### PC SETTINGS, step 3: menus, QUIT, restart, upscaler study (2026-12-16)
+
+- The owner's "settings do nothing": his session (forza3_265.log) saved internal resolution 3840x2160 (restart
+  setting, never restarted) and sharpening (acts only with FSR 1 / CAS; upscaling was bilinear). Now: saving a
+  restart setting asks "RESTART THE GAME NOW?" (game popup, kind 0x5152; YES = same command line again,
+  FORZA3_WAIT_PID makes the new process wait for the old one, then the window closes); sharpening is locked
+  while the upscaling is bilinear, live as the upscaling row changes (row +24, list+60 vt+40); upscaling's
+  description says it only acts below the screen's size. Menus/text: soft at 1280x720 stretched to 1440p, sharp
+  at 2560x1440 (pcsrs2 crop): the internal resolution is the fix.
+- Popups of our own: `sub_8232EB98`(new(136), kind), +12 title, +16 body, +20 = 4 (YES / CANCEL / NO), event
+  118 (front end) / 119 (in race) via `sub_823311F8`; the answer reaches the screen's vtable +68 (r4 kind, r6
+  payload, +8: 0 YES, 1 CANCEL, 2 NO). Calling `sub_826FFBD8` after an in-race popup (as the HUD page does) hid
+  the pause menu and unpaused the race on CANCEL (pq2): not used.
+- Main menu (career, `sub_82394068`, list global at 82C37C2C built once, routes at screen+324): PC SETTINGS (row
+  40, route -> 127) and QUIT (row 41, caught in `sub_82394FE0`, answer in `sub_82393BF8`) after SET DIFFICULTY.
+- Title menu (screen 158 120_P_PRE_SPLASH; `sub_823DFF78` builds its list +328, vt+92 add (id, text, enabled)
+  into a choice widget at list+300): PC SETTINGS (id 4) and QUIT (id 5); the list scrolls past 4 rows; a choice
+  comes to `sub_823E2E50`(screen, row) - the row's id is the widget entry's +44; answers `sub_823E2B78`.
+  No doubled rows after FREE PLAY and back (tm3).
+- Pause menu (screen 95, `sub_823B29D0`, list +328, items 0-7): QUIT (item 8); a choice is event kind 2 in vtable
+  +0 (`sub_823B4848`, row -> item via list vt+112); answers `sub_823B3B90`. YES closes the game (pq1). The in-race
+  popup has no box of its own (the game's in-race style), text over the standings.
+- Temporal upscalers (study, rdgrid1 capture, SDK research): the race scene is ~2300 draws into one
+  EDRAM-shaped 1280x1024 RGBA16F host target, drawn in predicated-tiling bands with MSAA and resolved piece by
+  piece; post effects and HUD follow at the same global draw scale; no velocity target. DLSS/FSR 3.1/XeSS need
+  a scene-only low-resolution pass (per-target scale in the GPU emulation), jitter in the game's projection,
+  motion vectors (depth + camera reprojection, cars need more) - a large SDK project. Licences: DLSS (NVIDIA RTX
+  SDK licence 4(e): not usable in a way that makes it subject to an open-source licence) and XeSS (binary,
+  unmodified) conflict with shipping inside a GPL-3 release; FidelityFX SDK 1.1.4 (FSR 3.1.4, Vulkan source) is
+  MIT; FSR 4.1 is AMD RX 6000+ / Windows only.
+
+### Owner's second round: menus, live settings, updates, icon (2026-12-16)
+
+- Pause menu with REWIND (9 rows, 8 shown): order ... QUIT RACE, QUIT, PC SETTINGS, so QUIT stays in view and PC
+  SETTINGS is the row reached by scrolling (owner's choice; prw2).
+- Title menu (4 rows shown): PC SETTINGS and QUIT are added before Xbox LIVE MARKETPLACE (the list's add,
+  `sub_824226B8` = vtable 8202F4AC +92, hooked only while `sub_823DFF78` builds), so MARKETPLACE scrolls (tm6, tq2).
+- A (SAVE) on a category page applies and saves, and the page stays open; B leaves without the unsaved popup.
+  Popup answers (restart NO, download) stay on the page too.
+- Restart only when needed: vsync and new shaders apply at once (SDK SaveForNextStart sets the cvars; vsync
+  reconnects the presenter = new swapchain, tm6). Prepare shaders: next start, no popup. Language and speakers
+  still ask.
+- Internal resolution applies at once (SDK: IGraphicsSystem / CommandProcessor::RequestContextReset; Vulkan
+  ResetContext at the end of the next swap = ShutdownContext + SetupContext + shader storage reloaded, ~0.65-1 s).
+  First try lost every render-to-texture result the game keeps (the car's paint for a whole race turned to noise,
+  plsc1/2): they live only in the GPU's copy of guest memory (and at a scale only in the scaled resolve memory).
+  Now, before the shutdown: pages in TextureCache::ScaledResolvedRanges (also GPU-written) are downscaled into
+  shared memory (DownscaleScaledResolveToSharedMemory, assumed 32bpp), every GPU-written page is read back and
+  written to guest memory after the shutdown (16-25 MB). plsc3: in a race from the pause menu 1x->2x->3x->1x->2x,
+  then racing: car intact. lsc1 (title menu), mls1 (main menu with the car shown) clean.
+- Status rows redraw on their own: the screen's per-frame update is vtable +96 (`sub_82362908`; +16 is not per
+  frame). Every 30 frames the GRAPHICS / SYSTEM status rows (vendor downloads, game updates) are compared and the
+  changed ones get a new choices widget (the old one leaks, a few bytes).
+- Game updates (src/forza3_update.cpp, after FIFA Street 3's): SYSTEM shows VERSION and GAME UPDATES (check now ->
+  checking -> the answer, UPDATE NOW downloads the release's `*-windows-x64.zip` (SHA-256 from GitHub), unpacks with
+  tar.exe, puts the files over the program's (in-use files renamed .old, removed at the next start), RESTART NOW).
+  Repo Simon3Sarkis/forza-motorsport-3-pc-recomp (doesn't exist yet: upd4 shows "GitHub has no release of this
+  game yet"). A build without a VERSION file is a development build and is never replaced. Check at start:
+  update_check (off in scripted runs and under RecompLauncher).
+- Exe icon: the Forza emblem from the game files (game/Media/UI/Textures.zip, UI4/Common/Forza_Logo3.xds, 320x153
+  with alpha), made at build time by tools/make_icon.py (needs Python with Pillow and NumPy; CMake finds one) into
+  the build folder. -DFORZA3_GAME_ICON=OFF builds without it (a download must not carry game art). SDL uses the
+  exe's first icon for the window and taskbar.
+
+### PC SETTINGS in the pause menu (2026-12-16)
+
+Pause menu: PC SETTINGS (item 9) before QUIT (item 8), opening screen 127 like the other entries. In a race our
+two screens use the in-race scene 300_I_OPT_ASSISTS_DIFFICULTY (the game's own in-race HUD page, screen 46:
+see-through over the paused race, no description panel). The game loads a screen's scene before it creates it, so
+the table's scene names are switched when PC SETTINGS is chosen in the pause menu, and back to 300_C when the title
+(158), main menu (82) or MY PROFILE (91) is created; deciding at creation time alone gave the front-end look on the
+first opening (ppc2). ppc4: pause -> PC SETTINGS -> DISPLAY -> change, save -> back -> pause menu -> resume; tm5:
+title menu still the front-end page. The title menu shows 4 rows: QUIT is the 5th, reached by scrolling.
+
+### Higher internal resolution: right-edge line fixed (2026-12-16)
+
+Owner: "black lines and a purple line to the right" at a higher internal resolution. The restart path works
+(rsy1: YES -> new process, src_scaled=2560x1440). Measured at 3x (sc3 snaps, rdsc3 RenderDoc capture of the
+2560x1440 swapchain): the last host column (or two) of the game's own frame holds stale pixels (cyan, magenta,
+yellow specks; 924-1753 of 2160 rows), presented as the purple line; at 2x every row of column 2559. Cause as in
+FIFA Street 3 (its NOTES 20): `draw_resolution_scaled_half_pixel_offset` (half a host pixel) leaves the last host
+column uncovered. Off (config/forza3.runtime.toml): last columns match their neighbours at 2x and 3x (sc2hp,
+sc3hp), no new rows at the band edges (767/768, 1535/1536 at 3x). Dark lines: none found in menu, race or pause
+frames at 2x/3x either way; the paired dark rows in the 3x->1440p swapchain are the menus' own separator lines.
+Open: where the owner sees black lines.
+
+### Vendor upscaler files: the player downloads them (2026-12-16)
+
+Owner's choice: DLSS / XeSS are not shipped (licences above); the player gets them from the vendor.
+- src/forza3_downloads.cpp: GPU check at first use (own Vulkan instance, the SDK's pick: vulkan_device, else a
+  discrete GPU; RTX = NVIDIA + "RTX" in the name; XeSS = VK_EXT_mutable_descriptor_type +
+  shaderStorageImageWriteWithoutFormat). Files from the vendors' GitHub, pinned: NVIDIA/DLSS v310.9.16
+  lib/Windows_x86_64/rel/nvngx_dlss.dll (58,956,912 bytes, git blob 23c4672e...), intel/xess v3.0.2
+  bin/libxess.dll (77,795,704 bytes, git blob 548837c1...). WinHTTP on a thread of its own, git blob SHA-1
+  checked (BCrypt) before the file is renamed into place beside the exe; any copy already there counts.
+- PC SETTINGS, GRAPHICS: rows NVIDIA DLSS FILES / INTEL XESS FILES: NOT AVAILABLE (locked, why: no RTX / no
+  XeSS features), NOT DOWNLOADED + DOWNLOAD (56 MB / 74 MB), DOWNLOADING n%, DOWNLOADED, FAILED + TRY AGAIN.
+  DOWNLOAD and A: popup (kind 0x5160 + file) with the licence; YES starts it, then a pending restart question.
+  Every description says the upscaler itself isn't in the game yet. dl1: RTX 4090 found, YES -> downloaded and
+  checked; dl2: row DOWNLOADED, XeSS popup NO -> nothing downloaded. (The test copy was deleted again.)
+- packaging/recomplauncher.json (new, draft for the first release): discs 1/2 (xdvdfs extract into game/ and
+  disc2/, checked by title id + a file only that disc has), DLSS as RecompLauncher's own optional input
+  (role runtime, shared nvidia.dlss, destination nvngx_dlss.dll: the launcher downloads it from NVIDIA on RTX
+  PCs). Valid against the schema (WSL jsonschema); not yet tried in RecompLauncher. XeSS has no launcher input
+  type: in-game only. Linux files (libnvidia-ngx-dlss.so) not handled yet.
 
 ## Test loop
 

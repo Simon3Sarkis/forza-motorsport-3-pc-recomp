@@ -1,0 +1,32 @@
+# Boot with an existing profile (-Save) into the next season race, pause, walk the pause menu and open its
+# AUDIO and HUD pages (left with B, nothing changed). A snap after every input.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+124000 press START 150
+126000 snap pause0
+127000 press DOWN 150
+128000 snap pause1
+128500 press DOWN 150
+129500 snap pause2
+130000 press DOWN 150
+131000 snap pause3
+131500 press DOWN 150
+132500 snap pause4
+133000 press DOWN 150
+134000 snap pause5
+134500 press DOWN 150
+135500 snap pause6
+136000 press DOWN 150
+137000 snap pause7
+137500 press DOWN 150
+138500 snap pause8
+139000 quit

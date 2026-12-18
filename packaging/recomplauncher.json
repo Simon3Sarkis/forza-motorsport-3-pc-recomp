@@ -1,0 +1,130 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Forza Motorsport 3 (PC port)",
+  "repo": "Simon3Sarkis/forza-motorsport-3-pc-recomp",
+  "inputs": [
+    {
+      "id": "disc1",
+      "role": "disc",
+      "label": "Disc 1",
+      "help": "Your own Forza Motorsport 3 Ultimate Collection, Disc 1 (Play Disc): the disc image (.iso) or a folder with its files (default.xex, Media).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "ids": [
+          "4D53084D"
+        ],
+        "xdvdfs": "Media/db/gamedb.slt"
+      },
+      "extract": "xdvdfs",
+      "into": "game",
+      "contains": [
+        "default.xex",
+        "Media"
+      ]
+    },
+    {
+      "id": "disc2",
+      "role": "disc",
+      "label": "Disc 2",
+      "help": "Disc 2 (Content Install Disc) of the same release: the disc image (.iso) or a folder with its files. Its car and track packs are installed into your saves folder on the first start, as the console installs them.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "ids": [
+          "4D53084D"
+        ],
+        "xdvdfs": "Content/0000000000000000/4D53084D/00000002/4D53084D0CCF0013"
+      },
+      "extract": "xdvdfs",
+      "into": "disc2",
+      "contains": [
+        "Content"
+      ]
+    },
+    {
+      "id": "dlss",
+      "role": "runtime",
+      "shared": "nvidia.dlss",
+      "optional": true,
+      "label": "NVIDIA DLSS",
+      "help": "NVIDIA's DLSS upscaler files, downloaded from NVIDIA for RTX graphics cards (you accept NVIDIA's licence). They can also be downloaded later in the game: PC SETTINGS, GRAPHICS. DLSS itself isn't in the game yet.",
+      "destination": "nvngx_dlss.dll"
+    }
+  ],
+  "start": {
+    "program": [
+      "forza3.exe"
+    ]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [
+        {
+          "path": "{install}/forza3.user.toml"
+        }
+      ]
+    }
+  ],
+  "saves": [
+    "{data}"
+  ],
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{install}/logs"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Saves",
+      "help": "Your Forza Motorsport 3 profile, saves and installed Disc 2 content.",
+      "open": "saves"
+    },
+    {
+      "id": "cache",
+      "label": "Shader cache",
+      "help": "Shaders the game has built for your GPU. Clearing only helps if graphics look wrong after an update.",
+      "clear": "saves/cache"
+    }
+  ],
+  "exit_codes": {
+    "0": "ok"
+  },
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": {
+        "vulkan": "1.1"
+      }
+    }
+  }
+}

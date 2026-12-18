@@ -1,0 +1,12 @@
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 snap top
+73500 press DOWN 150
+74300 press DOWN 150
+75100 press DOWN 150
+75900 press DOWN 150
+77000 snap down4
+77500 press A 150
+80000 snap a_on_down4
+81000 quit

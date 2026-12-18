@@ -1,0 +1,31 @@
+# Boot (-Save): title menu -> PC SETTINGS -> SYSTEM; GAME UPDATES: CHECK NOW, A (the row redraws: checking,
+# then the answer); then B out. A snap after every input.
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+73800 press DOWN 150
+74500 press A 150
+78500 press DOWN 150
+79000 press DOWN 150
+79500 press DOWN 150
+80000 press DOWN 150
+80500 press DOWN 150
+81000 press DOWN 150
+81800 snap list_system
+82300 press A 150
+86000 snap system
+86500 press DOWN 150
+87000 press DOWN 150
+87500 press DOWN 150
+88300 snap updates
+88800 press RIGHT 150
+89600 snap check_now
+90000 press A 150
+90600 snap checking
+95000 snap checked
+95500 press DOWN 150
+96300 snap at_start
+96800 press B 150
+100000 snap back_list
+100500 quit

@@ -1,0 +1,8 @@
+# Boot (-Save) to the main menu, RenderDoc capture there (run with -RenderDoc). For render-scale presentation checks.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 snap main_menu
+80500 set renderdoc_capture_guest_frame true
+86000 quit

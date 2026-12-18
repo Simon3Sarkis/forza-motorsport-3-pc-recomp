@@ -1,0 +1,32 @@
+# Boot (-Save): career main menu (car shown) -> PC SETTINGS -> GRAPHICS, internal resolution 2560 x 1440, A
+# (applies now, page stays) -> B -> B: the main menu again at 2x, its car intact; MY PROFILE and back.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+79500 snap main
+80000 press DOWN 150
+80800 press DOWN 150
+81600 press DOWN 150
+82400 press DOWN 150
+83200 press DOWN 150
+84000 press DOWN 150
+84800 press DOWN 150
+85600 press DOWN 150
+86500 snap main_pc
+87000 press A 150
+91000 press DOWN 150
+91800 press A 150
+95500 press RIGHT 150
+96300 press A 150
+99500 snap applied
+100000 press B 150
+103500 press B 150
+107500 snap main_2x
+108000 press UP 150
+108800 press UP 150
+109600 press A 150
+114000 snap profile_2x
+114500 press B 150
+118500 snap main_2x_b
+119000 quit

@@ -1,0 +1,20 @@
+# Boot (-Save) into the next season race, drive 10 s, then log every draw and resolve of ~2 frames (frame trace for
+# the upscalers: scene colour, depth, HUD, camera constants).
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+128000 trigger R 1.0 14000
+137000 set debug_log_draws_ps *
+137000 set debug_log_draws_constants_vs *
+137000 set debug_log_resolves_remaining 300
+137000 set debug_log_draws_remaining 6000
+138000 snap traced
+140000 quit

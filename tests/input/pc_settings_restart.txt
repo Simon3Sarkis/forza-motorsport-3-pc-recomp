@@ -1,0 +1,42 @@
+# Boot with an existing profile (-Save): PC SETTINGS -> GRAPHICS: internal resolution one step up, A (save);
+# SYSTEM: language one step (Japanese), A (save). Both apply at the next start.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press DOWN 150
+81500 press DOWN 150
+83000 press DOWN 150
+84500 press DOWN 150
+86000 press DOWN 150
+87500 press DOWN 150
+89500 press A 150
+95000 press DOWN 150
+95800 press DOWN 150
+96600 press DOWN 150
+97400 press DOWN 150
+98200 press DOWN 150
+99000 press DOWN 150
+99800 press DOWN 150
+100600 press DOWN 150
+101400 press DOWN 150
+102200 press DOWN 150
+104000 press A 150
+108000 press DOWN 150
+109000 press A 150
+113000 press RIGHT 150
+114000 snap graphics
+114500 press A 150
+118000 snap after_graphics
+118500 press DOWN 150
+119100 press DOWN 150
+119700 press DOWN 150
+120300 press DOWN 150
+120900 press DOWN 150
+121500 press DOWN 150
+122100 press A 150
+126100 press RIGHT 150
+127100 snap system
+127600 press A 150
+131100 snap after_system
+131600 quit

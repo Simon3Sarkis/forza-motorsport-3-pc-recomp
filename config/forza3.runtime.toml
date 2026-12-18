@@ -19,6 +19,21 @@ resolution = '720p'
 draw_resolution_scale_x = 1
 draw_resolution_scale_y = 1
 
+# Higher internal resolutions (PC SETTINGS): the SDK's half-HOST-pixel offset left the last host column of the frame
+# undrawn, so the right edge showed a line of stale pixels (purple / cyan / yellow, owner's report 2026-12-16; runs
+# sc3, rdsc3: 924-1753 of 2160 rows wrong in the last 1-2 columns at 3x, every row at 2x). Half a guest pixel instead
+# (as FIFA Street 3 ended up with): clean edge at 2x and 3x (sc2hp, sc3hp), no new seams at the predicated-tiling band
+# rows. No effect at 1x.
+draw_resolution_scaled_half_pixel_offset = false
+
+# Temporal upscaling (PC SETTINGS, GRAPHICS: UPSCALER; `upscaler` itself is the player's setting, off by default).
+# What the SDK's upscaler needs to know about Forza's frame (NOTES.md, "Upscalers"): the race HUD is drawn first and
+# the tone mapping pass (this pixel shader) blends the scene under it; scene shaders read world -> clip from c28-c31
+# and an object's world matrix from c8-c11; each car writes its own stencil value (10, 20 ... 80).
+upscaler_composite_ps = "8F98F16E32A856BA"
+upscaler_vp_constant = 28
+upscaler_object_world_constant = 8
+
 # Renderer: Vulkan to start with, as FIFA Street 3 ended on (D3D12 washed its players out). Not yet compared for
 # this game: host render targets vs FSI, and D3D12, are checked against the reference in Phase 3-5.
 gpu_backend = 'vulkan'

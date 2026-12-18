@@ -1,0 +1,40 @@
+# Boot (-Save) into the next season race, pause, PC SETTINGS (row 7) -> DISPLAY -> FPS counter on, A (save) -> B
+# (back to the pause menu) -> B (resume). A snap after every input.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+128000 press START 150
+130000 snap pause
+131000 press DOWN 150
+131800 press DOWN 150
+132600 press DOWN 150
+133400 press DOWN 150
+134200 press DOWN 150
+135000 press DOWN 150
+136000 snap pause_pc
+136500 press A 150
+140000 snap list
+140500 press A 150
+144000 snap display
+144500 press DOWN 150
+145000 press DOWN 150
+145500 press DOWN 150
+146000 press DOWN 150
+146800 press RIGHT 150
+147800 snap fps_on
+148300 press A 150
+151500 snap after_save
+152000 press B 150
+155500 snap back_pause
+156000 press B 150
+159000 snap resumed
+162000 snap racing
+162500 quit

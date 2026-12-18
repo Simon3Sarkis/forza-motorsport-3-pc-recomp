@@ -1,0 +1,50 @@
+# Boot (-Save) into the next season race, pause, PC SETTINGS (last row) -> GRAPHICS -> internal resolution 2x, A;
+# 3x, A; back to 1x, A; 2x, A -> back -> resume, full throttle. Snaps between.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+128000 press START 150
+130000 snap pause
+130500 press DOWN 150
+131000 press DOWN 150
+131500 press DOWN 150
+132000 press DOWN 150
+132500 press DOWN 150
+133000 press DOWN 150
+133500 press DOWN 150
+134300 snap pause_pc
+134800 press A 150
+138500 press DOWN 150
+139300 snap list_graphics
+139800 press A 150
+143500 snap graphics
+144000 press RIGHT 150
+144500 press A 150
+147500 snap at_2x
+148000 press RIGHT 150
+148500 press A 150
+151500 snap at_3x
+152000 press LEFT 150
+152400 press LEFT 150
+152800 press A 150
+155800 snap at_1x
+156300 press RIGHT 150
+156700 press A 150
+159700 snap at_2x_again
+160200 press B 150
+163500 snap back_pause
+164000 press B 150
+165500 press B 150
+167000 trigger R 1.0 14000
+170000 snap racing
+175000 snap racing2
+180000 snap racing3
+181000 quit

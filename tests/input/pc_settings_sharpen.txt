@@ -1,0 +1,36 @@
+# Boot with an existing profile (-Save): main menu -> PC SETTINGS -> GRAPHICS: sharpening (locked with bilinear),
+# upscaling -> AMD FSR 1, sharpening again (unlocked), B -> popup -> X (NO). A snap after every input.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press DOWN 150
+80800 press DOWN 150
+81600 press DOWN 150
+82400 press DOWN 150
+83200 press DOWN 150
+84000 press DOWN 150
+84800 press DOWN 150
+85600 press DOWN 150
+87000 press A 150
+91000 press DOWN 150
+92000 press A 150
+96000 press DOWN 150
+96600 press DOWN 150
+97200 press DOWN 150
+97800 press DOWN 150
+99000 snap sharpen_locked
+99500 press RIGHT 150
+100500 snap sharpen_right_locked
+101000 press UP 150
+102000 press RIGHT 150
+103000 snap upscaling_fsr
+103500 press DOWN 150
+104500 snap sharpen_unlocked
+105000 press RIGHT 150
+106000 snap sharpen_changed
+106500 press B 150
+109000 snap popup
+109500 press X 150
+112000 snap after_no
+112500 quit

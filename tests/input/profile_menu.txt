@@ -1,0 +1,51 @@
+# Boot with an existing profile (-Save), open MY PROFILE from the main menu and walk its list:
+# a snap after every input.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+79500 snap main
+80000 press DOWN 150
+81500 press DOWN 150
+83000 press DOWN 150
+84500 press DOWN 150
+86000 press DOWN 150
+87500 press DOWN 150
+89000 snap main_profile
+89500 press A 150
+95000 snap p0
+96000 press DOWN 150
+97500 snap p1
+98000 press DOWN 150
+99500 snap p2
+100000 press DOWN 150
+101500 snap p3
+102000 press DOWN 150
+103500 snap p4
+104000 press DOWN 150
+105500 snap p5
+106000 press DOWN 150
+107500 snap p6
+108000 press DOWN 150
+109500 snap p7
+110000 press DOWN 150
+111500 snap p8
+112000 press DOWN 150
+113500 snap p9
+114000 press DOWN 150
+115500 snap p10
+116000 press RIGHT 150
+117500 snap r1
+118000 press RIGHT 150
+119500 snap r2
+120000 press RIGHT 150
+121500 snap r3
+122000 press RB 150
+123500 snap rb1
+124000 press RB 150
+125500 snap rb2
+126000 press LB 150
+126500 press LB 150
+127000 press LB 150
+128500 snap lb
+129000 quit

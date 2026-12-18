@@ -1,0 +1,33 @@
+# Boot (-Save): title menu -> PC SETTINGS -> GRAPHICS; internal resolution 1280 x 720 -> 2560 x 1440, A (applies at
+# once, no restart popup); back out; FORZA MOTORSPORT 3 -> career main menu -> season race (A presses), a race at 2x.
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+73800 press DOWN 150
+74500 press A 150
+78500 press DOWN 150
+79500 press A 150
+83000 snap graphics
+83500 press RIGHT 150
+84300 snap res_2x
+84800 press A 150
+85300 snap applying
+87000 snap applied
+90000 snap applied2
+90500 press B 150
+94000 press B 150
+97500 snap title_2x
+98000 press UP 150
+98800 press UP 150
+99600 press A 150
+105000 snap main_2x
+105500 press A 150
+111500 press A 150
+117500 press A 150
+123500 press A 150
+129500 press A 150
+135500 press A 150
+150000 snap race_2x
+152000 snap race_2x_b
+153000 quit

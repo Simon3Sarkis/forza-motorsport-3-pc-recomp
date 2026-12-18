@@ -1,0 +1,31 @@
+# Boot with an existing profile (-Save) into the next season race, pause, QUIT (last row) -> popup -> B (cancel),
+# QUIT -> A (YES): the game closes. A snap after every input.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+124000 press START 150
+126000 snap pause
+127000 press DOWN 150
+127800 press DOWN 150
+128600 press DOWN 150
+129400 press DOWN 150
+130200 press DOWN 150
+131000 press DOWN 150
+132000 snap pause_quit
+132500 press A 150
+135000 snap quit_popup
+135500 press B 150
+138000 snap quit_cancel
+138500 press A 150
+141000 snap quit_popup2
+141500 press A 150
+148000 snap after_quit
+150000 quit

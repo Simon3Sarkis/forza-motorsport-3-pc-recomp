@@ -1,0 +1,49 @@
+# Boot with an existing profile (-Save): MY PROFILE -> PC SETTINGS; A on a greyed-out category (nothing
+# happens), DISPLAY, change the FPS counter, B -> popup -> X (NO: discard), back out. A snap after every input.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press DOWN 150
+81500 press DOWN 150
+83000 press DOWN 150
+84500 press DOWN 150
+86000 press DOWN 150
+87500 press DOWN 150
+89500 press A 150
+95000 press DOWN 150
+95800 press DOWN 150
+96600 press DOWN 150
+97400 press DOWN 150
+98200 press DOWN 150
+99000 press DOWN 150
+99800 press DOWN 150
+100600 press DOWN 150
+101400 press DOWN 150
+102200 press DOWN 150
+104000 press A 150
+108000 snap list
+108500 press DOWN 150
+109500 snap list_down
+110000 press A 150
+113000 snap list_down_a
+113500 press UP 150
+114500 press A 150
+118000 snap display
+118500 press DOWN 150
+119000 press DOWN 150
+119500 press DOWN 150
+120000 press DOWN 150
+121000 press RIGHT 150
+122000 snap display_right
+122500 press B 150
+125000 snap unsaved
+125500 press X 150
+128500 snap after_no
+129000 press A 150
+132500 snap display_again
+133000 press B 150
+136000 snap back_list
+136500 press B 150
+139500 snap back_profile
+140000 quit
