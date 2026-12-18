@@ -55,7 +55,6 @@ constexpr uint32_t kMainQuitRow = 41;
 // 0 YES, 1 CANCEL, 2 NO). Kinds the game doesn't use:
 constexpr uint32_t kQuitPopup = 0x5151;
 constexpr uint32_t kRestartPopup = 0x5152;
-constexpr uint32_t kDownloadPopup = 0x5160;  // + forza3::Extra
 
 struct Open {
   uint32_t screen = 0;  // kListScreen or kPageScreen
@@ -267,7 +266,7 @@ std::vector<int> RowIndices(Guest& g, uint32_t screen) {
   return out;
 }
 
-// Rows locked by another row's choice (sharpening while the upscaling is bilinear): after a value
+// Rows locked by another row's choice: after a value
 // change, lock or unlock them and redraw.
 void UpdateLocks(Guest& g, uint32_t screen, const forza3::PcPage& page) {
   const uint32_t model = g.Load(screen + 376);
@@ -730,16 +729,6 @@ REX_HOOK_RAW(sub_82368A20) {
       it->second.page = std::move(page);
     }
   }
-  if (result.download >= 0) {
-    // The vendor's licence first; the answer starts the download (sub_823690C8), then asks about a restart.
-    {
-      std::lock_guard lock(g_mutex);
-      g_open[screen].restart_pending = restart;
-    }
-    ShowPopup(g, screen, kDownloadPopup + uint32_t(result.download), "DOWNLOAD",
-              forza3::PcDownloadQuestion(result.download));
-    return;
-  }
   if (restart) {
     ShowPopup(g, screen, kRestartPopup, "RESTART",
               "SOME CHANGES APPLY THE NEXT TIME THE GAME STARTS. RESTART THE GAME NOW?");
@@ -753,32 +742,12 @@ REX_HOOK_RAW(sub_823690C8) {
     REXLOG_INFO("PC SETTINGS: popup answer kind {:X} answer {}", kind,
                 payload ? __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + payload + 8)) : 99);
   }
-  const bool download = kind == kDownloadPopup || kind == kDownloadPopup + 1;
-  if ((kind != kRestartPopup && !download) || !IsPcScreen(base, screen)) {
+  if (kind != kRestartPopup || !IsPcScreen(base, screen)) {
     __imp__sub_823690C8(ctx, base);
     return;
   }
   const uint32_t answer = payload ? __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + payload + 8)) : 1;
   Guest g(ctx, base);
-  if (download) {
-    if (answer == 0) {
-      forza3::PcStartDownload(int(kind - kDownloadPopup));
-    }
-    bool restart = false;
-    {
-      std::lock_guard lock(g_mutex);
-      auto it = g_open.find(screen);
-      if (it != g_open.end()) {
-        restart = it->second.restart_pending;
-        it->second.restart_pending = false;
-      }
-    }
-    if (restart) {
-      ShowPopup(g, screen, kRestartPopup, "RESTART",
-                "SOME CHANGES APPLY THE NEXT TIME THE GAME STARTS. RESTART THE GAME NOW?");
-    }
-    return;
-  }
   if (answer == 0) {
     forza3::PcRestartGame();
   }

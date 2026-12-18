@@ -37,7 +37,6 @@ set(FORZA3_SOURCES
     src/forza3_shader_prep.cpp
     src/forza3_pc_settings.cpp
     src/forza3_menu.cpp
-    src/forza3_downloads.cpp
     src/forza3_update.cpp
 )
 
@@ -109,9 +108,7 @@ endif()
 
 # xxHash (header only, inlined) for the shader preparation's checks.
 target_include_directories(forza3 PRIVATE third_party/rexglue-sdk/thirdparty/xxHash)
-# Vulkan headers (no library: vulkan-1 is loaded at run time) for the GPU check of PC SETTINGS' downloads;
-# WinHTTP and BCrypt for the downloads themselves.
-target_include_directories(forza3 PRIVATE third_party/rexglue-sdk/thirdparty/vulkan-headers/include)
+# WinHTTP and BCrypt for GAME UPDATES (forza3_update.cpp).
 if(WIN32)
     target_link_libraries(forza3 PRIVATE winhttp bcrypt)
 endif()

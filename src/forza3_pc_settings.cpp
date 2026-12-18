@@ -17,7 +17,6 @@
 #include <rex/logging.h>
 #include <rex/ui/overlay/launcher_overlay.h>
 
-#include "forza3_downloads.h"
 #include "forza3_update.h"
 
 #if defined(_WIN32)
@@ -40,7 +39,7 @@ struct Category {
 
 constexpr Category kCategories[] = {
     {"DISPLAY", "Display", "Screen mode, monitor, refresh rate, vsync and the FPS counter."},
-    {"GRAPHICS", "Graphics", "Internal resolution, anti-aliasing, texture filtering and upscaling."},
+    {"GRAPHICS", "Graphics", "Internal resolution and texture filtering."},
     {"PERFORMANCE", "Performance", "Frame rate, display type and shader building."},
     {"AUDIO", "Audio", "Volume and speakers."},
     {"CONTROLS", "Controller", "Vibration, trigger effects, light bar and stick deadzone."},
@@ -125,7 +124,6 @@ const std::vector<CvarRow>& CvarRows() {
 // A row as the page shows it, and where its value goes.
 struct Entry {
   PcRow row;
-  int extra = -1;        // a vendor file's row (forza3::Extra): choice 1 = download it
   bool update = false;   // GAME UPDATES: choice 1 = its action (check, install, restart)
   bool restart = false;  // applies at the next start
   bool from_model = false;
@@ -279,45 +277,6 @@ Entry FromCvar(const CvarRow& c, bool defaults) {
   return e;
 }
 
-// A vendor file's row: its state, and DOWNLOAD while it isn't there.
-Entry FromExtra(Extra extra) {
-  Entry e;
-  e.extra = int(extra);
-  const bool dlss = extra == Extra::kDlss;
-  e.row.key = dlss ? "extra:dlss" : "extra:xess";
-  e.row.label = ExtraName(extra) + " files";
-  const std::string what = dlss ? "NVIDIA's DLSS upscaler" : "Intel's XeSS upscaler";
-  const std::string not_yet = dlss ? " DLSS itself isn't in the game yet." : " XeSS itself isn't in the game yet.";
-  const ExtraStatus s = GetExtraStatus(extra);
-  switch (s.state) {
-    case ExtraStatus::State::kUnavailable:
-      e.row.choices = {"Not available"};
-      e.row.enabled = false;
-      e.row.help = s.message + not_yet;
-      break;
-    case ExtraStatus::State::kMissing:
-      e.row.choices = {"Not downloaded", "Download (" + ExtraSizeText(extra) + ")"};
-      e.row.help = what + ", downloaded from " + (dlss ? "NVIDIA" : "Intel") +
-                   " when you pick DOWNLOAD and press A; you accept " + ExtraLicence(extra) + "." + not_yet;
-      break;
-    case ExtraStatus::State::kDownloading:
-      e.row.choices = {fmt::format("Downloading {}%", s.percent)};
-      e.row.enabled = false;
-      e.row.help = what + ", downloading from " + (dlss ? "NVIDIA" : "Intel") + "." + not_yet;
-      break;
-    case ExtraStatus::State::kReady:
-      e.row.choices = {"Downloaded"};
-      e.row.enabled = false;
-      e.row.help = what + " is beside the game." + not_yet;
-      break;
-    case ExtraStatus::State::kFailed:
-      e.row.choices = {"Failed", "Try again"};
-      e.row.help = s.message + " Pick TRY AGAIN and press A." + not_yet;
-      break;
-  }
-  return e;
-}
-
 // SYSTEM: this program's version, and updates from GitHub (forza3_update): the state, and the action the
 // player can pick (choice 1) and confirm with A.
 Entry FromVersion() {
@@ -413,10 +372,6 @@ std::vector<Entry> Entries(int category, bool defaults) {
       }
     }
   }
-  if (category == kGraphics) {
-    out.push_back(FromExtra(Extra::kDlss));
-    out.push_back(FromExtra(Extra::kXess));
-  }
   for (const CvarRow& c : CvarRows()) {
     if (c.category == category && rex::cvar::GetFlagInfo(c.cvar) &&
         (std::string_view(c.cvar) != "update_check" || UpdateCheckOffered())) {
@@ -425,24 +380,6 @@ std::vector<Entry> Entries(int category, bool defaults) {
     if (category == kSystem && std::string_view(c.cvar) == "forza3_prepare_shaders") {
       out.push_back(FromVersion());
       out.push_back(FromUpdate());
-    }
-  }
-  // Sharpening only acts with AMD FSR 1 or AMD CAS: locked while the upscaling is bilinear (choice 0).
-  for (size_t i = 0; i < out.size(); ++i) {
-    if (out[i].row.key != "sharpening") {
-      continue;
-    }
-    for (size_t k = 0; k < out.size(); ++k) {
-      if (out[k].row.key == "upscaling") {
-        out[i].row.lock_row = int(k);
-        out[i].row.lock_choices = {0};
-        out[i].row.help += " Only with AMD FSR 1 or AMD CAS upscaling.";
-      }
-    }
-  }
-  for (Entry& e : out) {
-    if (e.row.key == "upscaling") {
-      e.row.help += " Only acts when the internal resolution is smaller than your screen.";
     }
   }
   for (Entry& e : out) {
@@ -479,10 +416,7 @@ std::string PcCategoryTitle(int category) {
 std::vector<PcRow> PcStatusRows(int category) {
   std::vector<PcRow> rows;
   std::vector<Entry> entries;
-  if (category == kGraphics) {
-    entries.push_back(FromExtra(Extra::kDlss));
-    entries.push_back(FromExtra(Extra::kXess));
-  } else if (category == kSystem) {
+  if (category == kSystem) {
     entries.push_back(FromUpdate());
   }
   for (Entry& e : entries) {
@@ -518,10 +452,6 @@ PcApplyResult PcApplyCategory(int category, const std::vector<int>& indices) {
     const Entry& e = entries[i];
     const int index = indices[i];
     if (!e.row.enabled || index == e.row.index || index < 0 || index >= int(e.row.choices.size())) {
-      continue;
-    }
-    if (e.extra >= 0) {
-      result.download = index == 1 ? e.extra : result.download;
       continue;
     }
     if (e.update) {
@@ -577,14 +507,6 @@ PcApplyResult PcApplyCategory(int category, const std::vector<int>& indices) {
   result.restart = restart;
   return result;
 }
-
-std::string PcDownloadQuestion(int extra) {
-  const Extra x = Extra(extra);
-  return ForGame(fmt::format("Download {} ({}) from {} now? By downloading you accept {}.", ExtraName(x),
-                             ExtraSizeText(x), x == Extra::kDlss ? "NVIDIA" : "Intel", ExtraLicence(x)));
-}
-
-void PcStartDownload(int extra) { StartExtraDownload(Extra(extra)); }
 
 namespace {
 std::function<void()> g_quit;

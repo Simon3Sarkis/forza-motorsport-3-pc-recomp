@@ -23,8 +23,7 @@ struct PcRow {
   std::vector<std::string> choices;
   int index = 0;
   bool enabled = true;
-  // Locked while row `lock_row` of the same page shows one of `lock_choices` (e.g. sharpening while the
-  // upscaling is bilinear).
+  // Locked while row `lock_row` of the same page shows one of `lock_choices`.
   int lock_row = -1;
   std::vector<int> lock_choices;
 };
@@ -51,16 +50,12 @@ PcPage PcCategoryPage(int category, bool defaults = false);
 // Applies the chosen indices (one per row of PcCategoryPage) and saves them for the next start.
 struct PcApplyResult {
   bool restart = false;  // a changed setting only applies after a restart
-  int download = -1;     // a vendor file the player asked to download (forza3::Extra), asked first
   bool restart_now = false;  // GAME UPDATES: RESTART NOW (an update is installed)
 };
 PcApplyResult PcApplyCategory(int category, const std::vector<int>& indices);
-// The rows of a category whose state changes on its own (vendor files, game updates), as they are now:
+// The rows of a category whose state changes on its own (game updates), as they are now:
 // the open page redraws them when they differ (matched by key).
 std::vector<PcRow> PcStatusRows(int category);
-// The question before a download (title, text: what, from where, which licence).
-std::string PcDownloadQuestion(int extra);
-void PcStartDownload(int extra);
 
 // QUIT and "restart now": how the app closes its window (set by the app).
 void SetPcQuit(std::function<void()> quit);

@@ -60,15 +60,6 @@
       "contains": [
         "Content"
       ]
-    },
-    {
-      "id": "dlss",
-      "role": "runtime",
-      "shared": "nvidia.dlss",
-      "optional": true,
-      "label": "NVIDIA DLSS",
-      "help": "NVIDIA's DLSS upscaler files, downloaded from NVIDIA for RTX graphics cards (you accept NVIDIA's licence). They can also be downloaded later in the game: PC SETTINGS, GRAPHICS. DLSS itself isn't in the game yet.",
-      "destination": "nvngx_dlss.dll"
     }
   ],
   "start": {
