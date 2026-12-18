@@ -33,6 +33,11 @@ REXCVAR_DEFINE_STRING(aspect_ratio, "16:9", "Forza 3",
                       "Picture shape: 16:9 (original), auto (the display's), 21:9, 32:9, or any W:H "
                       "wider than 16:9. Wider screens see more to the sides; menus and HUD keep 16:9")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
+REXCVAR_DEFINE_BOOL(wide_scenery, true, "Forza 3",
+                    "Wide pictures: draw the track's buildings and stands at the screen's sides. The tracks' "
+                    "visibility lists (.pvs) were made for 16:9 and leave them out; this turns them off "
+                    "(the game's own nopvs option). From the next track load")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_BOOL(forza3_debug_log_camera, false, "Forza 3/Debug",
                     "Testing: log the presentation camera's aspect and field-of-view setters");
 
@@ -47,13 +52,24 @@ constexpr double kGameAspect = 16.0 / 9.0;
 constexpr const char* kUiVertexShaders =
     "82321ED337720C45:t,D32E316E339C510D:e,CB127418E23ED204:e,73C84CE3A101035C:e,4BB90314D6B3B88F:s,"
     "03226A1CCADE6DC9:s,7A476A9766579BFD:p,"
-    // The legal splash at start: one full-screen picture (its vertex shader is the bloom chain's too, so only
-    // with its pixel shader; spl1), kept at 16:9.
-    "2C53E1A563484076/6E57A6E305D5D69B";
+    // Pictures (:f): the legal splash at start, one full-screen picture kept at 16:9 (spl1); the loading
+    // screen, shown from a capture of its own first frames (a copy of a copy: squeezed twice it ended a
+    // quarter wide, wload32log), drawn across as it is; its spinner inset at its place in the 16:9 middle.
+    // The vertex shader is the bloom chain's too, so only with this pixel shader.
+    "2C53E1A563484076/6E57A6E305D5D69B:f";
 
 double g_camera_aspect = 0.0;  // the aspect given to the game's 16:9 cameras (0 = unchanged)
 bool g_wide = false;           // the 2D layer is placed for a wide picture
 bool g_hud_on_screen = false;  // only a HUD is drawn (forza3_ui_scenes)
+
+// The game's "nopvs" option byte, read into every track load (sub_8226F5A0).
+uint8_t* g_nopvs = nullptr;
+uint8_t g_nopvs_stock = 0;
+void ApplyScenery() {
+  if (g_nopvs) {
+    *g_nopvs = g_wide && REXCVAR_GET(wide_scenery) ? 1 : g_nopvs_stock;
+  }
+}
 
 // The HUD's corner pieces to the wide picture's sides while only the HUD is on screen.
 void ApplyHudPlacement() {
@@ -110,6 +126,7 @@ bool ApplyWideScreenSettings() {
   g_camera_aspect = a;
   g_wide = a > 0.0;
   ApplyHudPlacement();
+  ApplyScenery();
   if (a <= 0.0) {
     rex::cvar::SetFlagByName("ui_squeeze_vs", "");
     rex::cvar::SetFlagByName("ui_wide_fill", "false");
@@ -145,6 +162,38 @@ REX_HOOK_RAW(sub_8284DD08) {
     ctx.f1.f64 = g_camera_aspect;
   }
   __imp__sub_8284DD08(ctx, base);
+}
+
+// The game's options object (sub_82210D10 returns it; its option table, sub_8225EF78, reads a debug file the
+// retail game doesn't have): "nopvs" is its byte +1522, read into every track load (sub_8226F5A0).
+REX_HOOK_RAW(sub_82210D10) {
+  __imp__sub_82210D10(ctx, base);
+  if (!g_nopvs && ctx.r3.u32) {
+    g_nopvs = base + ctx.r3.u32 + 1522;
+    g_nopvs_stock = *g_nopvs;
+    ApplyScenery();
+    REXLOG_INFO("forza3: track visibility lists {} on wide pictures (nopvs at {:08X}, stock {})",
+                REXCVAR_GET(wide_scenery) ? "off" : "kept", ctx.r3.u32 + 1522, g_nopvs_stock);
+  }
+}
+
+// Track load (reads the nopvs byte into its parameters): the current picture shape and setting first.
+REX_HOOK_RAW(sub_8226F5A0) {
+  ApplyScenery();
+  __imp__sub_8226F5A0(ctx, base);
+}
+
+// CPresentationCamera's perspective frustum planes (+272): f1 field of view, f2 aspect (study: does widening it
+// change what is culled at the sides?).
+REXCVAR_DEFINE_DOUBLE(forza3_debug_frustum_aspect_scale, 1.0, "Forza 3/Debug",
+                      "Testing: multiply the aspect of the camera frustum planes by this")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+REX_HOOK_RAW(sub_82855918) {
+  const double s = REXCVAR_GET(forza3_debug_frustum_aspect_scale);
+  if (s != 1.0) {
+    ctx.f2.f64 *= s;
+  }
+  __imp__sub_82855918(ctx, base);
 }
 
 // CPresentationCamera four floats at +240 (study: the view rectangle?), logged with forza3_debug_log_camera.

@@ -1,0 +1,120 @@
+# Wide check: loading screen and race snaps (32:9 / 21:9 via --aspect_ratio)
+0 log boot
+6000 snap splash_6
+12000 snap splash_12
+16000 snap splash_16
+20000 snap splash_20
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+74300 press A 150
+79300 press A 150
+84300 press RIGHT 150
+84800 press RIGHT 150
+85300 press RIGHT 150
+85800 press RIGHT 150
+86300 press RIGHT 150
+86800 press RIGHT 150
+87300 press RIGHT 150
+87800 press RIGHT 150
+88300 press RIGHT 150
+88800 press RIGHT 150
+89300 press RIGHT 150
+89800 press RIGHT 150
+90300 press RIGHT 150
+90800 press RIGHT 150
+91300 press RIGHT 150
+91800 press RIGHT 150
+92300 press RIGHT 150
+92800 press RIGHT 150
+93300 press RIGHT 150
+93800 press RIGHT 150
+94300 press RIGHT 150
+94800 press RIGHT 150
+95300 press RIGHT 150
+95800 press RIGHT 150
+96300 press RIGHT 150
+96800 press RIGHT 150
+97300 press RIGHT 150
+97800 press RIGHT 150
+98300 press RIGHT 150
+98800 press RIGHT 150
+99300 press RIGHT 150
+99800 press RIGHT 150
+100300 press RIGHT 150
+100800 press RIGHT 150
+101300 press RIGHT 150
+101800 press RIGHT 150
+102300 press RIGHT 150
+102800 press RIGHT 150
+103300 press RIGHT 150
+103800 press RIGHT 150
+105300 snap a_maker
+105800 press A 150
+110300 snap b_car
+110800 press A 150
+115800 snap c_showroom
+116300 press A 150
+120300 press A 150
+124800 press RIGHT 150
+125400 press RIGHT 150
+126000 press RIGHT 150
+126600 press RIGHT 150
+127200 press RIGHT 150
+127800 press RIGHT 150
+128400 press RIGHT 150
+129000 press RIGHT 150
+129600 press RIGHT 150
+130200 press RIGHT 150
+130800 press RIGHT 150
+131400 press RIGHT 150
+132000 press RIGHT 150
+132600 press RIGHT 150
+133200 press RIGHT 150
+133800 press RIGHT 150
+134400 press RIGHT 150
+135000 press RIGHT 150
+135600 press RIGHT 150
+136200 press RIGHT 150
+136800 press RIGHT 150
+138400 snap d_environment
+138900 press A 150
+142900 press RIGHT 150
+143500 press RIGHT 150
+144100 snap e_track
+144600 press A 150
+146600 snap load_146
+148600 snap load_148
+150600 snap load_150
+152600 snap load_152
+154600 snap load_154
+156600 snap load_156
+158600 snap load_158
+160600 snap load_160
+162600 snap load_162
+164600 snap load_164
+166600 snap load_166
+168600 snap load_168
+170600 snap load_170
+172600 snap load_172
+174600 snap f_prerace
+175100 press A 150
+181100 press A 150
+189100 snap g_start
+189600 trigger R 0.5 40000
+191600 snap race_191
+193600 snap race_193
+195600 snap race_195
+197600 snap race_197
+198100 press RB 200
+203100 snap i_cam0
+203600 press RB 200
+208600 snap i_cam1
+209100 press RB 200
+214100 snap i_cam2
+214600 press RB 200
+219600 snap i_cam3
+220100 press Y 1500
+220900 snap j_back
+222900 snap k_end
+223900 quit

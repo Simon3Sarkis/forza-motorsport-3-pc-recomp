@@ -665,6 +665,21 @@ nothing changes. src/forza3_widescreen.cpp. The game keeps its 1280 x 720 frame,
 - Tried and wrong: patching the `viewportSize` defaults in the image (wide2): only part of the 2D layer
   uses them; text and clip rectangles came apart. GPU settings set in OnPreSetup do not exist yet
   (SetFlagByName fails): set in OnPostSetup.
+- **Scenery at the sides (2026-12-18).** The stands, buildings and trees past the 16:9 view were missing on
+  wide pictures (pre-race shots: grandstands gone, their crowd sprites floating; wcull32a). Not the camera
+  frustum: its planes (sub_82855918, from CPresentationCamera +256 aspect / +260 FOV) are wide; widening
+  them further (`forza3_debug_frustum_aspect_scale`) changed nothing. It is the tracks' visibility lists
+  (Ribbon_NN\*.pvs), made for the 16:9 view. The game's own debug option `nopvs` (options object from
+  sub_82210D10, byte +1522, read into every track load by sub_8226F5A0) turns them off: `wide_scenery`
+  (default on) sets it on wide pictures, from the next track load. Cost (wchk32pvs2 vs wchk32pvsoff, 32:9
+  race): 2346 vs 2351 draws a frame, frame times the same (avg 13.9 ms, p99 15.5 ms).
+- **Loading screen (2026-12-18).** It is drawn live while it fades in (right), then shown from a capture of
+  itself: 2C53E1A563484076/6E57A6E305D5D69B draws the frame copy 1B0E1000 into the frame, that is resolved
+  to 1C0C1000 and drawn again (wload32log). Both copies were squeezed, so it ended a quarter wide ("squishes
+  and goes tall"). That pair is now `:f` (SDK PlaceUiDraw): a full-frame picture whose texture is a scaled
+  resolve (the GPU's own frame) is drawn across as it is; pictures from files (legal splash) keep 16:9; small
+  inserts (the spinner, viewport 64+217) are squeezed around the frame's centre, not their viewport's, so
+  the spinner sits by the logo instead of at the screen's left. Checked: wtour21a, wtour32b, wfix32a.
 - Not done: 16:10 / 4:3 (Forza keeps 16:9 with bars there, as on the console); art past the menu
   stage's edges (the game draws none); 32:9 cockpit view ends at the interior model's edge.
 
