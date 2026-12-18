@@ -28,9 +28,10 @@
 #include <rex/logging.h>
 #include <rex/system/xtypes.h>
 
-REXCVAR_DEFINE_BOOL(launcher, true, "Forza 3",
-                    "Show the launcher (game discs and settings) before the game starts. Scripted runs "
-                    "(input_script) skip it; without a game it is shown anyway");
+REXCVAR_DEFINE_BOOL(launcher, false, "Forza 3",
+                    "Show the old launcher (game discs and settings) before the game starts. Off: the setup "
+                    "window asks for the discs on the first start and the settings are in PC SETTINGS. "
+                    "Linux / Steam Deck still show it when there is no game");
 REXCVAR_DEFINE_BOOL(forza3_check_setup, false, "Forza 3",
                     "Log which discs would be used (and the check of disc 1), then exit: 0 = playable");
 REXCVAR_DECLARE(std::string, disc2_path);
@@ -239,6 +240,89 @@ fs::path FindDisc2(const fs::path& game_path) {
       if (iso != game_path && IsDisc2Image(iso)) {
         return iso;
       }
+    }
+  }
+  return {};
+}
+
+namespace {
+
+std::string VersionText(uint32_t v) {
+  return fmt::format("{}.{}.{}.{}", (v >> 28) & 0xF, (v >> 24) & 0xF, (v >> 8) & 0xFFFF, v & 0xFF);
+}
+
+}  // namespace
+
+rex::ui::LauncherDialog::GameCheck CheckDisc1(const fs::path& path) {
+  std::error_code ec;
+  if (path.empty() || !fs::exists(path, ec)) {
+    return {false, "This file can't be found."};
+  }
+  bool image_ok = true;
+  const std::vector<uint8_t> xex = ReadXex(path, &image_ok);
+  if (!image_ok) {
+    return {false, "This file isn't an Xbox 360 game disc image."};
+  }
+  if (xex.size() < 4 || std::memcmp(xex.data(), "XEX2", 4) != 0) {
+    return {false, "This disc image has no Xbox 360 game on it (no default.xex), or it couldn't be read."};
+  }
+  uint32_t title_id, version;
+  ReadExecutionInfo(xex, title_id, version);
+  const uint64_t hash = Fnv1a64(xex);
+  REXLOG_INFO("Setup check: title {:08X}, version {}, default.xex {} bytes, FNV-1a 64 {:016x}", title_id,
+              VersionText(version), xex.size(), hash);
+  if (title_id == kTitleId && xex.size() == kDisc2XexSize) {
+    return {false, "This is Disc 2 (Content Install Disc). Select Disc 1 (Play Disc) here."};
+  }
+  if (title_id != kTitleId) {
+    return {false, fmt::format("This isn't Forza Motorsport 3 (its title ID is {:08X}). This port runs Forza "
+                               "Motorsport 3 Ultimate Collection (USA) only.",
+                               title_id)};
+  }
+  if (xex.size() != kXexSize || hash != kXexFnv1a64) {
+    return {false, fmt::format("This is another version of Forza Motorsport 3 (version {}, a different game "
+                               "program). This port is made from the Ultimate Collection (USA) and runs that "
+                               "version only.",
+                               VersionText(version))};
+  }
+  return {true, "Forza Motorsport 3 Ultimate Collection (USA), version " + VersionText(version) +
+                    ": the version this port is made from."};
+}
+
+rex::ui::LauncherDialog::GameCheck CheckDisc2(const fs::path& path) {
+  std::error_code ec;
+  if (path.empty() || !fs::is_regular_file(path, ec)) {
+    return {false, "This file can't be found."};
+  }
+  bool image_ok = true;
+  const std::vector<uint8_t> xex = ReadXex(path, &image_ok);
+  if (!image_ok) {
+    return {false, "This file isn't an Xbox 360 game disc image."};
+  }
+  uint32_t title_id = 0, version = 0;
+  ReadExecutionInfo(xex, title_id, version);
+  if (title_id == kTitleId && xex.size() == kXexSize) {
+    return {false, "This is Disc 1 (Play Disc). Select Disc 2 (Content Install Disc) here, or leave it out."};
+  }
+  if (title_id != kTitleId || xex.size() != kDisc2XexSize || !IsDisc2Image(path)) {
+    return {false, "This isn't Forza Motorsport 3 Ultimate Collection's Disc 2 (Content Install Disc)."};
+  }
+  return {true, "Disc 2 (Content Install Disc): its car and track packs are installed with the game."};
+}
+
+fs::path FindDisc1Image(const fs::path& dir) {
+  for (const auto& iso : IsosIn(dir)) {
+    if (CheckDisc1(iso).ok) {
+      return iso;
+    }
+  }
+  return {};
+}
+
+fs::path FindDisc2Image(const fs::path& dir) {
+  for (const auto& iso : IsosIn(dir)) {
+    if (IsDisc2Image(iso)) {
+      return iso;
     }
   }
   return {};

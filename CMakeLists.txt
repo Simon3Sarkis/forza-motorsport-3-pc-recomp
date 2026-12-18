@@ -40,16 +40,18 @@ set(FORZA3_SOURCES
     src/forza3_frame_pacing.cpp
   src/forza3_widescreen.cpp
   src/forza3_launcher.cpp
+  src/forza3_install.cpp
   src/forza3_ui_scenes.cpp
     src/forza3_stall_sampler.cpp
     src/forza3_load_speed.cpp
     src/forza3_update.cpp
 )
 
-# Exe/window icon: the game's Forza emblem, made at build time from the game files (game/Media/UI/Textures.zip,
-# tools/make_icon.py), so no game art is in the repo. A src/forza3.ico of your own is used instead when present.
-# -DFORZA3_GAME_ICON=OFF builds without it (e.g. for a download that must not hold game art).
-option(FORZA3_GAME_ICON "Embed the Forza emblem from the game files as the exe icon" ON)
+# Exe icon: none by default. The setup makes the game's icon from the player's own files at install time
+# (forza3_install.cpp: forza3.ico next to the exe, used by the window and the shortcuts), so no game art is in
+# the repo or in a release. A src/forza3.ico of your own is embedded when present; -DFORZA3_GAME_ICON=ON embeds
+# the Forza emblem from your game files (tools/make_icon.py) in a local build that is never shipped.
+option(FORZA3_GAME_ICON "Embed the Forza emblem from the game files as the exe icon (local builds only)" OFF)
 if(WIN32)
     set(FORZA3_ICON "")
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/forza3.ico")

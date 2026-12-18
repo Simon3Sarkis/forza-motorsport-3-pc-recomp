@@ -21,6 +21,7 @@
 #include "forza3_devices.h"
 #include "forza3_disc2.h"
 #include "forza3_frame_pacing.h"
+#include "forza3_install.h"
 #include "forza3_launcher.h"
 #include "forza3_widescreen.h"
 #include "forza3_stall_sampler.h"
@@ -70,13 +71,22 @@ class Forza3App : public rex::ReXApp {
                                           : exe_dir / "forza3.user.toml";
     paths.config_path = user_settings_path_;
     rex::cvar::LoadConfig(user_settings_path_);
-    // Disc 1 (forza3_launcher): game_data_root from the command line or the player's settings (the launcher
-    // saves it there), else game\ next to the exe, else a Disc 1 .iso next to the exe.
+    // Disc 1 (forza3_launcher): game_data_root from the command line or the player's settings, else game\
+    // next to the exe (the setup puts it there), else a Disc 1 .iso next to the exe.
     paths.game_data_root = forza3::FindGame(exe_dir);
+    // No playable game (the first start): the setup window (forza3_install), before the game's window.
+    // Closed, or the installed copy started in this one's place: this process ends here.
+    if (!forza3::RunSetup(exe_dir, IsScriptedRun(), &paths.game_data_root)) {
+      std::exit(0);
+    }
   }
 
-  // The launcher: shown before the game unless turned off or the run is scripted. Without a game it is
-  // shown anyway, so the player can pick their disc (an .iso or a folder).
+  // Just the game's name: no version, build or other numbers (the owner's ask).
+  std::string GetWindowTitle() const override { return "Forza Motorsport 3"; }
+
+  // The old launcher (the SDK's settings window): no longer before the game (settings live in PC SETTINGS;
+  // the setup window asks for the discs, forza3_install). Kept only where that window doesn't exist (Linux /
+  // Steam Deck) and there is no playable game, or when `launcher` is turned on.
   std::optional<rex::PathConfig> OnFinalizePaths(const rex::PathConfig& defaults,
                                                  std::function<void(rex::PathConfig)> resume) override {
     const auto check = forza3::CheckGame(defaults.game_data_root);
@@ -90,6 +100,11 @@ class Forza3App : public rex::ReXApp {
     if (IsScriptedRun() || (check.ok && !rex::cvar::Query<bool>("launcher")) || !imgui_drawer()) {
       return defaults;
     }
+#if REX_PLATFORM_WIN32
+    if (!rex::cvar::Query<bool>("launcher")) {
+      return defaults;  // the setup was closed without a game: nothing to show here
+    }
+#endif
     rex::ui::LauncherDialog::Options options;
     options.title = "Forza Motorsport 3";
     options.subtitle = "PC port";
@@ -133,6 +148,8 @@ class Forza3App : public rex::ReXApp {
     if (!window()) {
       return;
     }
+    // The icon the setup made from the game's own files (none is shipped).
+    forza3::ApplyGameIcon(window()->GetNativeWindowHandle());
     // PC SETTINGS in the game's menus: the launcher's settings, used on the UI thread.
     rex::ui::SettingsModel::Config config;
     config.settings_path = user_settings_path_;
@@ -184,7 +201,13 @@ class Forza3App : public rex::ReXApp {
   // (the utility partition, disc 2's DLC installed).
   void OnPreLaunchModule() override {
     forza3::MountUtilityDrive(runtime());
-    forza3::InstallDisc2Content(runtime());
+    const bool disc2_ok = forza3::InstallDisc2Content(runtime());
+    if (forza3::SetupDisc2Only()) {
+      // The setup's own run: only disc 2's packs.
+      REXLOG_INFO("Setup: disc 2 packs {}", disc2_ok ? "installed" : "failed");
+      rex::FlushLogging();
+      std::_Exit(disc2_ok ? 0 : 3);
+    }
     forza3::PrepareShaders(runtime());
   }
 

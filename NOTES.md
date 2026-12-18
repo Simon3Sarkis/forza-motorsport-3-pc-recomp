@@ -12,7 +12,7 @@ progress: Phases 0-2 done 2026-12-15 (setup, analysis, clean codegen; the exe li
   from there too), then the remotes set back to GitHub (`origin` = the fork, `upstream` = rexglue/rexglue-sdk).
   The branch is not on GitHub yet: push it before the main repo's first push.
 - Toolchain: `devenv.bat` (VS 2022 Build Tools vcvars64 + LLVM 20.1.8; CMake 3.31.6 and Ninja 1.12.1 from VS).
-- Discs extracted with `tools/extract_iso.py` (read only from the images): disc 1 -> `game/` (6.73 GiB, 3,060
+- Discs extracted with `tools/extract_iso.py` (read only from the images): disc 1 -> `game/` (6.73 GiB, 3,059
   files), disc 2 -> `disc2/` (3.40 GiB, 56 files).
 
 ## Phase 1 (2026-12-15)
@@ -711,14 +711,59 @@ broken passes is high and the console has no such mode. Smoother edges come from
   `--forza3_check_setup=true` logs them and exits (0 = playable), no window: checked on Windows and
   in the Linux release (WSL) for the Disc 1 ISO (0), the Disc 2 ISO (2), the extracted folders (0),
   nothing (2).
-- **Launcher**: the SDK LauncherDialog (Select ISO... / Folder..., the settings tabs), shown when
-  there is no playable game or `launcher` is on (default); scripted runs skip it. Its picture shape
+- **Launcher** (replaced 2026-12-18 by the setup window, next section; `launcher` now defaults off and
+  is shown only on Linux without a game): the SDK LauncherDialog (Select ISO... / Folder..., the settings
+  tabs), shown when there is no playable game or `launcher` is on; scripted runs skip it. Its picture shape
   row now comes from the game (new SDK Config/Options `aspect_values`, `aspect_label`,
   `aspect_help`): no 16:10, Forza's label and help. Its look is the SDK's shared theme (made for FIFA
   Street 3's menus), not Forza's.
 - RecompLauncher (packaging/recomplauncher.json) still extracts both discs into `game\` and `disc2\`.
 - Packages: `tools/make_release.ps1` (Windows zip) and `tools/make_release_linux.sh` (in WSL, after
   `tools/wsl_sync.sh`), with packaging/README.txt for players. Built locally only.
+
+## Setup window: a native installer on the first start (2026-12-18)
+
+Owner's ask (relayed by the coordinator of the four other ports, `F:\Xbox 360 Recomps\RECOMP_BRIEF.md`,
+"Owner's installer and native-feel changes"): no configuration window before the game, a small install
+window like their ScreenShift app, title just the game's name, icon from the player's own files.
+- **SDK** (`forza3` branch): `rex/ui/native_setup.h`, `src/ui/native_setup.cpp`. Win32 + Direct2D /
+  DirectWrite drawn in Windows 11 (Fluent) colours and type (Segoe UI Variable, cards, accent buttons,
+  toggles), system light/dark and accent colour, dark title bar; the system's file / folder pickers.
+  Pages: choose (discs with the recommended dump and the check's result, install location with space
+  needed / free, desktop and Start menu toggles), installing (one bar over weighted steps, the current
+  step and file), done (Play) or failed (Back). Helpers: `ExtractDiscImage` (DiscImageDevice, keeps
+  files already there with the right size, so a stopped install resumes), `CopyFolder`, `RunProgram`
+  (child with progress polling, Cancel ends it), `WriteIcon` (crop, square, Lanczos to 16-256 px .ico),
+  `MakeShortcut`, `ApplyWindowIcon`. Test switches: `setup_test_choices` ("disc1|disc2|folder": fill and
+  press Install, close at the end), `setup_test_snap_dir` (each page as a PNG drawn by the window),
+  `setup_test_theme`, `setup_shortcut_folder` (shortcuts there, never the real desktop / Start menu).
+- **Game** (`src/forza3_install.cpp`): shown from OnConfigurePaths, before the game window, when no
+  playable game is found (`forza3_setup`, default on; `forza3_setup_force` for tests; never in scripted
+  runs, the setup's own child runs or under RecompLauncher). Disc 1 check (`CheckDisc1`): title ID,
+  version and the default.xex hash; another game, another Forza 3 version or Disc 2 in the Disc 1 slot is
+  refused with its own message. Disc 2 (`CheckDisc2`): its installer xex + package folder; optional.
+  Steps: copy the program (skips build leftovers, the player's forza3.user.toml, DLSS dll), write
+  portable.txt (everything stays in the install folder), extract Disc 1 to `game\`, Disc 2's packs (the
+  installed exe with `--build_shaders --forza3_setup_disc2_only --disc2_path=<iso>`: progress file in
+  bytes, InstallDisc2Content now returns false on a failed package), shaders (`--build_shaders
+  --install_disc2=false`, the SDK's progress file), icon (`DecodeForzaEmblem`: C++ port of
+  tools/make_icon.py: Textures.zip entry, XMemCompress chunks -> the SDK's lzx_decompress, tiled DXT5),
+  shortcuts, `setup.txt` (kSetupVersion; a later port version that raises it reruns the shaders and
+  icon at start). Play: the installed exe is started (or the game goes on in this process when installed
+  in place). Run again in the install folder (`--forza3_setup_force=true`): same folder preset, to add
+  Disc 2.
+- Window title "Forza Motorsport 3" (`GetWindowTitle`); the window icon from `forza3.ico` next to the
+  exe (`ApplyGameIcon`). The exe no longer embeds the emblem at build time (`FORZA3_GAME_ICON` default
+  OFF, local builds only), so a release exe holds no game art.
+- Tested (Disc 1 + Disc 2 ISOs, install to work\setup_t\install1, shortcuts to work\setup_t\shortcuts):
+  57 s in all on this PC (NVMe, warm NVIDIA driver cache): 3,059 files, identical names and sizes to
+  tools/extract_iso.py's game\; 8 packs installed (1.2-3.6 s
+  each); 487 shaders + 2,200 pipelines added, 1,813 built. Pictures work\snaps\setup_install1,
+  setup_refuse_light / _dark (the two discs swapped: both refused, Install off). The installed copy
+  started without input script went straight to the game: title "Forza Motorsport 3", big and small
+  window icons set. Run again in place: 2 s, everything kept.
+- Not done: Linux / Steam Deck have no setup window (README says how to lay the discs out); no
+  uninstall entry in Windows' Apps list (the README says delete the folder and the two shortcuts).
 
 ## Stage B: PC Settings - how the game builds its option screens (2026-12-16, study only)
 

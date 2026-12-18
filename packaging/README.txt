@@ -9,30 +9,35 @@ You need your own copy of the game. No game files are included.
 
 Setting it up
 -------------
-Unpack this folder anywhere (it keeps its saves and logs inside it). Then give it your discs in
-whichever form you have them:
+Unpack this folder anywhere and start forza3.exe. The first time, a small setup window opens:
 
-1. Disc images (.iso), read as they are, nothing extracted:
-   - Start the game (Windows: forza3.exe, Linux / Steam Deck: ./forza3). The first time it asks
-     for Disc 1 (Play Disc): pick its .iso. Or put the .iso next to the program and it is found
-     by itself.
-   - Disc 2 (Content Install Disc, the car and track packs): put its .iso next to Disc 1's .iso
-     (or next to the program). It is found by itself and installed on the first start, as the
-     console's installer does (about 3.6 GB, into the saves folder; a few seconds per pack).
+1. Disc 1 (Play Disc): pick its disc image (.iso). Disc 2 (Content Install Disc, the car and
+   track packs) is optional; when its .iso sits next to Disc 1's it is filled in by itself. The
+   window shows the recommended dump (its name, size and SHA-1). Any dump of the same version
+   works: the setup checks the game program on the disc, not the image file. Another game or
+   another version is refused before anything is copied.
+2. Install location: %LOCALAPPDATA%\Programs\Forza Motorsport 3 unless you pick another folder.
+   About 12 GB.
+3. Install: copies the program, extracts Disc 1, installs Disc 2's packs, prepares every shader,
+   makes the game's icon from your own game files and the Start menu and desktop shortcuts (one
+   progress bar, a few minutes). Then Play.
 
-2. Extracted folders:
-   - Disc 1's files (default.xex, Media) in a folder named game next to the program, or any
-     folder you pick the first time.
-   - Disc 2's files (Content) in a folder named disc2 next to the program or next to the game
-     folder.
-
-3. RecompLauncher: it reads recomplauncher.json, asks for both discs (an .iso or a folder each)
-   and starts the game straight in.
+Later starts (the shortcuts) go straight into the game. Your discs aren't needed any more; they
+are only read, never changed. Saves, settings and logs stay in the install folder. To remove the
+game, delete that folder and the two shortcuts.
 
 Without Disc 2 the game runs as a console where it was never installed (fewer cars and tracks).
+To add it later, start the setup again: forza3.exe --forza3_setup_force=true, from the install
+folder.
 
-Only the Ultimate Collection (USA, 12 languages) is tested. The start screen says when a disc is
-another version: it may not start or may not work correctly. Reports welcome (attach the newest
+RecompLauncher: it reads recomplauncher.json, asks for both discs (an .iso or a folder each)
+and starts the game straight in, without the setup window.
+
+Linux / Steam Deck: no setup window there yet. Put Disc 1's files in a folder named game next to
+the program (or its .iso next to it) and Disc 2's files in a folder named disc2 (or its .iso next
+to Disc 1's); the first start installs Disc 2's packs.
+
+Only the Ultimate Collection (USA, 12 languages) is supported. Reports welcome (attach the newest
 file from logs\, it names the discs used: the "Setup:" lines).
 
 Options (PC SETTINGS)
