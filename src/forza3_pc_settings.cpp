@@ -71,7 +71,7 @@ const std::vector<CvarRow>& CvarRows() {
     r.push_back({kPerformance, "forza3_full_rate_scenes", "30 FPS scenes",
                  "Full rate: the menus, pre-race shots and countdown the game draws at 30 FPS run at the "
                  "frame rate above. Console: 30 FPS there.",
-                 {{"Console", "false"}, {"Full rate", "true"}}, true});
+                 {{"Console", "false"}, {"Full rate", "true"}}});
     r.push_back({kButtonsAndKeys, "mnk_mode", "Keyboard controls",
                  "Play with the keyboard: the keys below stand for the controller's buttons.", off_on});
     r.push_back({kButtonsAndKeys, "mnk_mouse", "Mouse camera",

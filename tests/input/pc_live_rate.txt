@@ -1,0 +1,45 @@
+# Boot (-Save): title menu -> PC SETTINGS -> PERFORMANCE; Frame rate one step right, 30 FPS scenes switched,
+# A (applies at once); back out; FORZA MOTORSPORT 3 -> career -> season race. Log the guest vblank rate.
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+73800 press DOWN 150
+74500 press A 150
+78500 press DOWN 150
+79000 press DOWN 150
+79800 press A 150
+78000 set debug_log_frame_timing 400
++0 snap menu_before
+83500 snap performance
+84000 press RIGHT 150
+84800 snap rate_right
+85300 press DOWN 150
+85800 snap row1
+86300 press DOWN 150
+86800 snap row2
+87300 press DOWN 150
+87800 snap row3
+88300 press DOWN 150
+88800 snap row4
+89300 press LEFT 150
+89800 snap row4_left
+90300 press A 150
+93000 snap applied
+93500 press B 150
+97000 press B 150
+100500 snap title
+101000 press UP 150
+101800 press UP 150
+102600 press A 150
+108000 snap main
+108500 press A 150
+114500 press A 150
+120500 press A 150
+126500 press A 150
+132500 press A 150
+138500 press A 150
+150000 set debug_log_frame_timing 2000
++0 snap race
+160000 snap race_end
+161000 quit

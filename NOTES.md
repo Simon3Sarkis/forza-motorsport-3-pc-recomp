@@ -598,7 +598,7 @@ the snaps with tools/fps_windows.py) and tests/input/speed_check.txt (race clock
 
 ## Wide screens: 21:9, 32:9 (2026-12-17)
 
-`aspect_ratio` (PC SETTINGS, Display, "Picture shape": 16:9 / Auto / 21:9 / 32:9; restart). Off = 16:9,
+`aspect_ratio` (PC SETTINGS, Display, "Picture shape": 16:9 / Auto / 21:9 / 32:9; applies at once). Off = 16:9,
 nothing changes. src/forza3_widescreen.cpp. The game keeps its 1280 x 720 frame, EDRAM tiles and passes:
 - **3D, Hor+.** CPresentationCamera (vtable 0x821027C4) setters each set its dirty byte +464:
   sub_8284DD08 aspect (+256: 16:9 for the 3D views, 1 for reflections, 4.5 for shadows), sub_8284DC58
@@ -794,6 +794,15 @@ work/snaps/report/pc_settings_display.png.
 - Restart only when needed: vsync and new shaders apply at once (SDK SaveForNextStart sets the cvars; vsync
   reconnects the presenter = new swapchain, tm6). Prepare shaders: next start, no popup. Language and speakers
   still ask.
+- 2026-12-18: picture shape, frame rate and 30 FPS scenes apply at once too (live1, live3):
+  - Picture shape: SettingsModel::Config::apply_aspect_ratio -> ApplyWideScreenSettings, and a context reset when
+    the X render scale changes. 16:9 -> 21:9 from the title menu: title, career menu and race wide (live1).
+  - Frame rate: SaveForNextStart sets video_mode_refresh_rate / frame_rate_* and ResolveFrameRateForDisplay; the
+    SDK's guest vblank thread re-reads the video mode about 10 times a second and restarts its schedule.
+    60 -> 72 FPS from the menu: the race measured 72.0 FPS, the race clock at real time (live3).
+  - 30 FPS scenes: vblank_rate_multiplier is hot now; the game's stored present interval (device + 13596, the
+    setter only stores r4) is redone from its last request at its next swap, so both change together.
+  - Language stays a restart (the console also needs its dashboard for that).
 - Internal resolution applies at once (SDK: IGraphicsSystem / CommandProcessor::RequestContextReset; Vulkan
   ResetContext at the end of the next swap = ShutdownContext + SetupContext + shader storage reloaded, ~0.65-1 s).
   First try lost every render-to-texture result the game keeps (the car's paint for a whole race turned to noise,

@@ -32,7 +32,7 @@ REXCVAR_DEFINE_BOOL(wide_hud, true, "Forza 3",
 REXCVAR_DEFINE_STRING(aspect_ratio, "16:9", "Forza 3",
                       "Picture shape: 16:9 (original), auto (the display's), 21:9, 32:9, or any W:H "
                       "wider than 16:9. Wider screens see more to the sides; menus and HUD keep 16:9")
-    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_BOOL(forza3_debug_log_camera, false, "Forza 3/Debug",
                     "Testing: log the presentation camera's aspect and field-of-view setters");
 

@@ -18,13 +18,15 @@
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 
+#include <atomic>
+
 #include "generated/default/forza3_init.h"
 #include "forza3_frame_pacing.h"
 
 REXCVAR_DEFINE_BOOL(forza3_full_rate_scenes, true, "Forza 3",
                     "Scenes the game draws at 30 FPS (pre-race, countdown, some menus) run at the full "
-                    "frame rate (off = 30 FPS there, as on the console). Applies at the next start.")
-    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+                    "frame rate (off = 30 FPS there, as on the console)")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
 // Read by the SDK's settings model (Frame pacing row: Console / Smooth).
 REXCVAR_DEFINE_BOOL(smooth_frame_pacing, true, "Forza 3",
@@ -47,28 +49,55 @@ REXCVAR_DEFINE_BOOL(forza3_log_swap_interval, false, "Forza 3/Debug",
 // they ran at 60 at their normal speed (fr120a: the race started at the same moment). So with
 // forza3_full_rate_scenes the guest vblank runs at twice the frame rate (SDK vblank_rate_multiplier = 2)
 // and interval 1 becomes 2: the race stays at the chosen rate, the 30 FPS scenes reach it.
+//
+// The setter only stores r4 at device + 13596. Switched while the game runs, the multiplier changes at
+// once (the SDK's vblank follows it) and the stored interval is redone from the game's last request on
+// the game's next swap (below), so the two change together.
 namespace {
-bool g_double_vblank = false;
+std::atomic<bool> g_double_vblank{false};
+std::atomic<bool> g_interval_stale{false};
+std::atomic<uint32_t> g_device{0};
+std::atomic<uint32_t> g_requested_interval{1};
+
+uint32_t HostInterval(uint32_t requested) {
+  return g_double_vblank.load() && requested <= 1 ? 2 : requested;
 }
 
-REX_HOOK_RAW(sub_824B2C80) {
-  if (g_double_vblank && ctx.r4.u32 <= 1) {
-    ctx.r4.u64 = 2;
+void ApplyFullRateScenes() {
+  const bool on = REXCVAR_GET(forza3_full_rate_scenes);
+  rex::cvar::SetFlagByName("vblank_rate_multiplier", on ? "2" : "1");
+  if (g_double_vblank.exchange(on) != on) {
+    g_interval_stale = true;
   }
+  REXLOG_INFO("forza3: full-rate scenes {} (guest vblank x{})", on ? "on" : "off", on ? 2 : 1);
+}
+}  // namespace
+
+REX_HOOK_RAW(sub_824B2C80) {
+  g_device = ctx.r3.u32;
+  g_requested_interval = ctx.r4.u32;
+  ctx.r4.u64 = HostInterval(ctx.r4.u32);
   __imp__sub_824B2C80(ctx, base);
 }
 
 namespace forza3 {
-// Called before the runtime starts (Forza3App::OnPreSetup): the vblank rate is read once at start.
+// Before the runtime starts (Forza3App::OnPreSetup), and again whenever forza3_full_rate_scenes changes.
 void ApplyFrameRateSettings() {
-  g_double_vblank = REXCVAR_GET(forza3_full_rate_scenes);
-  rex::cvar::SetFlagByName("vblank_rate_multiplier", g_double_vblank ? "2" : "1");
-  REXLOG_INFO("forza3: full-rate scenes {} (guest vblank x{})", g_double_vblank ? "on" : "off",
-              g_double_vblank ? 2 : 1);
+  ApplyFullRateScenes();
+  static bool registered = false;
+  if (!registered) {
+    registered = true;
+    rex::cvar::RegisterChangeCallback("forza3_full_rate_scenes", [](std::string_view, std::string_view) { ApplyFullRateScenes(); });
+  }
 }
 }  // namespace forza3
 
 REX_HOOK_RAW(sub_824AEBF0) {
+  if (g_interval_stale.exchange(false)) {
+    if (const uint32_t device = g_device.load()) {
+      REX_STORE_U32(device + 13596, HostInterval(g_requested_interval.load()));
+    }
+  }
   uint32_t value = ctx.r3.u32;
   if (REXCVAR_GET(forza3_log_swap_interval)) {
     static uint32_t last = ~0u;

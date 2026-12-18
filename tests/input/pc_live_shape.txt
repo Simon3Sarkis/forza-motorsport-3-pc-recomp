@@ -1,0 +1,39 @@
+# Boot (-Save): title menu -> PC SETTINGS -> DISPLAY; Picture shape 16:9 -> 21:9 (RIGHT twice), A (applies at
+# once, no restart popup); back out; FORZA MOTORSPORT 3 -> career main menu -> season race, a race at 21:9.
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+73800 press DOWN 150
+74500 press A 150
+78500 snap list
+79000 press A 150
+83000 snap display
+83500 press DOWN 150
+84000 press DOWN 150
+84500 press DOWN 150
+85000 press DOWN 150
+85800 snap display_4
+86300 press RIGHT 150
+87000 press RIGHT 150
+87800 snap shape_21x9
+88300 press A 150
+88800 snap applying
+91000 snap applied
+93000 snap applied2
+93500 press B 150
+97000 press B 150
+100500 snap title_wide
+101000 press UP 150
+101800 press UP 150
+102600 press A 150
+108000 snap main_wide
+108500 press A 150
+114500 press A 150
+120500 press A 150
+126500 press A 150
+132500 press A 150
+138500 press A 150
+153000 snap race_wide
+155000 snap race_wide_b
+156000 quit

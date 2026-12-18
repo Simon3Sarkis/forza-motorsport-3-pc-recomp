@@ -140,6 +140,16 @@ class Forza3App : public rex::ReXApp {
     config.reset_gpu_context = [this]() {
       return runtime() && runtime()->graphics_system() && runtime()->graphics_system()->RequestContextReset();
     };
+    // A new picture shape applies at once too: the wide-picture settings, then (when the X render scale
+    // changes) the GPU state rebuilt as for the internal resolution.
+    config.apply_aspect_ratio = [this]() {
+      const std::string factor = rex::cvar::GetFlagByName("draw_resolution_scale_x_factor");
+      forza3::ApplyWideScreenSettings();
+      if (rex::cvar::GetFlagByName("draw_resolution_scale_x_factor") != factor && runtime() &&
+          runtime()->graphics_system()) {
+        runtime()->graphics_system()->RequestContextReset();
+      }
+    };
     settings_ = std::make_unique<rex::ui::SettingsModel>(window(), std::move(config));
     forza3::SetPcSettingsModel(
         settings_.get(),
