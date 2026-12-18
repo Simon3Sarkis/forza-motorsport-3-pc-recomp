@@ -34,7 +34,10 @@
 #include <rex/filesystem/vfs.h>
 #include <rex/logging.h>
 #include <rex/runtime.h>
+#include <rex/system/kernel_state.h>
 #include <rex/system/lzx.h>
+#include <rex/system/xam/content_manager.h>
+#include <rex/system/xcontent.h>
 #include <rex/system/xmemory.h>
 
 #define XXH_INLINE_ALL
@@ -49,8 +52,8 @@ namespace forza3 {
 namespace {
 
 struct PrepSource {
-  uint32_t kind;      // 0 program image, 1 loose file, 2 zip entry
-  const char* path;   // game path of the file or zip
+  uint32_t kind;      // 0 program image, 1 loose file, 2 zip entry, 3 zip entry in an installed disc 2 package
+  const char* path;   // game path of the file or zip (kind 3: package name\\zip path in it)
   const char* entry;  // zip entry name
 };
 struct PrepShader {
@@ -260,6 +263,11 @@ void PrepareShaders(rex::Runtime* runtime) {
     if (!have.count(s.hash)) by_source[s.source].push_back(&s);
   }
   size_t added_shaders = 0, failed_shaders = 0, files_read = 0;
+  struct Package {
+    std::string root;
+    std::unique_ptr<rex::system::xam::ContentPackage> mount;  // unmounted when done
+  };
+  std::map<std::string, Package> packages;  // before the zips: they read through these mounts
   std::map<std::string, std::unique_ptr<GameZip>> zips;
   std::vector<uint8_t> blob, ucode;
   const uint8_t* image = runtime->memory()->TranslateVirtual(kPrepImageBase);
@@ -278,8 +286,33 @@ void PrepareShaders(rex::Runtime* runtime) {
         ++files_read;
       }
     } else {
+      std::string path = source.path;
+      if (source.kind == 3) {
+        // Mounted the way the game opens it (XContentCreate), under a root name of our own.
+        const std::string_view full(source.path);
+        const size_t cut = full.find('\\');
+        const std::string package(full.substr(0, cut));
+        auto [it, added] = packages.try_emplace(package);
+        if (added && runtime->kernel_state()) {
+          it->second.root = "f3prep" + std::to_string(packages.size());
+          rex::system::xam::XCONTENT_AGGREGATE_DATA data;
+          data.device_id = 1;  // HDD
+          data.content_type = rex::system::XContentType::kMarketplaceContent;
+          data.title_id = 0x4D53084D;
+          data.xuid = 0;
+          data.set_file_name(package);
+          it->second.mount =
+              runtime->kernel_state()->content_manager()->ResolvePackage(it->second.root, 0, data);
+          if (!it->second.mount) {
+            REXLOG_INFO("forza3: shader preparation: disc 2 package {} not installed", package);
+          }
+        }
+        path = it->second.mount && cut != std::string_view::npos
+                   ? it->second.root + ":" + std::string(full.substr(cut))
+                   : std::string();
+      }
       auto& zip = zips[source.path];
-      if (!zip) zip = std::make_unique<GameZip>(vfs, source.path);
+      if (!zip) zip = std::make_unique<GameZip>(vfs, path.c_str());
       if (zip->Extract(source.entry, blob)) {
         base = blob.data();
         size = blob.size();

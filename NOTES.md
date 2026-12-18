@@ -583,6 +583,29 @@ guest thread's link register every ms while no frame comes, mapped to functions)
   of ~30 ms), ~19 ms each in 2 (cad72, stall4: 5-8 frames of 0.25-0.8 s, 2.5 s in all). Same present mode in
   all (FIFO relaxed); the presenter shares the queue. Not found yet why.
 - Boot / splash frames of 40-130 ms (texture uploads, wait_reg_mem): before the title, static screens.
+- **Shader coverage (2026-12-18, owner: "cover every car and track").** cov1 (a car and track no earlier run
+  used) built 41 pipelines during play, 30-160 ms each (the driver compiling new programs; 1 s on the loading
+  screen, 50-130 ms hitches in the race). tools/make_coverage_script.py M E [T] writes a Quick Race script
+  (manufacturer +M, environment +E, layout +T, 40 s of racing in four cameras and look-back);
+  tools/play_builds.py lists the pipelines each run built after the first frames, tools/coverage_gain.py what
+  each run's cache added. 41 runs (covb_*, covc_*, covd_*: all 25 environments, 41 manufacturers, 13 second
+  layouts) brought the new builds per run from 20-67 down to 0-3.
+  - **Disc 2 tracks were never scanned:** Amalfi, Fujimi Kaido, both Nurburgrings and the test tracks are in the
+    installed disc 2 packages (Media/DLCZips/*.zip), not in game/. Their .fxobj come from
+    `extract_fxobj.py work/dlc/0000000000000000 work/shader_scan/dlc`; the prep list has a source kind 3 (a zip
+    inside an installed package, mounted with ContentManager::ResolvePackage as the game does): 459 -> 486 of
+    488 shaders.
+  - One engine vertex shader (24 words, depth-only and one UI pass, 18 pipelines) is bare microcode in the
+    program image, outside any container: the generator now also looks for whole shaders there. 487 of 488.
+    The last one (27 words, 1 pipeline) the game assembles in memory; left (it would be game data).
+  - **Result with an empty cache (ver3, a car and track no coverage run used):** 487 shaders and 2200 pipelines
+    prepared in 46 ms, 1813 created before the title in 320 ms; **1 pipeline built in the whole run** (176 ms,
+    the pre-race shot); none in the race. ver1 / ver2 (before the engine shader): 16 each, none in the race.
+  - Menu frames of 34-106 ms inside vkQueueSubmit (the call itself; `[frame cpu]` now splits submit into replay /
+    queue lock / call): 8 in msub2 and msub4 (empty cache), 0 in msub1, msub3, msub6, msub7, 1 in msub5, at
+    different frames each time - not the caches (msub6/8 with NVIDIA's disk cache off: 0 and 3 of another kind).
+    Two other programs were using the same GPU during these runs (topspin3.exe, graw2_campaign.exe, ~33%):
+    measure again with nothing else on the GPU before chasing it.
 
 ### Memory over race restarts - texture cache, bounded (not a leak)
 
@@ -917,6 +940,12 @@ Owner's choice: DLSS / XeSS are not shipped (licences above); the player gets th
   is used instead.
 - Measuring: a guest stack walk (back chain, LR at sp-8) in hooks on `sub_8250D7A0`/`sub_8250DC98`/`sub_824AE568`
   crashed a game thread (read past a stack top, striphdr1/2). Walk stacks only with a committed-memory check.
+
+- Wide pictures: the HUD to the sides for every draw (`ui_wide_hud` always on, uw21b): the calendar and pause
+  menu fell apart, and "PLACE" split from its number. Now only while the game draws nothing but a HUD scene
+  (CHud / CReplayHud; src/forza3_ui_scenes.cpp), placed per glyph run.
+- Wide pictures: the text shader's c15 for its position (uw21b): left over from another element, unreliable;
+  the glyph vertices' own extents are used.
 
 - Sun shadow "90 deg off" (a component swap in the sun direction): wrong - the direction is the track's own
   ShadowLightDirection, loaded as-is (see "Missing sun shadow on the road").

@@ -1,0 +1,85 @@
+# Coverage: FREE PLAY, QUICK RACE, manufacturer +26, environment +23, layout +0 (tools/make_coverage_script.py)
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+74300 press A 150
+79300 press A 150
+84300 press RIGHT 150
+84800 press RIGHT 150
+85300 press RIGHT 150
+85800 press RIGHT 150
+86300 press RIGHT 150
+86800 press RIGHT 150
+87300 press RIGHT 150
+87800 press RIGHT 150
+88300 press RIGHT 150
+88800 press RIGHT 150
+89300 press RIGHT 150
+89800 press RIGHT 150
+90300 press RIGHT 150
+90800 press RIGHT 150
+91300 press RIGHT 150
+91800 press RIGHT 150
+92300 press RIGHT 150
+92800 press RIGHT 150
+93300 press RIGHT 150
+93800 press RIGHT 150
+94300 press RIGHT 150
+94800 press RIGHT 150
+95300 press RIGHT 150
+95800 press RIGHT 150
+96300 press RIGHT 150
+96800 press RIGHT 150
+98300 snap a_maker
+98800 press A 150
+103300 snap b_car
+103800 press A 150
+108800 snap c_showroom
+109300 press A 150
+113300 press A 150
+117800 press RIGHT 150
+118400 press RIGHT 150
+119000 press RIGHT 150
+119600 press RIGHT 150
+120200 press RIGHT 150
+120800 press RIGHT 150
+121400 press RIGHT 150
+122000 press RIGHT 150
+122600 press RIGHT 150
+123200 press RIGHT 150
+123800 press RIGHT 150
+124400 press RIGHT 150
+125000 press RIGHT 150
+125600 press RIGHT 150
+126200 press RIGHT 150
+126800 press RIGHT 150
+127400 press RIGHT 150
+128000 press RIGHT 150
+128600 press RIGHT 150
+129200 press RIGHT 150
+129800 press RIGHT 150
+130400 press RIGHT 150
+131000 press RIGHT 150
+132600 snap d_environment
+133100 press A 150
+137100 snap e_track
+137600 press A 150
+167600 snap f_prerace
+168100 press A 150
+174100 press A 150
+182100 snap g_start
+182600 trigger R 0.5 40000
+190600 snap h_race1
+191100 press RB 200
+196100 snap i_cam0
+196600 press RB 200
+201600 snap i_cam1
+202100 press RB 200
+207100 snap i_cam2
+207600 press RB 200
+212600 snap i_cam3
+213100 press Y 1500
+213900 snap j_back
+215900 snap k_end
+216900 quit

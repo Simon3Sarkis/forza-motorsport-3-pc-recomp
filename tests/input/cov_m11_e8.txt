@@ -1,0 +1,55 @@
+# Coverage: FREE PLAY, QUICK RACE, manufacturer +11, environment +8, layout +0 (tools/make_coverage_script.py)
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+74300 press A 150
+79300 press A 150
+84300 press RIGHT 150
+84800 press RIGHT 150
+85300 press RIGHT 150
+85800 press RIGHT 150
+86300 press RIGHT 150
+86800 press RIGHT 150
+87300 press RIGHT 150
+87800 press RIGHT 150
+88300 press RIGHT 150
+88800 press RIGHT 150
+89300 press RIGHT 150
+90800 snap a_maker
+91300 press A 150
+95800 snap b_car
+96300 press A 150
+101300 snap c_showroom
+101800 press A 150
+105800 press A 150
+110300 press RIGHT 150
+110900 press RIGHT 150
+111500 press RIGHT 150
+112100 press RIGHT 150
+112700 press RIGHT 150
+113300 press RIGHT 150
+113900 press RIGHT 150
+114500 press RIGHT 150
+116100 snap d_environment
+116600 press A 150
+120600 snap e_track
+121100 press A 150
+151100 snap f_prerace
+151600 press A 150
+157600 press A 150
+165600 snap g_start
+166100 trigger R 0.5 40000
+174100 snap h_race1
+174600 press RB 200
+179600 snap i_cam0
+180100 press RB 200
+185100 snap i_cam1
+185600 press RB 200
+190600 snap i_cam2
+191100 press RB 200
+196100 snap i_cam3
+196600 press Y 1500
+197400 snap j_back
+199400 snap k_end
+200400 quit

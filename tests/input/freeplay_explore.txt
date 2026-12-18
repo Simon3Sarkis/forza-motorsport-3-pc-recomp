@@ -1,0 +1,23 @@
+# Explore: title menu -> FREE PLAY, snaps after each input, to learn its menus (track / car choice).
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+73800 snap title_freeplay
+74300 press A 150
+79000 snap fp1
+79500 press A 150
+84000 snap fp2
+84500 press A 150
+89000 snap fp3
+89500 press A 150
+94000 snap fp4
+94500 press A 150
+99000 snap fp5
+99500 press A 150
+104000 snap fp6
+104500 press A 150
+112000 snap fp7
+120000 snap fp8
+128000 snap fp9
+130000 quit

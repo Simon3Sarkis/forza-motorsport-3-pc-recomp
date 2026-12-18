@@ -16,7 +16,8 @@ No game files or microcode go into the output: the game reads them from the play
 each rebuilt shader against its hash.
 
 Inputs:
-  <scan folder>  every .fxobj of the game, unpacked by tools/xmem/extract_fxobj.py (work/shader_scan)
+  <scan folder>  every .fxobj of the game, unpacked by tools/xmem/extract_fxobj.py (work/shader_scan; disc 2:
+                 extract_fxobj.py <installed content>/0000000000000000 work/shader_scan/dlc)
   <image>        the game's program image from guest memory 0x82000000 (work/xex_image.bin)
   <caches>...    folders searched for 4D53084D.xsh / 4D53084D.*.vk.xpso
 Usage: python tools/make_shader_prep.py work/shader_scan work/xex_image.bin work
@@ -95,14 +96,18 @@ def main():
                 pipelines[kind][record[:8]] = record
 
     # Where shaders are: the program image, loose .fxobj files, .fxobj entries in zips.
-    # source = (kind, game path, zip entry): kind 0 image, 1 loose file, 2 zip entry.
+    # source = (kind, game path, zip entry): kind 0 image, 1 loose file, 2 zip entry, 3 zip entry in an
+    # installed disc 2 package (path = package name\\zip path).
     sources = [(0, '', '')]
     blobs = [open(image_path, 'rb').read()]
     for p in sorted(glob.glob(os.path.join(scan, '**', '*.fxobj'), recursive=True)):
         rel = os.path.relpath(p, scan).replace('\\', '/')
         parts = rel.split('/')
         z = next((i for i, s in enumerate(parts) if s.lower().endswith('.zip')), None)
-        if z is None:
+        if parts[0] == 'dlc' and z is not None:
+            # Disc 2 content: <package>/<zip path inside it>, read from the installed package.
+            sources.append((3, '/'.join(parts[1:z + 1]), '/'.join(parts[z + 1:])))
+        elif z is None:
             sources.append((1, rel, ''))
         else:
             sources.append((2, '/'.join(parts[:z + 1]), '/'.join(parts[z + 1:])))
@@ -126,6 +131,11 @@ def main():
                 best, found = len(diff), []
             if len(diff) == best:
                 found.append((si, o, [(int(i), int(want[i])) for i in diff]))
+        if not found:
+            # Engine shaders kept as bare microcode in the program image (no container), used as is.
+            o = blobs[0].find(ucode)
+            if o >= 0 and o % 4 == 0:
+                found = [(0, o, [])]
         if found:
             candidates[h] = found
 
@@ -178,14 +188,15 @@ def main():
         '// (render states). See src/forza3_shader_prep.cpp.',
         f'// {len(recipes)} of {len(shaders)} shaders, '
         + ', '.join(f'{k} {len(v)} of {len(pipelines[k])} pipelines' for k, v in out_pipelines.items())
-        + f', {len({sources[s][1] for s in used if sources[s][0] == 2})} zips read',
+        + f', {len({sources[s][1] for s in used if sources[s][0] >= 2})} zips read',
         '',
         f'constexpr uint32_t kPrepImageBase = 0x{IMAGE_BASE:08X};',
         'constexpr PrepSource kPrepSources[] = {',
     ]
     for si in used:
         kind, path, entry = sources[si]
-        lines.append(f'    {{{kind}, "{game_path(path) if path else ""}", "{entry}"}},')
+        shown = path.replace('/', '\\\\') if kind == 3 else (game_path(path) if path else '')
+        lines.append(f'    {{{kind}, "{shown}", "{entry}"}},')
     lines += ['};', '']
     patch_list = []
     lines.append('constexpr PrepShader kPrepShaders[] = {')

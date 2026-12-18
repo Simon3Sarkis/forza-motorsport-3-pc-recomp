@@ -1,0 +1,93 @@
+# Coverage: FREE PLAY, QUICK RACE, manufacturer +33, environment +24, layout +0 (tools/make_coverage_script.py)
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+74300 press A 150
+79300 press A 150
+84300 press RIGHT 150
+84800 press RIGHT 150
+85300 press RIGHT 150
+85800 press RIGHT 150
+86300 press RIGHT 150
+86800 press RIGHT 150
+87300 press RIGHT 150
+87800 press RIGHT 150
+88300 press RIGHT 150
+88800 press RIGHT 150
+89300 press RIGHT 150
+89800 press RIGHT 150
+90300 press RIGHT 150
+90800 press RIGHT 150
+91300 press RIGHT 150
+91800 press RIGHT 150
+92300 press RIGHT 150
+92800 press RIGHT 150
+93300 press RIGHT 150
+93800 press RIGHT 150
+94300 press RIGHT 150
+94800 press RIGHT 150
+95300 press RIGHT 150
+95800 press RIGHT 150
+96300 press RIGHT 150
+96800 press RIGHT 150
+97300 press RIGHT 150
+97800 press RIGHT 150
+98300 press RIGHT 150
+98800 press RIGHT 150
+99300 press RIGHT 150
+99800 press RIGHT 150
+100300 press RIGHT 150
+101800 snap a_maker
+102300 press A 150
+106800 snap b_car
+107300 press A 150
+112300 snap c_showroom
+112800 press A 150
+116800 press A 150
+121300 press RIGHT 150
+121900 press RIGHT 150
+122500 press RIGHT 150
+123100 press RIGHT 150
+123700 press RIGHT 150
+124300 press RIGHT 150
+124900 press RIGHT 150
+125500 press RIGHT 150
+126100 press RIGHT 150
+126700 press RIGHT 150
+127300 press RIGHT 150
+127900 press RIGHT 150
+128500 press RIGHT 150
+129100 press RIGHT 150
+129700 press RIGHT 150
+130300 press RIGHT 150
+130900 press RIGHT 150
+131500 press RIGHT 150
+132100 press RIGHT 150
+132700 press RIGHT 150
+133300 press RIGHT 150
+133900 press RIGHT 150
+134500 press RIGHT 150
+135100 press RIGHT 150
+136700 snap d_environment
+137200 press A 150
+141200 snap e_track
+141700 press A 150
+171700 snap f_prerace
+172200 press A 150
+178200 press A 150
+186200 snap g_start
+186700 trigger R 0.5 40000
+194700 snap h_race1
+195200 press RB 200
+200200 snap i_cam0
+200700 press RB 200
+205700 snap i_cam1
+206200 press RB 200
+211200 snap i_cam2
+211700 press RB 200
+216700 snap i_cam3
+217200 press Y 1500
+218000 snap j_back
+220000 snap k_end
+221000 quit

@@ -1,0 +1,13 @@
+# Title -> FREE PLAY -> QUICK RACE -> manufacturer select, then quit: the menu submit hitches (tools/hitches.py).
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+74300 press A 150
+79300 press A 150
+84300 press RIGHT 150
+84800 press RIGHT 150
+85300 press RIGHT 150
+86800 snap a_maker
+87300 press A 150
++3000 quit
