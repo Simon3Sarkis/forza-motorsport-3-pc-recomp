@@ -596,6 +596,42 @@ the snaps with tools/fps_windows.py) and tests/input/speed_check.txt (race clock
   little late flips at once instead of waiting a whole refresh (as FIFA Street 3).
 - Frame rate row unlocked in PC SETTINGS; its top entry (240) reads "Unlocked (up to 240)".
 
+## Wide screens: 21:9, 32:9 (2026-12-17)
+
+`aspect_ratio` (PC SETTINGS, Display, "Picture shape": 16:9 / Auto / 21:9 / 32:9; restart). Off = 16:9,
+nothing changes. src/forza3_widescreen.cpp. The game keeps its 1280 x 720 frame, EDRAM tiles and passes:
+- **3D, Hor+.** CPresentationCamera (vtable 0x821027C4) setters each set its dirty byte +464:
+  sub_8284DD08 aspect (+256: 16:9 for the 3D views, 1 for reflections, 4.5 for shadows), sub_8284DC58
+  field of view (+260, degrees, vertical), sub_8284DD20 four floats at +240. Only 16:9 is replaced
+  (cam1 log). The field of view being vertical makes a wider aspect Hor+: wide1 shows the same height
+  and more track at the sides, nothing culled at the edges.
+- **2D at 16:9 in the middle.** The UI is drawn with its own vertex shaders: the UI element shader
+  82321ED337720C45 (a CPU-built matrix, c0.x 0.025 / c1.y 0.0444 = 16:9), the `viewportSize` shaders
+  D32E316E339C510D, CB127418E23ED204, 73C84CE3A101035C (default viewportSize 640, 360, 1/640, 1/360 in
+  their constant tables), and screen-pixel ones 4BB90314D6B3B88F, 03226A1CCADE6DC9, 7A476A9766579BFD
+  (uid1 draw log, `debug_log_draws_ps=*`, tests/input/ui_draws.txt). Post effects (c0 = 1 0 0 1) are
+  not in the list. The SDK draws these narrower around their viewport's centre, scissor too
+  (`ui_squeeze_vs`, `ui_squeeze_x` = (16/9) / aspect). Menus show the game's clear grey at the sides,
+  or the menu's 3D scene where there is one (PC SETTINGS over the main-menu car).
+- **Shown wide and sharp.** SDK `present_display_aspect` (the presenter's display shape) and
+  `draw_resolution_scale_x_factor` (X scale = Y scale x factor, rounded up, max 7): 21:9 at 1280 x 720
+  draws 2560 x 720, at 2560 x 1440 draws 5120 x 1440. The GPU context is rebuilt once at start for it.
+- Measured: wide6 (21:9) and wide32 (32:9) menus, pre-race and race at 60 FPS (RTX 4090).
+- Tried and wrong: patching the `viewportSize` defaults in the image (wide2): only part of the 2D layer
+  uses them; text and clip rectangles came apart. GPU settings set in OnPreSetup do not exist yet
+  (SetFlagByName fails): set in OnPostSetup.
+- Not done: 16:10 / 4:3 (Forza keeps 16:9 with bars there, as on the console); art past the menu
+  stage's edges (the game draws none); 32:9 cockpit view ends at the interior model's edge.
+
+## Anti-aliasing: why there is no 4x / 8x MSAA row (2026-12-17)
+
+The game draws its 3D scene with 2x MSAA and aliases the same EDRAM between a 640-wide 4x view and a
+1280-wide 2x view (rd captures, see "Cockpit"). Where a render target sits in EDRAM, and what every
+resolve and ownership transfer copies, follows from the guest's sample count; a host 4x / 8x for a guest
+2x surface would need its own EDRAM layout through the whole render target cache. Not done: the risk of
+broken passes is high and the console has no such mode. Smoother edges come from Internal resolution
+(2560 x 1440 and up is supersampling on top of the game's 2x); its help says so.
+
 ## Stage B: PC Settings - how the game builds its option screens (2026-12-16, study only)
 
 The owner asked for PC Settings inside the game's own options, drawn by the game. Runs optmenu1-6,

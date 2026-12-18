@@ -1,0 +1,121 @@
+// forza3 - wide screens (21:9, 32:9 and other shapes wider than 16:9): see NOTES "Wide screens".
+//
+// The game keeps drawing its 1280 x 720 frame (its buffers, EDRAM tiles and passes are unchanged):
+// - the 3D cameras get the wide aspect. Forza's field of view is vertical (CPresentationCamera +260,
+//   degrees), so this is Hor+: the same height, more to the sides;
+// - the 2D layer (menus, HUD, text) is drawn narrower by the GPU emulation, picked by its vertex shaders
+//   (SDK ui_squeeze_vs / ui_squeeze_x), so it keeps the 16:9 shape in the middle of the screen;
+// - the frame is shown at the wide shape (SDK present_display_aspect), and drawn with more pixels across
+//   than down (draw_resolution_scale_x above _y), so it stays sharp.
+// Off (16:9) changes nothing.
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <string>
+
+#include <rex/cvar.h>
+#include <rex/hook.h>
+#include <rex/logging.h>
+#include <rex/ppc/func.h>
+#include <rex/ui/window.h>
+
+#include "generated/default/forza3_init.h"
+#include "forza3_widescreen.h"
+
+REXCVAR_DEFINE_STRING(aspect_ratio, "16:9", "Forza 3",
+                      "Picture shape: 16:9 (original), auto (the display's), 21:9, 32:9, or any W:H "
+                      "wider than 16:9. Wider screens see more to the sides; menus and HUD keep 16:9")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+REXCVAR_DEFINE_BOOL(forza3_debug_log_camera, false, "Forza 3/Debug",
+                    "Testing: log the presentation camera's aspect and field-of-view setters");
+
+namespace {
+constexpr double kGameAspect = 16.0 / 9.0;
+// The game's 2D vertex shaders (ucode hashes), from draw logs of the title menu, Season Play, the track
+// page and a race (uid1, 2026-12-17): the UI element shader with its own matrix, the viewportSize
+// shaders and the ones that place quads in screen pixels.
+constexpr const char* kUiVertexShaders =
+    "82321ED337720C45,D32E316E339C510D,CB127418E23ED204,73C84CE3A101035C,4BB90314D6B3B88F,"
+    "03226A1CCADE6DC9,7A476A9766579BFD";
+
+double g_camera_aspect = 0.0;  // the aspect given to the game's 16:9 cameras (0 = unchanged)
+
+double ParseAspect(std::string text) {
+  for (auto& c : text) {
+    c = char(std::tolower(static_cast<unsigned char>(c)));
+  }
+  if (text.empty() || text == "16:9" || text == "original") {
+    return 0.0;
+  }
+  if (text == "auto") {
+    const auto displays = rex::ui::EnumerateDisplays();
+    if (displays.empty()) {
+      return 0.0;
+    }
+    int index = rex::cvar::Query<int32_t>("monitor") - 1;
+    if (index < 0 || index >= int(displays.size())) {
+      index = 0;
+    }
+    const auto& d = displays[size_t(index)];
+    return d.width > 0 && d.height > 0 ? double(d.width) / double(d.height) : 0.0;
+  }
+  // "21:9" is the marketing name of 64:27 (2560 x 1080) displays.
+  if (text == "21:9") {
+    return 64.0 / 27.0;
+  }
+  const size_t colon = text.find(':');
+  if (colon == std::string::npos) {
+    return 0.0;
+  }
+  try {
+    const double w = std::stod(text.substr(0, colon));
+    const double h = std::stod(text.substr(colon + 1));
+    return w > 0.0 && h > 0.0 ? w / h : 0.0;
+  } catch (...) {
+    return 0.0;
+  }
+}
+}  // namespace
+
+namespace forza3 {
+double WideAspect() {
+  const double a = ParseAspect(REXCVAR_GET(aspect_ratio));
+  // Only wider than 16:9 (narrower shapes are shown with bars, as the console does), up to 32:9.
+  return a > kGameAspect + 0.01 ? std::min(a, 32.0 / 9.0) : 0.0;
+}
+
+bool ApplyWideScreenSettings() {
+  const double a = WideAspect();
+  g_camera_aspect = a;
+  if (a <= 0.0) {
+    rex::cvar::SetFlagByName("ui_squeeze_vs", "");
+    rex::cvar::SetFlagByName("ui_squeeze_x", "1");
+    rex::cvar::SetFlagByName("present_display_aspect", "0");
+    rex::cvar::SetFlagByName("draw_resolution_scale_x_factor", "1");
+    return false;
+  }
+  // More pixels across than down (the X scale rounded up): 21:9 at 1280 x 720 draws 2560 x 720.
+  rex::cvar::SetFlagByName("draw_resolution_scale_x_factor", std::to_string(a / kGameAspect));
+  const bool ok = rex::cvar::SetFlagByName("ui_squeeze_vs", kUiVertexShaders) &&
+                  rex::cvar::SetFlagByName("ui_squeeze_x", std::to_string(kGameAspect / a)) &&
+                  rex::cvar::SetFlagByName("present_display_aspect", std::to_string(a));
+  REXLOG_INFO("forza3: wide picture {:.3f}:1 (3D cameras Hor+, menus and HUD at 16:9){}", a,
+              ok ? "" : " - the GPU settings for it are missing");
+  return ok;
+}
+}  // namespace forza3
+
+// CPresentationCamera (vtable 0x821027C4): SetAspectRatio stores f1 at +256 and sets the dirty byte at
+// +464. The 3D views use 16:9; reflections (1), shadows (4.5) and the like keep theirs.
+REX_HOOK_RAW(sub_8284DD08) {
+  if (REXCVAR_GET(forza3_debug_log_camera)) {
+    REXLOG_INFO("cam {:08X} aspect {}", ctx.r3.u32, ctx.f1.f64);
+  }
+  if (g_camera_aspect > 0.0 && std::abs(ctx.f1.f64 - kGameAspect) < 0.001) {
+    ctx.f1.f64 = g_camera_aspect;
+  }
+  __imp__sub_8284DD08(ctx, base);
+}

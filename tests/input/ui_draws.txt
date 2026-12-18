@@ -1,0 +1,37 @@
+# From the save: like sun_compare, with bursts of draw logging (all shaders) on screens with 2D: title menu, Season Play, track page, race HUD.
+0 log boot
+62000 press START 150
+68000 press A 150
+71000 snap pre0
+71050 set debug_log_draws_remaining 2500
+74000 press A 150
+77000 snap pre1
+80000 press A 150
+83000 snap pre2
+86000 press A 150
+89000 snap pre3
+89050 set debug_log_draws_remaining 2500
+92000 press A 150
+95000 snap pre4
+98000 press A 150
+101000 snap pre5
+104000 press A 150
+107000 snap pre6
+107050 set debug_log_draws_remaining 2500
+110000 press A 150
+113000 snap pre7
+116000 press A 150
+119000 snap pre8
+124000 trigger R 0.4 25000
+125500 snap race0
+128000 snap race1
+128050 set debug_log_draws_remaining 2500
+130500 snap race2
+133000 snap race3
+133200 press RB 200
+135500 snap race4
+138000 snap race5
+138200 press RB 200
+140500 snap race6
+143000 snap race7
+148000 quit

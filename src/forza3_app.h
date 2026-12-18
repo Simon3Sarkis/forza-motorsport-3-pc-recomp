@@ -19,6 +19,7 @@
 #include "forza3_devices.h"
 #include "forza3_disc2.h"
 #include "forza3_frame_pacing.h"
+#include "forza3_widescreen.h"
 #include "forza3_pc_settings.h"
 #include "forza3_shader_prep.h"
 #include "forza3_update.h"
@@ -76,6 +77,11 @@ class Forza3App : public rex::ReXApp {
   }
 
   void OnPostSetup() override {
+    // The GPU's settings exist once the graphics system is up. A wide picture rebuilds the GPU context
+    // once, before the first frame, for its X render scale.
+    if (forza3::ApplyWideScreenSettings() && runtime() && runtime()->graphics_system()) {
+      runtime()->graphics_system()->RequestContextReset();
+    }
     if (!window()) {
       return;
     }

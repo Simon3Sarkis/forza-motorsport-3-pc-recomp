@@ -38,6 +38,7 @@ set(FORZA3_SOURCES
     src/forza3_pc_settings.cpp
     src/forza3_menu.cpp
     src/forza3_frame_pacing.cpp
+  src/forza3_widescreen.cpp
     src/forza3_update.cpp
 )
 

@@ -38,15 +38,16 @@ struct Category {
 };
 
 constexpr Category kCategories[] = {
-    {"DISPLAY", "Display", "Screen mode, monitor, refresh rate, vsync and the FPS counter."},
+    {"DISPLAY", "Display", "Screen mode, monitor, refresh rate, vsync, picture shape and the FPS counter."},
     {"GRAPHICS", "Graphics", "Internal resolution and texture filtering."},
-    {"PERFORMANCE", "Performance", "Frame rate, display type and shader building."},
+    {"PERFORMANCE", "Performance", "Frame rate, the 30 FPS scenes, frame pacing and display type."},
     {"AUDIO", "Audio", "Volume and speakers."},
     {"CONTROLS", "Controller", "Vibration, trigger effects, light bar and stick deadzone."},
     {"BUTTONS AND KEYS", "", "Keyboard controls and the keys of each controller button."},
     {"SYSTEM", "", "Language, shader preparation, the version and game updates."},
 };
 constexpr int kGraphics = 1;
+constexpr int kPerformance = 2;
 constexpr int kButtonsAndKeys = 5;
 constexpr int kSystem = 6;
 
@@ -65,6 +66,10 @@ const std::vector<CvarRow>& CvarRows() {
   static const std::vector<CvarRow> rows = [] {
     std::vector<CvarRow> r;
     const std::vector<std::pair<const char*, const char*>> off_on = {{"Off", "false"}, {"On", "true"}};
+    r.push_back({kPerformance, "forza3_full_rate_scenes", "30 FPS scenes",
+                 "Full rate: the menus, pre-race shots and countdown the game draws at 30 FPS run at the "
+                 "frame rate above. Console: 30 FPS there.",
+                 {{"Console", "false"}, {"Full rate", "true"}}, true});
     r.push_back({kButtonsAndKeys, "mnk_mode", "Keyboard controls",
                  "Play with the keyboard: the keys below stand for the controller's buttons.", off_on});
     r.push_back({kButtonsAndKeys, "mnk_mouse", "Mouse camera",
@@ -222,8 +227,9 @@ Entry FromModel(const Row& row) {
     // the render scales of 720p: 1280 x 720, 2560 x 1440, 3840 x 2160, 5120 x 2880.
     e.row.label = "Internal resolution";
     e.row.help = "The size the game is drawn at, menus too; scaled to your screen. 1280 x 720 as on the "
-                 "console; larger is sharper and needs a faster GPU. Changes when you save: the picture "
-                 "stops for a moment while the graphics are rebuilt.";
+                 "console; larger is sharper, smooths edges on top of the game's own 2x anti-aliasing and "
+                 "needs a faster GPU. Changes when you save: the picture stops for a moment while the "
+                 "graphics are rebuilt.";
     e.row.choices.clear();
     e.model_index.clear();
     e.row.index = 0;
@@ -237,6 +243,25 @@ Entry FromModel(const Row& row) {
         e.row.choices.push_back(row.choices[i]);
         e.model_index.push_back(int(i));
       }
+    }
+  } else if (row.key == "aspect_ratio") {
+    // Forza keeps 16:9 on narrower screens (bars, as on the console): no 16:10 here (forza3_widescreen).
+    e.row.label = "Picture shape";
+    e.row.help = "Wider shapes show more to the sides in races and replays; the menus and HUD stay 16:9 in "
+                 "the middle. Auto: your display's shape (16:9 on narrower ones).";
+    e.row.help += row.restart ? " Applies the next time the game starts." : "";
+    e.row.choices.clear();
+    e.model_index.clear();
+    e.row.index = 0;
+    for (size_t i = 0; i < row.choices.size(); ++i) {
+      if (row.choices[i] == "16:10") {
+        continue;
+      }
+      if (int(i) == row.index) {
+        e.row.index = int(e.row.choices.size());
+      }
+      e.row.choices.push_back(row.choices[i]);
+      e.model_index.push_back(int(i));
     }
   } else if (row.key == "volume") {
     e.row.help = "Everything the game plays. Music, effects and engine sounds also have their own levels in "
@@ -375,6 +400,11 @@ std::vector<Entry> Entries(int category, bool defaults) {
   }
   if (*kCategories[category].model_page) {
     for (const Row& row : ModelRows(defaults)) {
+      // Not offered here: background shader building (objects appear late; the shaders are prepared
+      // before the first frame instead) and DualSense HD haptics (needs a DLL the port doesn't ship).
+      if (row.key == "new_shaders" || row.key == "hd_haptics") {
+        continue;
+      }
       if (row.page == kCategories[category].model_page) {
         out.push_back(FromModel(row));
       }
