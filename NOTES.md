@@ -632,6 +632,34 @@ resolve and ownership transfer copies, follows from the guest's sample count; a 
 broken passes is high and the console has no such mode. Smoother edges come from Internal resolution
 (2560 x 1440 and up is supersampling on top of the game's 2x); its help says so.
 
+## Setup: the discs as an .iso or a folder (2026-12-17)
+
+- **Disc 1** (forza3_launcher.cpp `FindGame`): `game_data_root` (command line, or the player's
+  forza3.user.toml, where the launcher saves the pick), else `game\` next to the exe, else the first
+  .iso next to the exe that isn't Disc 2. An .iso is read in place (the SDK mounts a regular file as a
+  DiscImageDevice); nothing is extracted.
+- **Disc 2** (`FindDisc2`): `disc2_path` (an .iso or a folder), else `disc2\` next to the exe or next
+  to the game folder, else its .iso next to Disc 1's .iso or next to the exe (found by its package
+  folder `Content/0000000000000000/4D53084D/00000002`). From an .iso each package is copied to
+  `<user data>/disc2_install/<name>` and installed (`ContentManager::InstallContent` takes host paths
+  only), then the copy is deleted. Measured (iso1): all 8 packages from the ISO, 1.3-3.4 s each, and
+  the race reached from the Disc 1 ISO.
+- **Check** (`CheckGame`): default.xex size and FNV-1a 64 of the tested build -> "Ready"; Disc 2's
+  installer xex (4169728 bytes, same title ID) -> "This is Disc 2, select Disc 1"; any other xex is
+  allowed with a warning (untested version, or not Forza 3), logged with its title ID, version and
+  hash. Every start logs `Setup: disc 1 ... - <check>` and `Setup: disc 2 ...`.
+  `--forza3_check_setup=true` logs them and exits (0 = playable), no window: checked on Windows and
+  in the Linux release (WSL) for the Disc 1 ISO (0), the Disc 2 ISO (2), the extracted folders (0),
+  nothing (2).
+- **Launcher**: the SDK LauncherDialog (Select ISO... / Folder..., the settings tabs), shown when
+  there is no playable game or `launcher` is on (default); scripted runs skip it. Its picture shape
+  row now comes from the game (new SDK Config/Options `aspect_values`, `aspect_label`,
+  `aspect_help`): no 16:10, Forza's label and help. Its look is the SDK's shared theme (made for FIFA
+  Street 3's menus), not Forza's.
+- RecompLauncher (packaging/recomplauncher.json) still extracts both discs into `game\` and `disc2\`.
+- Packages: `tools/make_release.ps1` (Windows zip) and `tools/make_release_linux.sh` (in WSL, after
+  `tools/wsl_sync.sh`), with packaging/README.txt for players. Built locally only.
+
 ## Stage B: PC Settings - how the game builds its option screens (2026-12-16, study only)
 
 The owner asked for PC Settings inside the game's own options, drawn by the game. Runs optmenu1-6,

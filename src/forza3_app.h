@@ -7,7 +7,9 @@
 
 #include <cstdlib>
 #include <filesystem>
+#include <functional>
 #include <memory>
+#include <optional>
 
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
@@ -19,6 +21,7 @@
 #include "forza3_devices.h"
 #include "forza3_disc2.h"
 #include "forza3_frame_pacing.h"
+#include "forza3_launcher.h"
 #include "forza3_widescreen.h"
 #include "forza3_pc_settings.h"
 #include "forza3_shader_prep.h"
@@ -42,14 +45,6 @@ class Forza3App : public rex::ReXApp {
     // After an update: the files it renamed (.old) go now that the old game has ended.
     forza3::UpdaterStartup();
     const auto exe_dir = rex::filesystem::GetExecutableFolder();
-    if (paths.game_data_root.is_relative()) {
-      paths.game_data_root = exe_dir / paths.game_data_root;
-    }
-    // No game_data_root given (or it holds no default.xex): the extracted disc 1 in game\ next to the exe.
-    if (!std::filesystem::exists(paths.game_data_root / "default.xex") &&
-        std::filesystem::exists(exe_dir / "game" / "default.xex")) {
-      paths.game_data_root = exe_dir / "game";
-    }
     if (std::filesystem::exists(exe_dir / "portable.txt")) {
       if (!rex::cvar::HasNonDefaultValue("user_data_root")) {
         paths.user_data_root = exe_dir / "userdata";
@@ -74,6 +69,57 @@ class Forza3App : public rex::ReXApp {
                                           : exe_dir / "forza3.user.toml";
     paths.config_path = user_settings_path_;
     rex::cvar::LoadConfig(user_settings_path_);
+    // Disc 1 (forza3_launcher): game_data_root from the command line or the player's settings (the launcher
+    // saves it there), else game\ next to the exe, else a Disc 1 .iso next to the exe.
+    paths.game_data_root = forza3::FindGame(exe_dir);
+  }
+
+  // The launcher: shown before the game unless turned off or the run is scripted. Without a game it is
+  // shown anyway, so the player can pick their disc (an .iso or a folder).
+  std::optional<rex::PathConfig> OnFinalizePaths(const rex::PathConfig& defaults,
+                                                 std::function<void(rex::PathConfig)> resume) override {
+    const auto check = forza3::CheckGame(defaults.game_data_root);
+    const auto disc2 = forza3::FindDisc2(defaults.game_data_root);
+    // In every log, so a report says which discs it ran from.
+    REXLOG_INFO("Setup: disc 1 {} - {}", rex::path_to_utf8(defaults.game_data_root), check.message);
+    REXLOG_INFO("Setup: disc 2 {}", disc2.empty() ? std::string("not found") : rex::path_to_utf8(disc2));
+    if (rex::cvar::Query<bool>("forza3_check_setup")) {
+      std::exit(check.ok ? 0 : 2);  // the check only (tests, support): no window, no game
+    }
+    if (IsScriptedRun() || (check.ok && !rex::cvar::Query<bool>("launcher")) || !imgui_drawer()) {
+      return defaults;
+    }
+    rex::ui::LauncherDialog::Options options;
+    options.title = "Forza Motorsport 3";
+    options.subtitle = "PC port";
+    options.game_path = defaults.game_data_root;
+    options.settings_path = user_settings_path_;
+    options.defaults_path = rex::filesystem::GetExecutableFolder() / "forza3.toml";
+    options.picker_hint =
+        "Select Forza Motorsport 3 Disc 1 (Play Disc): the disc image (.iso), read as it is, or a folder "
+        "with its files. Disc 2 (car and track packs) is found by itself when its .iso is next to Disc 1's.";
+    // As in PC SETTINGS (forza3_pc_settings): no 16:10, Forza keeps 16:9 with bars there.
+    options.aspect_values = {"16:9", "auto", "21:9", "32:9"};
+    options.aspect_label = "Picture shape";
+    options.aspect_help = forza3::kPictureShapeHelp;
+    auto play = [this, defaults, resume](const std::filesystem::path& game) {
+      rex::PathConfig paths = defaults;
+      paths.game_data_root = game;
+      // After the launcher's last frame: the runtime starts outside the UI drawer.
+      app_context().CallInUIThreadDeferred([this, paths, resume]() {
+        launcher_.reset();
+        resume(paths);
+      });
+    };
+    auto quit = [this]() {
+      app_context().CallInUIThreadDeferred([this]() {
+        launcher_.reset();
+        app_context().QuitFromUIThread();
+      });
+    };
+    launcher_ = std::make_unique<rex::ui::LauncherDialog>(imgui_drawer(), window(), std::move(options),
+                                                          forza3::CheckGame, std::move(play), std::move(quit));
+    return std::nullopt;
   }
 
   void OnPostSetup() override {
@@ -116,14 +162,14 @@ class Forza3App : public rex::ReXApp {
     forza3::SetPcSettingsModel(nullptr, {}, {});
   }
 
-  // Runtime built, XEX loaded, game not started yet: give it what a retail console with a hard drive has
-  // (the utility partition, disc 2's DLC installed).
   // Before the runtime starts: the guest vblank rate is read once, when its thread starts.
   void OnPreSetup(rex::RuntimeConfig& config) override {
     (void)config;
     forza3::ApplyFrameRateSettings();
   }
 
+  // Runtime built, XEX loaded, game not started yet: give it what a retail console with a hard drive has
+  // (the utility partition, disc 2's DLC installed).
   void OnPreLaunchModule() override {
     forza3::MountUtilityDrive(runtime());
     forza3::InstallDisc2Content(runtime());
@@ -134,5 +180,6 @@ class Forza3App : public rex::ReXApp {
   static bool IsScriptedRun() { return !rex::cvar::Query<std::string>("input_script").empty(); }
 
   std::filesystem::path user_settings_path_;
+  std::unique_ptr<rex::ui::LauncherDialog> launcher_;
   std::unique_ptr<rex::ui::SettingsModel> settings_;
 };

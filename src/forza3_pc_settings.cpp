@@ -2,6 +2,8 @@
 
 #include "forza3_pc_settings.h"
 
+#include "forza3_widescreen.h"
+
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -247,8 +249,7 @@ Entry FromModel(const Row& row) {
   } else if (row.key == "aspect_ratio") {
     // Forza keeps 16:9 on narrower screens (bars, as on the console): no 16:10 here (forza3_widescreen).
     e.row.label = "Picture shape";
-    e.row.help = "Wider shapes show more to the sides in races and replays; the menus and HUD stay 16:9 in "
-                 "the middle. Auto: your display's shape (16:9 on narrower ones).";
+    e.row.help = kPictureShapeHelp;
     e.row.help += row.restart ? " Applies the next time the game starts." : "";
     e.row.choices.clear();
     e.model_index.clear();
