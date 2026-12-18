@@ -764,6 +764,22 @@ window like their ScreenShift app, title just the game's name, icon from the pla
   window icons set. Run again in place: 2 s, everything kept.
 - Not done: Linux / Steam Deck have no setup window (README says how to lay the discs out); no
   uninstall entry in Windows' Apps list (the README says delete the folder and the two shortcuts).
+- **New graphics card or driver** (owner's item 5, same evening): the shader step ("Compiling shaders")
+  writes `gpu.txt` = `setup::GpuFingerprint()` (the card the Vulkan backend picks: vendor and device IDs,
+  driver version, pipeline cache UUID, name). Every start of an installed copy (setup.txt, scripted runs
+  too; `forza3_gpu_check`, default on) compares it; on a difference a small window "Updating shaders for
+  your new graphics driver" runs only that step (the headless `--build_shaders` run: pipelines from the
+  stored translated shaders and states) and goes straight on into the game (`play_when_done`). Same card
+  and driver: no window (the check costs one Vulkan instance, ~50 ms). Install steps now read "Checking
+  the disc" (Disc 1 / Disc 2 checked again before anything is copied), "Installing the game", "Compiling
+  shaders", "Creating shortcuts".
+  Proof (work\setup_t\install1, wide_check race at Sunset, `--debug_log_frame_timing`): gpu.txt faked to
+  driver 98950000 (real 98960000) -> the window (work\snaps\gpu_fake1\setup), gpu.txt back to the real
+  line, the game ran the race to the end: 15,923 frames, pipelines built 1,813 at start (frame 2, before
+  the first game frame, as every start) and 1 during play, at frame 12,991 (track loading screen, a
+  154 ms load frame). That one uses shader 18EA40EB2F76904F, the one the game makes while running
+  (tools/make_shader_prep.py: "1 cached shaders not found in the game files"), so no install step can
+  prepare it; the race itself had 0. Faked device ID: the window again; unchanged: no window.
 
 ## Stage B: PC Settings - how the game builds its option screens (2026-12-16, study only)
 

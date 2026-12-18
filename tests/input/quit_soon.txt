@@ -1,0 +1,2 @@
+0 log boot
+10000 quit

@@ -43,6 +43,9 @@ REXCVAR_DEFINE_BOOL(forza3_setup, true, "Forza 3",
                     "found, and after an update that has to redo part of the install");
 REXCVAR_DEFINE_BOOL(forza3_setup_force, false, "Forza 3/Debug",
                     "Tests: show the setup window even when a playable game is found");
+REXCVAR_DEFINE_BOOL(forza3_gpu_check, true, "Forza 3",
+                    "Installed copies: when the graphics card or driver changed since the shaders were compiled "
+                    "(gpu.txt), compile them again in a small window before the game starts");
 REXCVAR_DEFINE_BOOL(forza3_setup_disc2_only, false, "Forza 3/Debug",
                     "Setup's own run: install disc 2's car and track packs (disc2_path), then end");
 
@@ -329,13 +332,78 @@ std::string MakeIcon(const fs::path& install) {
   return {};
 }
 
+constexpr const char* kGpuFile = "gpu.txt";
+
+std::string ReadGpuFile(const fs::path& dir) {
+  std::string line;
+  if (FILE* f = rex::filesystem::OpenFile(dir / kGpuFile, "rb")) {
+    char buffer[512] = {};
+    if (fgets(buffer, sizeof(buffer), f)) {
+      line = buffer;
+    }
+    fclose(f);
+  }
+  while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) {
+    line.pop_back();
+  }
+  return line;
+}
+
+// The driver-side step: the installed exe builds every stored pipeline (headless, the SDK's progress
+// file), then the graphics card and driver they were built for go to gpu.txt.
+setup::Step ShaderStep(const fs::path& install) {
+  return {"Compiling shaders", 2.0, [=](setup::StepContext& ctx) {
+            const fs::path exe = install / "forza3.exe";
+            const fs::path progress = install / "setup_progress.txt";
+            std::error_code ec;
+            fs::remove(progress, ec);
+            ctx.Detail("Reading the game's shaders");
+            std::string error = setup::RunProgram(
+                exe,
+                {"--build_shaders=true", "--install_disc2=false",
+                 "--shader_build_progress_file=" + rex::path_to_utf8(progress)},
+                install, ctx, [&]() {
+                  uint64_t done, total;
+                  ReadProgress(progress, &done, &total);
+                  if (total) {
+                    ctx.Progress(double(done) / double(total));
+                    ctx.Detail(fmt::format("{} of {} compiled", done, total));
+                  }
+                });
+            fs::remove(progress, ec);
+            if (!error.empty()) {
+              return error;
+            }
+            const std::string gpu = setup::GpuFingerprint();
+            if (FILE* f = rex::filesystem::OpenFile(install / kGpuFile, "wb")) {
+              fprintf(f, "%s\n", gpu.c_str());
+              fclose(f);
+            }
+            REXLOG_INFO("Setup: shaders compiled for {}", gpu);
+            return std::string();
+          }};
+}
+
 std::vector<setup::Step> MakeSteps(const setup::Choices& c, const fs::path& exe_dir, bool update_only) {
   const fs::path install = c.install_dir;
   const fs::path exe = install / "forza3.exe";
   const fs::path progress = install / "setup_progress.txt";
   std::vector<setup::Step> steps;
   if (!update_only) {
-    steps.push_back({"Copying the program", 0.3, [=](setup::StepContext& ctx) {
+    // Again just before copying: the disc may have changed since it was picked.
+    const fs::path disc1_check = c.discs[0];
+    const fs::path disc2_check = c.discs.size() > 1 ? c.discs[1] : fs::path();
+    steps.push_back({"Checking the disc", 0.05, [=](setup::StepContext& ctx) {
+                       ctx.Detail(rex::path_to_utf8(disc1_check.filename()));
+                       auto check = CheckDisc1(disc1_check);
+                       if (check.ok && !disc2_check.empty()) {
+                         ctx.Detail(rex::path_to_utf8(disc2_check.filename()));
+                         check = CheckDisc2(disc2_check);
+                       }
+                       ctx.Progress(1.0);
+                       return check.ok ? std::string() : check.message;
+                     }});
+    steps.push_back({"Installing the game", 0.3, [=](setup::StepContext& ctx) {
                        std::string error = setup::CopyFolder(
                            exe_dir, install, {"licenses"},
                            {"forza3.user.toml", "forza3.ico", "setup.txt", "setup_progress.txt", "*.iso", "*.pdb",
@@ -359,12 +427,12 @@ std::vector<setup::Step> MakeSteps(const setup::Choices& c, const fs::path& exe_
                        return std::string();
                      }});
     const fs::path disc1 = c.discs[0];
-    steps.push_back({"Extracting Disc 1", 6.7, [=](setup::StepContext& ctx) {
+    steps.push_back({"Installing the game", 6.7, [=](setup::StepContext& ctx) {
                        return setup::ExtractDiscImage(disc1, install / "game", ctx);
                      }});
     if (c.discs.size() > 1 && !c.discs[1].empty()) {
       const fs::path disc2 = c.discs[1];
-      steps.push_back({"Installing Disc 2's car and track packs", 3.4, [=](setup::StepContext& ctx) {
+      steps.push_back({"Installing the game", 3.4, [=](setup::StepContext& ctx) {
                          std::error_code ec;
                          fs::remove(progress, ec);
                          ctx.Detail("Starting");
@@ -378,8 +446,8 @@ std::vector<setup::Step> MakeSteps(const setup::Choices& c, const fs::path& exe_
                                ReadProgress(progress, &done, &total);
                                if (total) {
                                  ctx.Progress(double(done) / double(total));
-                                 ctx.Detail(fmt::format("{} of {}", setup::FormatBytes(done),
-                                                        setup::FormatBytes(total)));
+                                 ctx.Detail(fmt::format("Disc 2's car and track packs: {} of {}",
+                                                        setup::FormatBytes(done), setup::FormatBytes(total)));
                                }
                              });
                          fs::remove(progress, ec);
@@ -387,27 +455,9 @@ std::vector<setup::Step> MakeSteps(const setup::Choices& c, const fs::path& exe_
                        }});
     }
   }
-  steps.push_back({"Preparing the shaders", 2.0, [=](setup::StepContext& ctx) {
-                     std::error_code ec;
-                     fs::remove(progress, ec);
-                     ctx.Detail("Reading the game's shaders");
-                     std::string error = setup::RunProgram(
-                         exe,
-                         {"--build_shaders=true", "--install_disc2=false",
-                          "--shader_build_progress_file=" + rex::path_to_utf8(progress)},
-                         install, ctx, [&]() {
-                           uint64_t done, total;
-                           ReadProgress(progress, &done, &total);
-                           if (total) {
-                             ctx.Progress(double(done) / double(total));
-                             ctx.Detail(fmt::format("{} of {} prepared", done, total));
-                           }
-                         });
-                     fs::remove(progress, ec);
-                     return error;
-                   }});
+  steps.push_back(ShaderStep(install));
   const bool desktop = c.desktop_shortcut, start_menu = c.start_menu_shortcut;
-  steps.push_back({"Making the icon and shortcuts", 0.2, [=](setup::StepContext& ctx) {
+  steps.push_back({"Creating shortcuts", 0.2, [=](setup::StepContext& ctx) {
                      ctx.Detail("Icon");
                      std::string error = MakeIcon(install);
                      if (!error.empty()) {
@@ -457,12 +507,38 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
   const bool test = !rex::cvar::GetFlagByName("setup_test_choices").empty();
   // RecompLauncher installs the discs itself (packaging/recomplauncher.json).
   const char* recomp_launcher = std::getenv("RECOMPLAUNCHER");
-  if ((recomp_launcher && *recomp_launcher) || (scripted && !test) || !REXCVAR_GET(forza3_setup) || rex::cvar::GetFlagByName("build_shaders") == "true" ||
-      rex::cvar::GetFlagByName("forza3_check_setup") == "true") {
+  if ((recomp_launcher && *recomp_launcher) || !REXCVAR_GET(forza3_setup) ||
+      rex::cvar::GetFlagByName("build_shaders") == "true" || rex::cvar::GetFlagByName("forza3_check_setup") == "true") {
     return true;
   }
   const bool playable = CheckGame(*game_path).ok;
   const int marker = ReadMarker(exe_dir);
+  // An installed copy (scripted runs too): a new graphics card or driver gets its pipelines before play.
+  if (playable && marker >= kSetupVersion && !test && !REXCVAR_GET(forza3_setup_force)) {
+    if (!REXCVAR_GET(forza3_gpu_check)) {
+      return true;
+    }
+    const std::string gpu = setup::GpuFingerprint();
+    const std::string saved = ReadGpuFile(exe_dir);
+    if (gpu.empty() || gpu == saved) {
+      return true;
+    }
+    REXLOG_INFO("Setup: graphics card or driver changed ({} -> {}): updating the shaders",
+                saved.empty() ? std::string("none saved") : saved, gpu);
+    setup::Options update;
+    update.game_name = kGameName;
+    update.window_title = kGameName;
+    update.intro = "Updating shaders for your new graphics driver.";
+    update.run_at_once = true;
+    update.play_when_done = true;
+    update.preset.install_dir = exe_dir;
+    update.make_steps = [exe_dir](const setup::Choices&) { return std::vector<setup::Step>{ShaderStep(exe_dir)}; };
+    const setup::Outcome outcome = setup::Run(update, nullptr);
+    return outcome != setup::Outcome::kClosed;
+  }
+  if (scripted && !test) {
+    return true;
+  }
   const bool update = playable && marker > 0 && marker < kSetupVersion;
   if (playable && !update && !REXCVAR_GET(forza3_setup_force) && !test) {
     return true;
