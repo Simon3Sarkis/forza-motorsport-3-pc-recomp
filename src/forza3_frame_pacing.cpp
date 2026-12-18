@@ -22,6 +22,7 @@
 
 #include "generated/default/forza3_init.h"
 #include "forza3_frame_pacing.h"
+#include "forza3_stall_sampler.h"
 
 REXCVAR_DEFINE_BOOL(forza3_full_rate_scenes, true, "Forza 3",
                     "Scenes the game draws at 30 FPS (pre-race, countdown, some menus) run at the full "
@@ -93,6 +94,7 @@ void ApplyFrameRateSettings() {
 }  // namespace forza3
 
 REX_HOOK_RAW(sub_824AEBF0) {
+  forza3::NoteSwap();
   if (g_interval_stale.exchange(false)) {
     if (const uint32_t device = g_device.load()) {
       REX_STORE_U32(device + 13596, HostInterval(g_requested_interval.load()));

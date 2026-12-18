@@ -37,12 +37,14 @@ file from logs\, it names the discs used: the "Setup:" lines).
 
 Options (PC SETTINGS)
 ---------------------
-In the game's main and pause menus. The defaults are the Xbox 360 picture, except two that
-remove its slowdowns: 30 FPS scenes (Full rate) and frame pacing (Smooth). Set them to Console
-for the console's behaviour.
+In the game's main and pause menus; every option applies when you save it, except Language
+(next start). The defaults are the Xbox 360 picture, except three that remove its slowdowns and
+judder: 30 FPS scenes (Full rate), frame pacing (Smooth) and frame rate (Automatic: 60 FPS as on
+the console, or 72 on a 144 Hz display, where 60 can't be shown evenly). Set them to Console / 60
+FPS for the console's behaviour.
 - Display: screen mode, display, refresh rate, vsync, picture shape (16:9, Auto, 21:9, 32:9:
-  wider shapes show more to the sides in races, the menus and HUD stay 16:9 in the middle),
-  FPS counter.
+  wider shapes show more to the sides; menu backgrounds reach the screen's sides, the race HUD
+  sits in its corners, menu text stays in the 16:9 middle), FPS counter.
 - Graphics: internal resolution (1280 x 720 as on the console, 2560 x 1440, 3840 x 2160, ...:
   sharper, and smoother edges on top of the game's own 2x anti-aliasing), texture filtering.
 - Performance: frame rate (60 as on the console, up to 240, or matched to your display; the game

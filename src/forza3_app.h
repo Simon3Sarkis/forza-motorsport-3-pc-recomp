@@ -23,6 +23,7 @@
 #include "forza3_frame_pacing.h"
 #include "forza3_launcher.h"
 #include "forza3_widescreen.h"
+#include "forza3_stall_sampler.h"
 #include "forza3_pc_settings.h"
 #include "forza3_shader_prep.h"
 #include "forza3_update.h"
@@ -128,6 +129,7 @@ class Forza3App : public rex::ReXApp {
     if (forza3::ApplyWideScreenSettings() && runtime() && runtime()->graphics_system()) {
       runtime()->graphics_system()->RequestContextReset();
     }
+    forza3::StartStallSampler(runtime());
     if (!window()) {
       return;
     }

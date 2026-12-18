@@ -562,6 +562,28 @@ Traced in the rdroad capture (and checked in rdroad4, rdroad6, rdshfix) and in l
 `<user data>/cache`), which was saved correctly; the next run with the same folder preloads those pipelines. The
 warm cache from all test runs is `work\cache`: pass `--cache_root="...\work\cache"` to use it.
 
+### Stutter and frame pacing, 2026-12-18 (owner: "the frame rate does not feel smooth", "0 stutters")
+
+Measured with tests/input/perf_race.txt (Season menus, track loading, pre-race shots, 24 s of racing), RTX 4090,
+144 Hz display, `debug_log_frame_timing` + `tools/hitches.py <run>` (slow frames and what they waited on),
+`present_cadence_log`, and `forza3_debug_stall_ms` + `tools/stalls.py <run>` (src/forza3_stall_sampler.cpp: each
+guest thread's link register every ms while no frame comes, mapped to functions).
+- **The race itself:** 60.0 FPS, worst frame 18-22 ms, nothing over 25 ms, no pipeline built during the run (st1).
+- **Judder: 60 FPS on a 144 Hz display.** Every frame shown 2 or 3 refreshes (13.9 / 20.8 ms; 360 / 240 of 600,
+  cad60): steady 60 that looks uneven. Frame rate Automatic (`frame_rate_even`, now the default in
+  config/forza3.runtime.toml): 72 FPS there, 599 of 600 frames 2 refreshes (cad72); 60 on 60 / 120 / 240 Hz.
+- **Load stalls (no_commands: the GPU waits for the game).** End of the track's loading screen 681-714 ms, a
+  pre-race shot 345-352 ms (st1, stall1). The game's main thread was in its own name lookups: strstr
+  (sub_82532AA0) from a 59-keyword loop (sub_8280A210), and an effect parameter lookup by name
+  (sub_822AD570). Done natively, same results (src/forza3_load_speed.cpp, `forza3_native_lookups`): 714 -> 514
+  -> 420 -> 388 ms and 352 -> 285 -> 226 -> 195 ms (stall2-4); the rest is spread over many game functions.
+  Race pictures the same (st1 / stall4 snaps).
+- **Open: the road-strip readbacks at race load** (`readback_resolve_force_size`, 128 resolves on the loading
+  screen, 13-41 a frame). Each waits for the GPU (all in-flight fences): ~1.5 ms each in 3 of 5 runs (7 frames
+  of ~30 ms), ~19 ms each in 2 (cad72, stall4: 5-8 frames of 0.25-0.8 s, 2.5 s in all). Same present mode in
+  all (FIFO relaxed); the presenter shares the queue. Not found yet why.
+- Boot / splash frames of 40-130 ms (texture uploads, wait_reg_mem): before the title, static screens.
+
 ### Memory over race restarts - texture cache, bounded (not a leak)
 
 8 restarts each (tests/input/soak_restart8.txt, samples in work/soak*2_mem.csv, 2026-12-15 18:00):
