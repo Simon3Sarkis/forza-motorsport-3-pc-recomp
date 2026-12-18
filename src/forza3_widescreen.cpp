@@ -25,6 +25,10 @@
 #include "generated/default/forza3_init.h"
 #include "forza3_widescreen.h"
 
+REXCVAR_DEFINE_BOOL(wide_hud, true, "Forza 3",
+                    "Wide pictures: the race HUD's corner pieces (place, laps, map, speedometer) at the "
+                    "screen's sides (true) or in the 16:9 middle (false)")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_STRING(aspect_ratio, "16:9", "Forza 3",
                       "Picture shape: 16:9 (original), auto (the display's), 21:9, 32:9, or any W:H "
                       "wider than 16:9. Wider screens see more to the sides; menus and HUD keep 16:9")
@@ -37,11 +41,25 @@ constexpr double kGameAspect = 16.0 / 9.0;
 // The game's 2D vertex shaders (ucode hashes), from draw logs of the title menu, Season Play, the track
 // page and a race (uid1, 2026-12-17): the UI element shader with its own matrix, the viewportSize
 // shaders and the ones that place quads in screen pixels.
+// :e = the element's matrix in c12-c15 (Anark element shaders, viewportSize in c0), :t = text glyph runs
+// (row vectors in c0-c3), :s = screen-pixel rows in c0, :p = positions in clip space (the pre-race 3D
+// view's full-screen quad; prb1) (uid1 / uic1 / prd2 draw logs).
 constexpr const char* kUiVertexShaders =
-    "82321ED337720C45,D32E316E339C510D,CB127418E23ED204,73C84CE3A101035C,4BB90314D6B3B88F,"
-    "03226A1CCADE6DC9,7A476A9766579BFD";
+    "82321ED337720C45:t,D32E316E339C510D:e,CB127418E23ED204:e,73C84CE3A101035C:e,4BB90314D6B3B88F:s,"
+    "03226A1CCADE6DC9:s,7A476A9766579BFD:p,"
+    // The legal splash at start: one full-screen picture (its vertex shader is the bloom chain's too, so only
+    // with its pixel shader; spl1), kept at 16:9.
+    "2C53E1A563484076/6E57A6E305D5D69B";
 
 double g_camera_aspect = 0.0;  // the aspect given to the game's 16:9 cameras (0 = unchanged)
+bool g_wide = false;           // the 2D layer is placed for a wide picture
+bool g_hud_on_screen = false;  // only a HUD is drawn (forza3_ui_scenes)
+
+// The HUD's corner pieces to the wide picture's sides while only the HUD is on screen.
+void ApplyHudPlacement() {
+  const bool on = g_wide && g_hud_on_screen && REXCVAR_GET(wide_hud);
+  rex::cvar::SetFlagByName("ui_wide_hud", on ? "true" : "false");
+}
 
 double ParseAspect(std::string text) {
   for (auto& c : text) {
@@ -90,8 +108,11 @@ double WideAspect() {
 bool ApplyWideScreenSettings() {
   const double a = WideAspect();
   g_camera_aspect = a;
+  g_wide = a > 0.0;
+  ApplyHudPlacement();
   if (a <= 0.0) {
     rex::cvar::SetFlagByName("ui_squeeze_vs", "");
+    rex::cvar::SetFlagByName("ui_wide_fill", "false");
     rex::cvar::SetFlagByName("ui_squeeze_x", "1");
     rex::cvar::SetFlagByName("present_display_aspect", "0");
     rex::cvar::SetFlagByName("draw_resolution_scale_x_factor", "1");
@@ -101,10 +122,16 @@ bool ApplyWideScreenSettings() {
   rex::cvar::SetFlagByName("draw_resolution_scale_x_factor", std::to_string(a / kGameAspect));
   const bool ok = rex::cvar::SetFlagByName("ui_squeeze_vs", kUiVertexShaders) &&
                   rex::cvar::SetFlagByName("ui_squeeze_x", std::to_string(kGameAspect / a)) &&
+                  rex::cvar::SetFlagByName("ui_wide_fill", "true") &&
+                  rex::cvar::SetFlagByName("ui_wide_hud_zone", "0.25") &&
                   rex::cvar::SetFlagByName("present_display_aspect", std::to_string(a));
   REXLOG_INFO("forza3: wide picture {:.3f}:1 (3D cameras Hor+, menus and HUD at 16:9){}", a,
               ok ? "" : " - the GPU settings for it are missing");
   return ok;
+}
+void SetHudOnScreen(bool hud_only) {
+  g_hud_on_screen = hud_only;
+  ApplyHudPlacement();
 }
 }  // namespace forza3
 
@@ -118,4 +145,12 @@ REX_HOOK_RAW(sub_8284DD08) {
     ctx.f1.f64 = g_camera_aspect;
   }
   __imp__sub_8284DD08(ctx, base);
+}
+
+// CPresentationCamera four floats at +240 (study: the view rectangle?), logged with forza3_debug_log_camera.
+REX_HOOK_RAW(sub_8284DD20) {
+  if (REXCVAR_GET(forza3_debug_log_camera)) {
+    REXLOG_INFO("cam {:08X} rect {} {} {} {}", ctx.r3.u32, ctx.f1.f64, ctx.f2.f64, ctx.f3.f64, ctx.f4.f64);
+  }
+  __imp__sub_8284DD20(ctx, base);
 }

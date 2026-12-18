@@ -1,0 +1,11 @@
+# All constants of the 2D draws on the title screen and the main menu (debug_log_draws_*).
+0 log boot
+24500 log screen: title
++0 set debug_log_draws_remaining 60
++0 snap a_title
+28000 press A 150
+34000 press A 150
+37000 log screen: main menu
++0 set debug_log_draws_remaining 300
++0 snap b_mainmenu
+38000 quit

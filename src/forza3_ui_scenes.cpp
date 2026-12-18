@@ -1,0 +1,82 @@
+// forza3 - which UI scenes are on screen, for the wide picture's HUD placement (forza3_widescreen.cpp).
+//
+// The UI manager draws each active scene through sub_826FF8B0 (r3 = the scene; it calls the scene's vtable
+// +8), once per frame (slots3 log): a race shows only CHud (vtable 0x8201BC44); the pre-race menu
+// (CPreRace 0x820294C4), the pause menu (CPauseMenu 0x82027F64) and the other menus are scenes of their own
+// drawn with it or instead of it. While nothing but a HUD is drawn, the SDK keeps the HUD's corner pieces
+// at the wide picture's sides (ui_wide_hud); with any other scene on screen the 2D layer stays as laid out.
+// The flag follows the guest's frames, so a change shows up to a frame or two late (fades, not seen).
+//
+// Slots of the scene classes (CForzaUIScene vtable 0x8201AC74; slots1/slots2 logs): +4 deactivate
+// (manager sub_827039D0), +8 draw (sub_826FF8B0), +20 activate (sub_82362CD8), +36 update each frame
+// (sub_826FFAE8), +68 popup answer, +0 events.
+
+#include <cstdint>
+#include <mutex>
+#include <set>
+#include <string>
+
+#include <fmt/format.h>
+
+#include <rex/cvar.h>
+#include <rex/hook.h>
+#include <rex/logging.h>
+#include <rex/ppc/func.h>
+
+#include "generated/default/forza3_init.h"
+#include "forza3_widescreen.h"
+
+REXCVAR_DEFINE_BOOL(forza3_debug_log_scenes, false, "Forza 3/Debug",
+                    "Log the set of UI scenes drawn (vtables) whenever it changes");
+
+namespace {
+// Scenes that are a HUD over the race: CHud, CReplayHud.
+constexpr uint32_t kHudScenes[] = {0x8201BC44, 0x82029A64};
+
+std::mutex g_mutex;
+std::set<uint32_t> g_frame;  // vtables of the scenes drawn so far this frame
+std::set<uint32_t> g_last;   // the previous frame's
+bool g_hud_only = false;
+
+bool IsHud(uint32_t vtable) {
+  for (uint32_t v : kHudScenes) {
+    if (v == vtable) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// A frame's scenes are known: only HUDs drawn -> the HUD to the sides.
+void EndFrame() {
+  bool hud_only = !g_frame.empty();
+  for (uint32_t v : g_frame) {
+    hud_only = hud_only && IsHud(v);
+  }
+  if (REXCVAR_GET(forza3_debug_log_scenes) && g_frame != g_last) {
+    std::string list;
+    for (uint32_t v : g_frame) {
+      list += fmt::format(" {:08X}", v);
+    }
+    REXLOG_INFO("scenes drawn:{}{}", list, hud_only ? " (HUD only)" : "");
+  }
+  g_last = g_frame;
+  g_frame.clear();
+  if (hud_only != g_hud_only) {
+    g_hud_only = hud_only;
+    forza3::SetHudOnScreen(hud_only);
+  }
+}
+}  // namespace
+
+REX_HOOK_RAW(sub_826FF8B0) {
+  if (const uint32_t scene = ctx.r3.u32) {
+    const uint32_t vtable = __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + scene));
+    std::lock_guard lock(g_mutex);
+    if (g_frame.count(vtable)) {
+      EndFrame();  // a scene drawn again: the next frame
+    }
+    g_frame.insert(vtable);
+  }
+  __imp__sub_826FF8B0(ctx, base);
+}

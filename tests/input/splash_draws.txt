@@ -1,0 +1,6 @@
+# The draws of the legal splash screen (start) and the pre-race camera shots' camera aspect.
+0 log boot
+6000 log screen: splash
++0 set debug_log_draws_remaining 40
++0 snap a_splash
+9000 quit

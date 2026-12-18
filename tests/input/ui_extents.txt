@@ -1,0 +1,31 @@
+# Where each 2D element is (debug_log_ui_extents, needs a wide picture shape for the UI shader list): title, main menu, Season Play, pre-race, race HUD.
+0 log boot
+24500 log screen: title
++0 set debug_log_ui_extents 300
++0 snap a_title
+28000 press A 150
+34000 press A 150
+37000 log screen: main menu
++0 set debug_log_ui_extents 400
++0 snap b_mainmenu
+40000 press A 150
+46000 press A 150
+50000 log screen: season
++0 set debug_log_ui_extents 400
++0 snap c_season
+52000 press A 150
+58000 press A 150
+64000 press A 150
+70000 press A 150
+76000 press A 150
+78000 log screen: prerace menu
++0 set debug_log_ui_extents 400
++0 snap d_prerace
+82000 press A 150
+88000 press A 150
+104000 press A 150
+110000 press A 150
+122500 log screen: race
++0 set debug_log_ui_extents 400
++0 snap e_race
+125000 quit

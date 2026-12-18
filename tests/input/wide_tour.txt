@@ -1,0 +1,34 @@
+# Wide pictures (any shape, --aspect_ratio) through every screen kind: splash, title, free play, car select, loading, pre-race, race (HUD centered/edge), cockpit, pause.
+0 log boot
+6000 snap a_splash
+22000 press START 150
+24500 snap b_title
+28000 press A 150
+34000 press A 150
+37000 snap c_freeplay
+40000 press A 150
+46000 press A 150
+50000 snap d_carselect
+52000 press A 150
+58000 press A 150
+62000 snap e_carselect2
+64000 press A 150
+67000 snap f_loading
+69000 snap f_loading2
+70000 press A 150
+76000 press A 150
+80000 snap g_prerace
+82000 press A 150
+88000 press A 150
+104000 press A 150
+110000 press A 150
+122500 snap h_race_center
+123500 set forza3_hud_align edge
+124500 snap i_race_edge
+125500 set forza3_hud_align center
+126000 press RB 150
+127500 press RB 150
+129000 snap j_cockpit
+131000 press START 150
+133000 snap k_pause
+135000 quit

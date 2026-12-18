@@ -1,0 +1,23 @@
+# Which UI scene slots run when: main menu, Season Play, pre-race, race (HUD), pause, back to the race.
+0 log boot
+37000 log phase: main menu
+40000 press A 150
+46000 press A 150
+50000 log phase: season
+52000 press A 150
+58000 press A 150
+64000 press A 150
+70000 press A 150
+76000 press A 150
+78000 log phase: prerace menu
+82000 press A 150
+88000 press A 150
+104000 press A 150
+110000 press A 150
+118000 log phase: race
+130000 log phase: pause open
++0 press START 150
+136000 log phase: pause close
++0 press B 150
+142000 log phase: race again
+146000 quit
