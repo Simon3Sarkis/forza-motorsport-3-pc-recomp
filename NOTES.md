@@ -572,6 +572,30 @@ warm cache from all test runs is `work\cache`: pass `--cache_root="...\work\cach
   (soft 2048 MB, evicting textures unused for 300 s above it; hard 4096 MB). Idle in a race it is flat
   (soakidle1). For the Steam Deck (16 GB shared) a lower soft limit may be worth measuring in Phase 5.
 
+## Frame rate: the 30 FPS scenes and higher rates (2026-12-17)
+
+Measured with `--debug_log_frame_timing` and tests/input/sun_compare.txt (menus, pre-race, race; FPS between
+the snaps with work/fps_windows.py) and tests/input/speed_check.txt (race clock every 10 s).
+- **Game speed above 60 is right.** At a 120 Hz guest vblank the race clock moves 10.0 s per 10 s (spd120 vs
+  spd60) and the race starts at the same moment (pre-race timed by the clock, not by frames).
+- **How the game asks for 30.** D3D's present interval (device + 13596, setter sub_824B2C80, Swap
+  sub_824AEE50, swap interrupt sub_824AEBF0 with r3 = page | interval << 8 | threshold; the game uses
+  threshold 20) is 2 in the Season Play screens, the pre-race shots, the countdown and the first seconds
+  of the race (`forza3_log_swap_interval`, swlog1).
+- **Tried and wrong:** (1) interval 2 -> 1 in the swap interrupt only: stalls of 1-4 s, then the race stuck
+  at 30 (fr60a). (2) interval capped at the setter: no stalls, still 30 there, the GPU idle ~28 ms a frame
+  waiting for the CPU (fr60b). (3) the game's vblank callback sub_822580C8 (wakes the main loop every vblank,
+  or every second one when its object's byte 1086 / 1085 says so) made to wake every vblank: no change
+  (fr60d, fr60f). Something else waits two vblanks; not found.
+- **What works** (`forza3_full_rate_scenes`, default on, the owner's ask; off = the console's 30 there):
+  the guest vblank runs at twice the frame rate (SDK `vblank_rate_multiplier` = 2, set before the runtime
+  starts) and the game's interval 1 becomes 2. fr60g: menus, pre-race and race all 60 (were 30-45 in the
+  menus and 30 in pre-race); race clock 2.5 s per 2.5 s. fr120b (Frame rate 120): menus and pre-race 120,
+  race 98-119, clock right.
+- `smooth_frame_pacing` (Frame pacing: Smooth, default): the swap threshold becomes 100, so a frame a
+  little late flips at once instead of waiting a whole refresh (as FIFA Street 3).
+- Frame rate row unlocked in PC SETTINGS; its top entry (240) reads "Unlocked (up to 240)".
+
 ## Stage B: PC Settings - how the game builds its option screens (2026-12-16, study only)
 
 The owner asked for PC Settings inside the game's own options, drawn by the game. Runs optmenu1-6,

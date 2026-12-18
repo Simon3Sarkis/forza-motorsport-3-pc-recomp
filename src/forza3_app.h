@@ -18,6 +18,7 @@
 
 #include "forza3_devices.h"
 #include "forza3_disc2.h"
+#include "forza3_frame_pacing.h"
 #include "forza3_pc_settings.h"
 #include "forza3_shader_prep.h"
 #include "forza3_update.h"
@@ -111,6 +112,12 @@ class Forza3App : public rex::ReXApp {
 
   // Runtime built, XEX loaded, game not started yet: give it what a retail console with a hard drive has
   // (the utility partition, disc 2's DLC installed).
+  // Before the runtime starts: the guest vblank rate is read once, when its thread starts.
+  void OnPreSetup(rex::RuntimeConfig& config) override {
+    (void)config;
+    forza3::ApplyFrameRateSettings();
+  }
+
   void OnPreLaunchModule() override {
     forza3::MountUtilityDrive(runtime());
     forza3::InstallDisc2Content(runtime());

@@ -1,0 +1,21 @@
+# From the owner's save: race, drive gently, snaps 10 s apart to read the race clock (game speed).
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+124000 trigger R 0.3 60000
+129000 snap clk0
+139000 snap clk1
+149000 snap clk2
+159000 snap clk3
+169000 snap clk4
+179000 snap clk5
+189000 snap clk6
+190000 quit
