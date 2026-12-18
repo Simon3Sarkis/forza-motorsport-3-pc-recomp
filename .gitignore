@@ -13,3 +13,4 @@
 /src/*.ico
 __pycache__/
 tools/unlzx.exe
+tools/deck/deck.local
