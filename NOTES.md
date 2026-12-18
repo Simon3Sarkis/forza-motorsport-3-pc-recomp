@@ -575,7 +575,7 @@ warm cache from all test runs is `work\cache`: pass `--cache_root="...\work\cach
 ## Frame rate: the 30 FPS scenes and higher rates (2026-12-17)
 
 Measured with `--debug_log_frame_timing` and tests/input/sun_compare.txt (menus, pre-race, race; FPS between
-the snaps with work/fps_windows.py) and tests/input/speed_check.txt (race clock every 10 s).
+the snaps with tools/fps_windows.py) and tests/input/speed_check.txt (race clock every 10 s).
 - **Game speed above 60 is right.** At a 120 Hz guest vblank the race clock moves 10.0 s per 10 s (spd120 vs
   spd60) and the race starts at the same moment (pre-race timed by the clock, not by frames).
 - **How the game asks for 30.** D3D's present interval (device + 13596, setter sub_824B2C80, Swap
