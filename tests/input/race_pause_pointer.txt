@@ -1,0 +1,39 @@
+# race_pause.txt to the pause menu, then the mouse pointer over its rows, fed to the menus' runtime
+# (forza3_debug_anark_mouse): pixels from the top left, then from the centre with y up.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 trigger R 1.0 6000
+135000 press START 150
+137000 snap pause0
+138500 set forza3_debug_anark_mouse_mode 0
+139000 pointer 0.156 0.347
+140500 snap m0_restart
+141000 pointer 0.156 0.442
+142500 snap m0_audio
+143000 pointer 0.156 0.536
+144500 snap m0_rewind
+145000 pointer 0.156 0.631
+146500 snap m0_quit
+147000 set forza3_debug_anark_mouse_mode 1
+147500 pointer 0.156 0.347
+149000 snap m1_restart
+149500 pointer 0.156 0.442
+151000 snap m1_audio
+151500 pointer 0.156 0.536
+153000 snap m1_rewind
+153500 pointer 0.156 0.631
+155000 snap m1_quit
+155500 quit

@@ -768,7 +768,8 @@ nothing changes. src/forza3_widescreen.cpp. The game keeps its 1280 x 720 frame,
   one quad, vertex shader FD5E9BBE6622BCC5 with pixel shader FD103DDE03710DCB (screen pixels: c0.x -2/1280,
   c1.y 2/720; texture 384 x 128), drawn only in those views. That pair is now in the squeezed 2D list, centred
   (`:c`), so the mirror keeps its 16:9 size in the middle. Checked wd_e0c_32x9 (hood view): the mirror is
-  as wide as at 16:9 (about 16 % of the 16:9 width), its picture no longer stretched. 21:9 not run.
+  as wide as at 16:9 (about 32 % of the 16:9 part, 16 % of the 32:9 picture), its picture no longer stretched. wd_e0c_21x9: the same at
+  21:9 (about 32 % of the picture's 16:9 part, as at 16:9; before the fix 42 %), the rewind hint in one piece.
 - Other open: replays at each shape (the same-spot script has none: a replay needs a finished race); 4:3 (bars);
   art past the menu stage's edges (the game draws none); replays not yet in the same-spot script.
 
@@ -1172,8 +1173,14 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
     and top (+176 plus half the height). Lists: CAnimatedScrollingListCtrl vtable 8202F4AC, rows
     CMenuListItemCtrl 82031D84 (RTTI). A probe (`forza3_debug_menu_probe`, src/forza3_menu_probe.cpp, mp1) saw
     the pause menu's rows never call the row class's virtuals and the list's +38 move 7-9 but not with the
-    focus. Next: write the pointer into the runtime's input block and see whether the scenes hit-test their
-    rows themselves (onMouseOver), else find the list's focus index and row nodes from the list code.
+    focus.
+  - The runtime's input object (vtable 8209F414; vt+8 sub_8272F2E0 = mouse x, y and a flag; vt+12 / vt+20
+    buttons; vt+16 keys) is never given a mouse by the game: its block stays zero (mp2). Fed the pointer every
+    frame (`forza3_debug_anark_mouse`, test only; mp3, tests/input/race_pause_pointer.txt, pixels from the top
+    left and from the centre with y up): the block holds it, but the pause menu's focus stays on RESUME with the
+    pointer over RESTART, AUDIO, REWIND or QUIT. The scenes don't hit-test their rows themselves. Next: the
+    list's focus index and its rows' nodes from the list code (CAnimatedScrollingListCtrl), then move the focus
+    with up / down presses as Top Spin 3 does.
 - **Controllers' own pictures** (PlayStation, Nintendo): not done. No real controller here: DualSense / Switch
   Pro / Steam checks go to the owner.
 
