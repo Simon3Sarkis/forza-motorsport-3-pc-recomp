@@ -723,8 +723,20 @@ nothing changes. src/forza3_widescreen.cpp. The game keeps its 1280 x 720 frame,
     on screen, 08:44:38-41, plus one in-car pre-race shot; none in chase, bumper, hood). The script's snap
     names are one camera off: wd_e0b g_hood is the cockpit, and it fills the 32:9 screen, nothing past it. The
     first frame after switching in is still the wide one.
-- Open: the HUD's rear-view mirror (hood / bumper views) is a 2D quad that grows with the screen width
-  (its picture is right, it is just wider); 16:10 / 4:3 (16:9 with bars, as on the console: wd_e0_16x10);
+- **16:10 (owner: fill it if the camera allows; 2026-12-19).** Now 16:9 with bars above and below
+  (wd_e0_16x10), as the console on a 16:10 screen. The camera allows filling it: the same hooks give the 3D
+  views aspect 1.6 (sub_8284DD08) and a wider vertical field of view (sub_8284DC58, as wide_cockpit narrows
+  it), so the frame's 1280 x 720 shown at 16:10 is a Vert+ picture. What is missing is the 2D layer: menus and
+  HUD would have to be drawn 10 % shorter, centred in the frame's height, and the SDK can only narrow them
+  (ui_squeeze_x), not shorten them (it needs a ui_squeeze_y in PlaceUiDraw, scissors included). Also the
+  frame's lines are stretched 11 % (draw_resolution_scale has an X-only factor, not a Y one). Not done: an SDK
+  change plus a round of same-spot checks; the bars keep every menu and HUD piece right meanwhile.
+- Open: the HUD's rear-view mirror (hood / bumper views) grows with the screen width: at 16:9 and 32:9 it
+  covers the same 34-66 % of the frame (wd_e0 / wd_e0b), so it is not among the squeezed 2D draws. Its picture
+  is not stretched because it comes through the widened main camera: in that view only one camera has the
+  16:9 aspect (2E54E600, the 3D view; wd_e0b cam log 08:44:43-46). So narrowing the quad alone would squash
+  its picture; the mirror's own projection has to be told apart from the main view's first.
+  tests/input/wide_e0_drawlog.txt logs one frame's draws in chase and in that view, to find the quad. 4:3 (bars);
   art past the menu stage's edges (the game draws none); replays not yet in the same-spot script.
 
 ## Anti-aliasing: why there is no 4x / 8x MSAA row (2026-12-17)
@@ -1145,6 +1157,27 @@ their bindings (V, R, Esc). Rebinding redraws them.
   other threads run every 16 MB.
 - Not covered: the controller pictures in I_Map/I_CAM, P_Map/P_OPT (CONTROLLER page), telemetry Butn_*, the
   triggers (LT / RT: in the menus S / W are the d-pad).
+
+## Controller prompts (2026-12-19, src/forza3_prompts.cpp, `forza3_pad_prompts`, PC SETTINGS row)
+
+Same pictures, same place in memory as the keyboard prompts, chosen by the SDK's PromptFamily (the controller
+used last; `input_prompts` pins one, which is how they were tested: no PlayStation or Nintendo pad here).
+- **PlayStation:** A / B / X / Y = cross / circle / square / triangle, BACK = Create (an arrow out of a tray, as
+  the DualShock's Share), START = Options (three lines), LB / RB = L1 / R1. **Nintendo:** by position, the SDK's
+  default (`hid_nintendo_button_labels` off: the game's A is the bottom button, labelled B there): A / B / X / Y
+  = B / A / Y / X; with that setting on the letters stay. BACK / START = - / +, LB / RB = L / R. The d-pad keeps
+  the game's picture. Steam and Xbox pads: the game's own.
+- The button is kept; its letter is painted out (a disc, a stadium for the bumpers, 0.74 of the button's
+  outline, filled from around it inwards) and the mark drawn in the letter's colour. Classing pixels by colour
+  first left the letters' soft edges (pdump 12:15).
+- Found on the way: the in-race pictures have the help bar's divider line in column 0, so pixel (0, 0) is not
+  their background. The key caps used it and came out in dark squares (kpn19a / kpn19b pause bar); now the
+  background is the border's most common pixel and only the button's own area is redrawn.
+- The in-race pictures' divider (column 0, alpha ~0.6) also counted as part of the button and pulled its outline
+  up and left (pdump2): columns 0-1 are left out of the outline.
+- pcn19c / pcn19d (PlayStation / Nintendo pinned): 8 pictures swapped at the title and in PC SETTINGS (help bar
+  "✕ SELECT", "○ BACK"); pdump2 / pdump3: every picture of the three sets checked by eye (the Options mark's three lines run together at the
+  in-race size). Real pads: for the owner.
 
 ## Performance overlay (2026-12-19, SDK `perf-overlay` 5848bb4e + a9128003 on `forza3`, src/forza3_perf_overlay.cpp)
 

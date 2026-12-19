@@ -101,6 +101,11 @@ const std::vector<CvarRow>& CvarRows() {
                  "While the keyboard was used last, the button pictures on screen show the keys (Enter, Esc, "
                  "F, Q, E...); a controller puts its buttons back.",
                  off_on, false, false, "true"});
+    r.push_back({kButtonsAndKeys, "forza3_pad_prompts", "Controller prompts",
+                 "With a PlayStation or Nintendo controller in use, the button pictures on screen show that "
+                 "controller's buttons (cross, circle, square, triangle; Nintendo's letters). Off = Xbox "
+                 "buttons, as on the console.",
+                 off_on, false, false, "true"});
     r.push_back({kButtonsAndKeys, "mnk_mouse", "Mouse camera",
                  "With keyboard controls on, the mouse moves the right stick (free look).", off_on, false,
                  false, "false"});

@@ -10,6 +10,10 @@
 // The labels are what the key does on the screen: in the menus (forza3_keyboard_menus) A = Enter, B = Esc, X = F,
 // LB / RB = Q / E, the d-pad = the arrows; Y, BACK and START are their bindings (V, R, Esc by default).
 // Off, or with a controller in use, the pictures are the game's own.
+// Controllers (forza3_pad_prompts): a PlayStation pad shows its own marks in the same pictures (cross, circle,
+// square, triangle; L1 / R1; Create / Options), a Nintendo pad its letters (by position: the game's A is the
+// bottom button, labelled B there, unless hid_nintendo_button_labels) and L / R, - / +. The button's body is
+// kept; only its letter is painted out and the new mark drawn in the letter's colour.
 
 #include "forza3_prompts.h"
 
@@ -51,6 +55,11 @@ REXCVAR_DECLARE(std::string, keybind_right_shoulder);
 REXCVAR_DEFINE_BOOL(forza3_key_prompts, true, "Forza 3",
                     "Keyboard prompts: while the keyboard and mouse were used last, the game's button "
                     "pictures show the keys (Enter, Esc, ...). Off = the controller's buttons always")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+REXCVAR_DEFINE_BOOL(forza3_pad_prompts, true, "Forza 3",
+                    "Controller prompts: with a PlayStation or Nintendo controller in use, the game's button "
+                    "pictures show that controller's buttons (cross, circle...; Nintendo's letters). Off = "
+                    "Xbox buttons always")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_BOOL(forza3_debug_log_prompts, false, "Forza 3/Debug",
                     "Log the keyboard prompts' pictures: found in memory, swapped, put back");
@@ -307,20 +316,187 @@ void DrawArrow(Image& im, float cx, float cy, float size, int dir, const Rgba& c
   }
 }
 
+// The picture's background: its most common border pixel. Not pixel (0, 0): the in-race pictures have the help
+// bar's divider in column 0 (a dark line), which painted the key caps into dark squares (kpn19a / kpn19b).
+Rgba Background(const Image& im) {
+  std::vector<std::pair<uint32_t, int>> seen;
+  Rgba best{};
+  int best_n = 0;
+  auto note = [&](int x, int y) {
+    const Rgba& c = im.at(x, y);
+    const uint32_t key = (uint32_t(c.r * 255) << 24) | (uint32_t(c.g * 255) << 16) | (uint32_t(c.b * 255) << 8) |
+                         uint32_t(c.a * 255);
+    for (auto& [k, n] : seen)
+      if (k == key) {
+        if (++n > best_n) best_n = n, best = c;
+        return;
+      }
+    seen.push_back({key, 1});
+    if (best_n == 0) best_n = 1, best = c;
+  };
+  for (int x = 0; x < im.w; ++x) note(x, 0), note(x, im.h - 1);
+  for (int y = 0; y < im.h; ++y) note(0, y), note(im.w - 1, y);
+  return best;
+}
+// Whether a pixel belongs to the button (on an opaque background: another colour; else: more opaque than its
+// glow, the in-race buttons' bodies are ~0.6 alpha, their glow under 0.4).
+bool ButtonPixel(const Rgba& c, const Rgba& bg) {
+  return bg.a > 0.5f ? std::abs(Lum(c) - Lum(bg)) > 0.02f : c.a > 0.45f;
+}
+
+// Fills the pixels for which inside(x, y) holds (4 x 4 samples a pixel) with `color`.
+template <typename F>
+void FillShape(Image& im, const Rgba& color, F inside) {
+  for (int y = 0; y < im.h; ++y) {
+    for (int x = 0; x < im.w; ++x) {
+      int n = 0;
+      for (int sy = 0; sy < 4; ++sy)
+        for (int sx = 0; sx < 4; ++sx) n += inside(x + (sx + 0.5f) / 4, y + (sy + 0.5f) / 4);
+      if (n) im.at(x, y) = Mix(im.at(x, y), {color.r, color.g, color.b, std::max(im.at(x, y).a, color.a)}, n / 16.f);
+    }
+  }
+}
+
+float SegmentDistance(float px, float py, float ax, float ay, float bx, float by) {
+  const float vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
+  const float t = std::clamp((wx * vx + wy * vy) / std::max(vx * vx + vy * vy, 1e-6f), 0.f, 1.f);
+  const float dx = wx - t * vx, dy = wy - t * vy;
+  return std::sqrt(dx * dx + dy * dy);
+}
+
+// Controller marks drawn in place of a button's letter, centred on (cx, cy), sized by the button's height h.
+enum class Mark { kNone, kText, kCross, kCircle, kSquare, kTriangle, kMinus, kPlus, kOptions, kCreate };
+
+void DrawMark(Image& im, Mark mark, const std::string& text, float cx, float cy, float h, float x0, float x1,
+              const Rgba& color) {
+  const float w = std::max(1.3f, h * 0.075f);  // half the stroke
+  auto lines = [&](std::initializer_list<std::array<float, 4>> segs) {
+    FillShape(im, color, [&](float x, float y) {
+      for (const auto& g : segs)
+        if (SegmentDistance(x, y, cx + g[0], cy + g[1], cx + g[2], cy + g[3]) <= w) return true;
+      return false;
+    });
+  };
+  const float r = h * 0.2f;
+  switch (mark) {
+    case Mark::kText:
+      DrawText(im, text, h * 0.62f, x0, x1, cy - h * 0.5f, cy + h * 0.5f, color, false);
+      break;
+    case Mark::kCross:
+      lines({{-r, -r, r, r}, {-r, r, r, -r}});
+      break;
+    case Mark::kCircle:
+      FillShape(im, color, [&](float x, float y) {
+        const float d = std::sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+        return std::abs(d - r * 1.05f) <= w;
+      });
+      break;
+    case Mark::kSquare:
+      lines({{-r * 0.9f, -r * 0.9f, r * 0.9f, -r * 0.9f}, {r * 0.9f, -r * 0.9f, r * 0.9f, r * 0.9f},
+             {r * 0.9f, r * 0.9f, -r * 0.9f, r * 0.9f}, {-r * 0.9f, r * 0.9f, -r * 0.9f, -r * 0.9f}});
+      break;
+    case Mark::kTriangle: {
+      const float t = r * 1.15f;
+      lines({{0, -t, t * 0.866f, t * 0.5f}, {t * 0.866f, t * 0.5f, -t * 0.866f, t * 0.5f},
+             {-t * 0.866f, t * 0.5f, 0, -t}});
+      break;
+    }
+    case Mark::kMinus:
+      lines({{-r, 0, r, 0}});
+      break;
+    case Mark::kPlus:
+      lines({{-r, 0, r, 0}, {0, -r, 0, r}});
+      break;
+    case Mark::kOptions:  // three lines, as on the DualSense's button
+      lines({{-r, -r * 0.7f, r, -r * 0.7f}, {-r, 0, r, 0}, {-r, r * 0.7f, r, r * 0.7f}});
+      break;
+    case Mark::kCreate:  // an arrow up out of a tray, as DualShock's Share
+      lines({{0, -r, 0, r * 0.35f}, {0, -r, -r * 0.55f, -r * 0.45f}, {0, -r, r * 0.55f, -r * 0.45f},
+             {-r, r * 0.2f, -r, r}, {-r, r, r, r}, {r, r, r, r * 0.2f}});
+      break;
+    case Mark::kNone:
+      break;
+  }
+}
+
+// The same button with another mark: the button's letter painted out (filled from the button's own pixels
+// around it), then the mark drawn in the letter's colour.
+Image Relabel(const Image& orig, Mark mark, const std::string& text) {
+  Image im = orig;
+  const Rgba bg = Background(orig);
+  std::vector<uint8_t> part(size_t(im.w) * im.h, 0);
+  std::vector<std::pair<float, Rgba>> body;
+  int bx0 = im.w, by0 = im.h, bx1 = -1, by1 = -1;
+  for (int y = 0; y < im.h; ++y) {
+    for (int x = 0; x < im.w; ++x) {
+      const Rgba& c = orig.at(x, y);
+      if (x < 2 || !ButtonPixel(c, bg)) continue;  // columns 0-1: the help bar's divider, not the button
+      part[size_t(y) * im.w + x] = 1;
+      body.push_back({Lum(c), c});
+      bx0 = std::min(bx0, x), by0 = std::min(by0, y), bx1 = std::max(bx1, x), by1 = std::max(by1, y);
+    }
+  }
+  if (body.size() < 20) return im;
+  std::sort(body.begin(), body.end(), [](auto& a, auto& b) { return a.first < b.first; });
+  const float median = body[body.size() / 2].first;
+  const bool dark_button = median < 0.5f;
+  Rgba letter = dark_button ? body[body.size() * 97 / 100].second : body[body.size() * 3 / 100].second;
+  letter.a = 1.f;
+  const float h = float(by1 - by0 + 1), cx = (bx0 + bx1 + 1) * 0.5f, cy = (by0 + by1 + 1) * 0.5f;
+  // The letter: everything inside the button's outline, a disc (a stadium for the bumpers) 0.74 of its size
+  // (classing pixels by colour left the letters' soft edges, pdump 12:15), filled from around it inwards.
+  const float bw = float(bx1 - bx0 + 1), r = std::min(bw, h) * 0.5f * 0.74f;
+  const float straight = std::max(0.f, bw * 0.5f - std::min(bw, h) * 0.5f);
+  std::vector<uint8_t> grown(part.size(), 0);
+  for (int y = 0; y < im.h; ++y)
+    for (int x = 0; x < im.w; ++x) {
+      const float dx = std::max(0.f, std::abs(x + 0.5f - cx) - straight), dy = y + 0.5f - cy;
+      if (dx * dx + dy * dy <= r * r) grown[size_t(y) * im.w + x] = 1;
+    }
+  for (int pass = 0; pass < 64; ++pass) {
+    bool any = false;
+    std::vector<uint8_t> next = grown;
+    Image filled = im;  // read from this pass's start: no streaks from filling in place
+    for (int y = 0; y < im.h; ++y) {
+      for (int x = 0; x < im.w; ++x) {
+        if (!grown[size_t(y) * im.w + x]) continue;
+        Rgba sum{};
+        int n = 0;
+        for (int dy = -1; dy <= 1; ++dy)
+          for (int dx = -1; dx <= 1; ++dx) {
+            const int xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= im.w || yy >= im.h || grown[size_t(yy) * im.w + xx]) continue;
+            const Rgba& c = im.at(xx, yy);
+            sum.r += c.r, sum.g += c.g, sum.b += c.b, sum.a += c.a, ++n;
+          }
+        if (n) {
+          filled.at(x, y) = {sum.r / n, sum.g / n, sum.b / n, sum.a / n};
+          next[size_t(y) * im.w + x] = 0;
+        } else {
+          any = true;
+        }
+      }
+    }
+    im = std::move(filled);
+    grown.swap(next);
+    if (!any) break;
+  }
+  DrawMark(im, mark, text, cx, cy, h, float(bx0) + h * 0.12f, float(bx1 + 1) - h * 0.12f, letter);
+  return im;
+}
+
 // A key cap in the picture's own colours: its background kept, the button's body colour as the cap, the
 // button's letter colour for the label.
 Image MakeCap(const Image& orig, const std::string& label, Button button) {
   Image im = orig;
-  const Rgba bg = orig.at(0, 0);
-  const bool opaque_bg = bg.a > 0.5f;
+  const Rgba bg = Background(orig);
   // The button: pixels that differ from the background.
   std::vector<std::pair<float, Rgba>> body;
   int bx0 = orig.w, by0 = orig.h, bx1 = -1, by1 = -1;
   for (int y = 0; y < orig.h; ++y) {
     for (int x = 0; x < orig.w; ++x) {
       const Rgba& c = orig.at(x, y);
-      const bool part = opaque_bg ? std::abs(Lum(c) - Lum(bg)) > 0.02f : c.a > 0.5f;
-      if (!part) continue;
+      if (x < 2 || !ButtonPixel(c, bg)) continue;  // columns 0-1: the help bar's divider, not the button
       body.push_back({Lum(c), c});
       bx0 = std::min(bx0, x), by0 = std::min(by0, y), bx1 = std::max(bx1, x), by1 = std::max(by1, y);
     }
@@ -335,9 +511,13 @@ Image MakeCap(const Image& orig, const std::string& label, Button button) {
   Rgba fill = median;
   fill.a = 1.f;
   Rgba edge = dark_button ? Mix(fill, {1, 1, 1, 1}, 0.25f) : Mix(fill, {0, 0, 0, 1}, 0.3f);
-  // Clear the button, then a rounded rectangle as tall as it was and as wide as the label needs.
-  for (int y = 0; y < im.h; ++y)
-    for (int x = 0; x < im.w; ++x) im.at(x, y) = bg;
+  // Clear the button and its glow (the rest kept: the in-race pictures' divider line in column 0), then a rounded
+  // rectangle as tall as it was and as wide as the label needs.
+  {
+    const int pad = int(std::lround((by1 - by0 + 1) * 0.3f));
+    for (int y = std::max(0, by0 - pad); y <= std::min(im.h - 1, by1 + pad); ++y)
+      for (int x = std::max(2, bx0 - pad); x <= std::min(im.w - 1, bx1 + pad); ++x) im.at(x, y) = bg;
+  }
   const float top = float(by0), bottom = float(by1 + 1);
   const float h = bottom - top;
   const bool arrows = button >= Button::kDpad;
@@ -439,11 +619,55 @@ std::string Label(Button b) {
   }
 }
 
+// What a PlayStation / Nintendo pad shows for a button (kNone: the game's own picture).
+struct PadLabel {
+  Mark mark = Mark::kNone;
+  std::string text;
+};
+PadLabel PlayStationLabel(Button b) {
+  switch (b) {
+    case Button::kA: return {Mark::kCross, ""};
+    case Button::kB: return {Mark::kCircle, ""};
+    case Button::kX: return {Mark::kSquare, ""};
+    case Button::kY: return {Mark::kTriangle, ""};
+    case Button::kBack: return {Mark::kCreate, ""};
+    case Button::kStart: return {Mark::kOptions, ""};
+    case Button::kLB: return {Mark::kText, "L1"};
+    case Button::kRB: return {Mark::kText, "R1"};
+    default: return {};
+  }
+}
+PadLabel NintendoLabel(Button b) {
+  // By position (the SDK's default): the game's A is the bottom button, which Nintendo labels B.
+  const bool by_label = rex::cvar::Query<bool>("hid_nintendo_button_labels");
+  switch (b) {
+    case Button::kA: return by_label ? PadLabel{} : PadLabel{Mark::kText, "B"};
+    case Button::kB: return by_label ? PadLabel{} : PadLabel{Mark::kText, "A"};
+    case Button::kX: return by_label ? PadLabel{} : PadLabel{Mark::kText, "Y"};
+    case Button::kY: return by_label ? PadLabel{} : PadLabel{Mark::kText, "X"};
+    case Button::kBack: return {Mark::kMinus, ""};
+    case Button::kStart: return {Mark::kPlus, ""};
+    case Button::kLB: return {Mark::kText, "L"};
+    case Button::kRB: return {Mark::kText, "R"};
+    default: return {};
+  }
+}
+// The picture for a pad family: empty = the game's own.
+std::vector<uint8_t> PadPicture(const std::vector<uint8_t>& file, const PromptTexture& t, const PadLabel& l) {
+  if (l.mark == Mark::kNone) return {};
+  Image im;
+  if (!Decode(file, im)) return {};
+  if (t.style == Style::kTab) return Encode(file, MakeTab(im, l.text.empty() ? "" : l.text, t.text_x0, t.text_x1));
+  return Encode(file, Relabel(im, l.mark, l.text));
+}
+
 // ---- In memory ----
 struct Slot {
   std::vector<uint8_t> file;      // the player's picture (header + texels)
   std::vector<uint8_t> original;  // its texels
   std::vector<uint8_t> keys;      // the key cap's texels
+  std::vector<uint8_t> ps, nin;   // PlayStation / Nintendo texels (empty: the game's own picture)
+  bool nin_by_label = false;      // hid_nintendo_button_labels when `nin` was drawn
   std::string label;
   size_t probe = 0;               // offset of 16 bytes that tell this picture from others
   std::vector<uint32_t> found;    // physical addresses where it is loaded
@@ -488,6 +712,14 @@ bool WriteGuest(rex::memory::Memory* memory, uint32_t a, const std::vector<uint8
   return false;
 }
 
+// Whether memory at p holds one of the slot's pictures (`probe` bytes first, then all of it).
+bool Holds(const uint8_t* p, const Slot& s, const std::vector<uint8_t>& t) {
+  return !t.empty() && std::memcmp(p + s.probe, t.data() + s.probe, 16) == 0 && std::memcmp(p, t.data(), t.size()) == 0;
+}
+bool HoldsAny(const uint8_t* p, const Slot& s) {
+  return Holds(p, s, s.original) || Holds(p, s, s.keys) || Holds(p, s, s.ps) || Holds(p, s, s.nin);
+}
+
 void Loop(rex::Runtime* runtime) {
   auto* memory = runtime->memory();
   std::vector<Slot> slots(kCount);
@@ -502,6 +734,7 @@ void Loop(rex::Runtime* runtime) {
     }
     s.original.assign(s.file.begin() + kHeaderSize, s.file.end());
     s.probe = ProbeOffset(s.original);
+    s.ps = PadPicture(s.file, kTextures[i], PlayStationLabel(kTextures[i].button));
     ++loaded;
   }
   REXLOG_INFO("forza3: keyboard prompts: {} of {} button pictures read", loaded, kCount);
@@ -509,34 +742,43 @@ void Loop(rex::Runtime* runtime) {
   uint8_t* const phys = memory->physical_membase();
   // Looking through memory costs 25-135 ms of one host thread (kpn19a), and some pictures are never loaded at
   // all, so it backs off: 2 s, then twice as long after each look that found nothing new, up to 8 s; back to
-  // 2 s when a known picture moves or the keyboard is picked up again.
+  // 2 s when a known picture moves or another family's pictures are wanted.
   int64_t last_scan = 0, interval_ms = 2000;
   size_t last_hits = 0;
-  bool was_want = false;
+  int was_kind = -1;
+  bool first_pass = true;
   while (true) {
     std::this_thread::sleep_for(std::chrono::milliseconds(250));
-    const bool want =
-        REXCVAR_GET(forza3_key_prompts) && rex::input::PromptFamily() == rex::input::InputFamily::kKeyboardMouse;
-    if (want && !was_want) {
+    // Which pictures: 0 the game's, 1 keys, 2 PlayStation, 3 Nintendo.
+    const rex::input::InputFamily family = rex::input::PromptFamily();
+    int kind = 0;
+    if (family == rex::input::InputFamily::kKeyboardMouse && REXCVAR_GET(forza3_key_prompts)) kind = 1;
+    if (family == rex::input::InputFamily::kPlayStation && REXCVAR_GET(forza3_pad_prompts)) kind = 2;
+    if (family == rex::input::InputFamily::kNintendo && REXCVAR_GET(forza3_pad_prompts)) kind = 3;
+    if (kind != was_kind) {
       interval_ms = 2000;
       last_scan = 0;
+      if (REXCVAR_GET(forza3_debug_log_prompts)) REXLOG_INFO("prompts: pictures for {}", rex::input::InputFamilyName(family));
     }
-    was_want = want;
-    // New labels (a key rebound): put the originals back first, then redraw.
+    was_kind = kind;
+    // New labels (a key rebound, Nintendo's label setting): put the originals back first, then redraw.
+    const bool nin_by_label = rex::cvar::Query<bool>("hid_nintendo_button_labels");
     for (size_t i = 0; i < kCount; ++i) {
       Slot& s = slots[i];
       if (s.file.empty()) continue;
-      const std::string label = Label(kTextures[i].button);
-      if (!s.keys.empty() && label == s.label) continue;
-      for (uint32_t a : s.found) {
-        uint8_t* p = phys + a;
-        if (!s.keys.empty() && std::memcmp(p, s.keys.data(), s.keys.size()) == 0) {
-          WriteGuest(memory, a, s.original);
-        }
+      const PromptTexture& t = kTextures[i];
+      if (first_pass || s.nin_by_label != nin_by_label) {
+        for (uint32_t a : s.found)
+          if (Holds(phys + a, s, s.nin)) WriteGuest(memory, a, s.original);
+        s.nin = PadPicture(s.file, t, NintendoLabel(t.button));
+        s.nin_by_label = nin_by_label;
       }
+      const std::string label = Label(t.button);
+      if (!s.keys.empty() && label == s.label) continue;
+      for (uint32_t a : s.found)
+        if (Holds(phys + a, s, s.keys)) WriteGuest(memory, a, s.original);
       Image im;
       Decode(s.file, im);
-      const PromptTexture& t = kTextures[i];
       const Image cap = t.style == Style::kTab ? MakeTab(im, label, t.text_x0, t.text_x1) : MakeCap(im, label, t.button);
       s.keys = Encode(s.file, cap);
       s.label = label;
@@ -545,29 +787,30 @@ void Loop(rex::Runtime* runtime) {
         std::replace(name.begin(), name.end(), '/', '_');
         std::error_code ec;
         std::filesystem::create_directories(std::filesystem::u8path(dir), ec);
-        if (FILE* f = fopen((dir + "/" + name).c_str(), "wb")) {
-          fwrite(s.file.data(), 1, kHeaderSize, f);
-          fwrite(s.keys.data(), 1, s.keys.size(), f);
-          fclose(f);
+        const std::pair<const char*, const std::vector<uint8_t>*> outs[] = {{"", &s.keys}, {"ps_", &s.ps}, {"nin_", &s.nin}};
+        for (const auto& [prefix, texels] : outs) {
+          if (texels->empty()) continue;
+          if (FILE* f = fopen((dir + "/" + prefix + name).c_str(), "wb")) {
+            fwrite(s.file.data(), 1, kHeaderSize, f);
+            fwrite(texels->data(), 1, texels->size(), f);
+            fclose(f);
+          }
         }
       }
       if (REXCVAR_GET(forza3_debug_log_prompts)) REXLOG_INFO("prompts: {} = '{}'", t.entry, label);
     }
+    first_pass = false;
     // Where the pictures are: the known places still hold them, else look again (see interval_ms).
     bool missing = false, moved = false;
     for (Slot& s : slots) {
       if (s.file.empty()) continue;
-      moved |= std::erase_if(s.found, [&](uint32_t a) {
-                 const uint8_t* p = phys + a;
-                 return std::memcmp(p, s.original.data(), s.original.size()) != 0 &&
-                        std::memcmp(p, s.keys.data(), s.keys.size()) != 0;
-               }) != 0;
+      moved |= std::erase_if(s.found, [&](uint32_t a) { return !HoldsAny(phys + a, s); }) != 0;
       missing |= s.found.empty();
     }
     const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
                             std::chrono::steady_clock::now().time_since_epoch()).count();
     if (moved) interval_ms = 2000;
-    if (want && missing && now - last_scan > interval_ms) {
+    if (kind != 0 && missing && now - last_scan > interval_ms) {
       last_scan = now;
       const auto scan_start = std::chrono::steady_clock::now();
       for (Slot& s : slots) s.found.clear();
@@ -577,10 +820,7 @@ void Loop(rex::Runtime* runtime) {
         const uint8_t* p = phys + a;
         for (Slot& s : slots) {
           if (s.file.empty() || a + s.original.size() > 0x1FFF0000u) continue;
-          const bool orig = std::memcmp(p + s.probe, s.original.data() + s.probe, 16) == 0 &&
-                            std::memcmp(p, s.original.data(), s.original.size()) == 0;
-          if (orig || (std::memcmp(p + s.probe, s.keys.data() + s.probe, 16) == 0 &&
-                       std::memcmp(p, s.keys.data(), s.keys.size()) == 0)) {
+          if (HoldsAny(p, s)) {
             s.found.push_back(a);
             ++hits;
           }
@@ -595,23 +835,24 @@ void Loop(rex::Runtime* runtime) {
                     interval_ms);
       }
     }
-    // Show the keys or the buttons (through the console's address view, so the GPU sees the change).
+    // Show the wanted pictures (through the console's address view, so the GPU sees the change).
     size_t changed = 0;
     for (Slot& s : slots) {
-      const std::vector<uint8_t>& from = want ? s.original : s.keys;
-      const std::vector<uint8_t>& to = want ? s.keys : s.original;
+      const std::vector<uint8_t>* to = &s.original;
+      if (kind == 1 && !s.keys.empty()) to = &s.keys;
+      if (kind == 2 && !s.ps.empty()) to = &s.ps;
+      if (kind == 3 && !s.nin.empty()) to = &s.nin;
       for (uint32_t a : s.found) {
-        if (std::memcmp(phys + a, from.data(), from.size()) == 0) {
-          if (WriteGuest(memory, a, to)) {
-            ++changed;
-          } else if (REXCVAR_GET(forza3_debug_log_prompts)) {
-            REXLOG_INFO("prompts: {:08X} is in no writable view", a);
-          }
+        if (std::memcmp(phys + a, to->data(), to->size()) == 0 || !HoldsAny(phys + a, s)) continue;
+        if (WriteGuest(memory, a, *to)) {
+          ++changed;
+        } else if (REXCVAR_GET(forza3_debug_log_prompts)) {
+          REXLOG_INFO("prompts: {:08X} is in no writable view", a);
         }
       }
     }
     if (changed && REXCVAR_GET(forza3_debug_log_prompts)) {
-      REXLOG_INFO("prompts: {} pictures -> {}", changed, want ? "keys" : "buttons");
+      REXLOG_INFO("prompts: {} pictures -> {}", changed, kind == 0 ? "buttons" : kind == 1 ? "keys" : kind == 2 ? "playstation" : "nintendo");
     }
   }
 }

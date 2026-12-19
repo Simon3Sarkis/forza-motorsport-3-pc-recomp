@@ -1,0 +1,52 @@
+# wide_e0 with two draw-log windows (one frame each): chase (e_chase6) and the view with the HUD mirror (h_cockpit0).
+# Wide pictures, same spots: FREE PLAY, QUICK RACE, environment +0, layout +0 (tools/make_wide_script.py)
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+74300 press A 150
+79300 press A 150
+85800 press A 150
+90300 press A 150
+95300 snap a_showroom
+95800 press A 150
+99800 press A 150
+105300 snap b_environment
+105800 press A 150
+109800 press A 150
+135800 snap c_prerace0
+137800 snap c_prerace1
+139800 snap c_prerace2
+141800 press A 150
+147800 press A 150
+154800 snap d_grid
+155300 trigger R 0.6 34000
+157800 snap e_chase0
+160300 snap e_chase1
+162800 snap e_chase2
+165300 snap e_chase3
+167800 snap e_chase4
+170300 snap e_chase5
+172000 set debug_log_draws_ps *
+172000 set debug_log_draws_remaining 2600
+172800 snap e_chase6
+175300 snap e_chase7
+175800 press RB 200
+178300 snap f_bumper
+178800 press RB 200
+181300 snap g_hood
+181800 press RB 200
+183000 set debug_log_draws_ps *
+183000 set debug_log_draws_remaining 2600
+183800 snap h_cockpit0
+185800 snap h_cockpit1
+187800 snap h_cockpit2
+188100 press Y 1500
+188900 snap i_back
+190400 press RB 200
+191900 press BACK 150
+194400 snap j_rewind
+197400 snap j_rewind2
+197900 press START 150
+200400 snap k_pause
+201400 quit
