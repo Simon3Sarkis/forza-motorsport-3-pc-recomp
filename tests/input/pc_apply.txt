@@ -1,0 +1,55 @@
+# Forza's own PC SETTINGS pages, the owner's apply flow: DISPLAY -> FPS counter changed; X -> "APPLY THESE SETTINGS?"
+# NO keeps it pending; A -> question, YES applies; change again, B -> leave question, X (NO) puts it back;
+# DISPLAY again shows the applied value; Y -> "RESTORE THE DEFAULT SETTINGS?" YES. A snap after each step.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press DOWN 150
+81500 press DOWN 150
+83000 press DOWN 150
+84500 press DOWN 150
+86000 press DOWN 150
+87500 press DOWN 150
+89500 press A 150
+95000 press DOWN 150
+95800 press DOWN 150
+96600 press DOWN 150
+97400 press DOWN 150
+98200 press DOWN 150
+99000 press DOWN 150
+99800 press DOWN 150
+100600 press DOWN 150
+101400 press DOWN 150
+102200 press DOWN 150
+104000 press A 150
+108500 press A 150
+112000 snap display
+112500 press DOWN 150
+113300 press DOWN 150
+114100 press DOWN 150
+114900 press DOWN 150
+115700 press DOWN 150
+116500 press RIGHT 150
+118000 snap changed
+118500 press X 150
+120000 snap apply_question
+120500 press B 150
+122000 snap after_no
+122500 press A 150
+124000 snap apply_question2
+124500 press A 150
+127000 snap applied
+127500 press RIGHT 150
+129000 snap changed_again
+129500 press B 150
+131000 snap leave_question
+131500 press X 150
+134000 snap left
+134500 press A 150
+137500 snap display_again
+138000 press Y 150
+139500 snap defaults_question
+140000 press A 150
+143000 snap defaults_applied
+144000 quit

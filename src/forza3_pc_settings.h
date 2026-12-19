@@ -53,6 +53,10 @@ struct PcApplyResult {
   bool restart_now = false;  // GAME UPDATES: RESTART NOW (an update is installed)
 };
 PcApplyResult PcApplyCategory(int category, const std::vector<int>& indices);
+// Whether `indices` change a setting of the category (GAME UPDATES' action doesn't count), and whether
+// they pick GAME UPDATES' action (check, install, restart).
+bool PcHasSettingChanges(int category, const std::vector<int>& indices);
+bool PcHasUpdateAction(int category, const std::vector<int>& indices);
 // The rows of a category whose state changes on its own (game updates), as they are now:
 // the open page redraws them when they differ (matched by key).
 std::vector<PcRow> PcStatusRows(int category);

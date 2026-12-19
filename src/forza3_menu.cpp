@@ -55,6 +55,11 @@ constexpr uint32_t kMainQuitRow = 41;
 // 0 YES, 1 CANCEL, 2 NO). Kinds the game doesn't use:
 constexpr uint32_t kQuitPopup = 0x5151;
 constexpr uint32_t kRestartPopup = 0x5152;
+constexpr uint32_t kApplyPopup = 0x5153;     // "APPLY THESE SETTINGS?" (A / X on a settings page)
+constexpr uint32_t kDefaultsPopup = 0x5154;  // "RESTORE THE DEFAULT SETTINGS?" (Y)
+// +20 = 3: YES / NO (the layout the game's own two-answer questions use).
+constexpr uint32_t kYesNo = 3;
+constexpr uint32_t kYesCancelNo = 4;
 
 struct Open {
   uint32_t screen = 0;  // kListScreen or kPageScreen
@@ -71,6 +76,7 @@ int g_next_category = 0;          // the category the next page screen shows
 bool g_building_profile = false;  // MY PROFILE is adding its rows
 bool g_building_main = false;     // the main menu is adding its rows
 bool g_list_help_bar = false;     // the category page is setting up its help bar
+bool g_page_help_bar = false;     // a settings page is setting up its help bar
 bool g_from_pause = false;        // PC SETTINGS was opened from the pause menu (in-race pages)
 uint32_t g_screen_table = 0;      // the screen table (sub_8232C9A8)
 
@@ -301,10 +307,11 @@ void UpdateLocks(Guest& g, uint32_t screen, const forza3::PcPage& page) {
 
 // The game's popup message (YES / CANCEL / NO) from `screen`; the answer comes back to the screen's
 // vtable +68 with `kind`.
-void ShowPopup(Guest& g, uint32_t screen, uint32_t kind, std::string_view title, std::string_view body) {
+void ShowPopup(Guest& g, uint32_t screen, uint32_t kind, std::string_view title, std::string_view body,
+               uint32_t buttons = kYesCancelNo) {
   const uint32_t message = g.New(136);
   g.Call(sub_8232EB98, message, kind);
-  g.Store(message + 20, 4);
+  g.Store(message + 20, buttons);
   const uint32_t t = g.Holder(g.NewText(title));
   g.Call(sub_8227E4D0, message + 12, t);
   g.Release(t);
@@ -584,8 +591,10 @@ REX_HOOK_RAW(sub_823681C0) {
   }
   const bool list = ScreenNumber(base, screen) == kListScreen;
   g_list_help_bar = list;
+  g_page_help_bar = !list;
   __imp__sub_823681C0(ctx, base);
   g_list_help_bar = false;
+  g_page_help_bar = false;
   std::string title;
   {
     std::lock_guard lock(g_mutex);
@@ -598,6 +607,16 @@ REX_HOOK_RAW(sub_823681C0) {
 // Help bar button (bar, slot, text): 0 A, 1 B, 3 Y. While the category page sets its bar: A SELECT,
 // B BACK (the game's own words), no RESET TO DEFAULT.
 REX_HOOK_RAW(sub_8242FC30) {
+  if (g_page_help_bar && ctx.r4.u32 == 3) {
+    // A settings page: Y RESET TO DEFAULT as the game sets it, then X APPLY (slot 2).
+    const uint32_t bar = ctx.r3.u32;
+    __imp__sub_8242FC30(ctx, base);
+    Guest g(ctx, base);
+    const uint32_t text = g.Holder(g.NewText("APPLY"));
+    g.Call(__imp__sub_8242FC30, bar, 2, text);
+    g.Release(text);
+    return;
+  }
   if (!g_list_help_bar) {
     __imp__sub_8242FC30(ctx, base);
     return;
@@ -638,6 +657,11 @@ REX_HOOK_RAW(sub_823311F8) {
       const uint32_t text = g.Holder(g.NewText(title));
       g.Call(sub_8227E4D0, message + 12, text);
       g.Release(text);
+      // The owner's question for leaving with changes (YES applies, NO puts the old settings back,
+      // CANCEL stays on the page).
+      const uint32_t body = g.Holder(g.NewText("APPLY THESE SETTINGS? NO PUTS THE OLD SETTINGS BACK."));
+      g.Call(sub_8227E4D0, message + 16, body);
+      g.Release(body);
     }
   }
   __imp__sub_823311F8(ctx, base);
@@ -683,6 +707,56 @@ REX_HOOK_RAW(sub_823684B0) {
   SetField(g, screen, 360, row.label);
 }
 
+// Set while a question's YES runs SAVE (ours, or the game's unsaved-changes popup): SAVE doesn't ask again.
+thread_local bool g_answering = false;
+
+// The settings page's rows to their defaults (the page then has unsaved changes, as the game's own reset).
+void ResetRows(Guest& g, uint32_t screen) {
+  Open open;
+  {
+    std::lock_guard lock(g_mutex);
+    auto it = g_open.find(screen);
+    if (it == g_open.end() || it->second.screen != kPageScreen) {
+      return;
+    }
+    open = it->second;
+  }
+  const forza3::PcPage defaults = forza3::PcCategoryPage(open.category, true);
+  const uint32_t model = g.Load(screen + 376);
+  if (!model) {
+    return;
+  }
+  size_t i = 0;
+  for (uint32_t p = g.Load(model + 44), end = g.Load(model + 48); p < end && i < defaults.rows.size();
+       p += 4, ++i) {
+    g.Virtual(g.Load(p), 44, uint32_t(defaults.rows[i].index), 0);
+  }
+  if (const uint32_t list = g.Load(screen + 372)) {
+    g.Virtual(list + 60, 40);
+  }
+  g.Store8(screen + 380, 1);
+}
+
+// Options page input (r3 screen, r4 the input). The game's page acts on A (action 64, SAVE), B, Y (124,
+// RESET TO DEFAULT) and the shoulder buttons; X (121 when pressed, measured in pcx1) does nothing there. On a
+// settings page of ours X is APPLY: SAVE as A does it (it asks "APPLY THESE SETTINGS?" first).
+constexpr uint32_t kActionXPressed = 121;
+constexpr uint32_t kSelectSound = 0x82C76F9C;  // the sound A plays before SAVE (lwz r4, 0x6F9C(0x82C7 << 16))
+REX_HOOK_RAW(sub_82368E68) {
+  const uint32_t screen = ctx.r3.u32, input = ctx.r4.u32;
+  if (IsPcScreen(base, screen) && ScreenNumber(base, screen) == kPageScreen) {
+    Guest g(ctx, base);
+    const uint32_t list = g.Alloc(4);
+    g.Store(list, kActionXPressed);
+    if (g.Virtual(screen, 96, input, list, 1)) {
+      g.Virtual(screen, 76, g.Load(kSelectSound));
+      g.Call(sub_82368A20, screen);
+      return;
+    }
+  }
+  __imp__sub_82368E68(ctx, base);
+}
+
 // Options page SAVE (A, or YES in the unsaved-changes popup). Categories: open the focused one.
 // Settings: apply and save them; the page stays (B leaves).
 REX_HOOK_RAW(sub_82368A20) {
@@ -713,7 +787,20 @@ REX_HOOK_RAW(sub_82368A20) {
     g.Virtual(manager, 64, g.Load(screen + 268), kPageScreen, 0, 0xFFFFFFFFu);
     return;
   }
-  const forza3::PcApplyResult result = forza3::PcApplyCategory(open.category, RowIndices(g, screen));
+  // Apply asks first ("APPLY THESE SETTINGS?" YES / NO), unless this is the answer to a question already
+  // (the unsaved-changes popup's YES, or ours). Only GAME UPDATES' action changed: no question.
+  const std::vector<int> indices = RowIndices(g, screen);
+  if (!g_answering) {
+    if (!forza3::PcHasSettingChanges(open.category, indices)) {
+      if (!forza3::PcHasUpdateAction(open.category, indices)) {
+        return;  // nothing to apply
+      }
+    } else {
+      ShowPopup(g, screen, kApplyPopup, open.page.title, "APPLY THESE SETTINGS?", kYesNo);
+      return;
+    }
+  }
+  const forza3::PcApplyResult result = forza3::PcApplyCategory(open.category, indices);
   if (result.restart_now) {
     forza3::PcRestartGame();
     return;
@@ -731,7 +818,7 @@ REX_HOOK_RAW(sub_82368A20) {
   }
   if (restart) {
     ShowPopup(g, screen, kRestartPopup, "RESTART",
-              "SOME CHANGES APPLY THE NEXT TIME THE GAME STARTS. RESTART THE GAME NOW?");
+              "THE LANGUAGE CHANGES THE NEXT TIME THE GAME STARTS. RESTART THE GAME NOW?");
   }
 }
 
@@ -742,49 +829,54 @@ REX_HOOK_RAW(sub_823690C8) {
     REXLOG_INFO("PC SETTINGS: popup answer kind {:X} answer {}", kind,
                 payload ? __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + payload + 8)) : 99);
   }
-  if (kind != kRestartPopup || !IsPcScreen(base, screen)) {
-    __imp__sub_823690C8(ctx, base);
+  const uint32_t answer = payload ? __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + payload + 8)) : 1;
+  if (IsPcScreen(base, screen) && (kind == kApplyPopup || kind == kDefaultsPopup)) {
+    if (answer != 0) {
+      return;  // NO: the changes stay on the page, not applied
+    }
+    Guest g(ctx, base);
+    if (kind == kDefaultsPopup) {
+      ResetRows(g, screen);
+    }
+    g_answering = true;
+    g.Call(sub_82368A20, screen);
+    g_answering = false;
     return;
   }
-  const uint32_t answer = payload ? __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + payload + 8)) : 1;
+  if (kind != kRestartPopup || !IsPcScreen(base, screen)) {
+    // The game's unsaved-changes question (leaving with changes): its YES saves through SAVE, which then
+    // doesn't ask again; NO leaves with the old settings (nothing was applied).
+    const bool ours = IsPcScreen(base, screen);
+    g_answering = ours;
+    __imp__sub_823690C8(ctx, base);
+    g_answering = false;
+    return;
+  }
   Guest g(ctx, base);
   if (answer == 0) {
     forza3::PcRestartGame();
   }
 }
 
-// Options page RESET TO DEFAULT (Y): the page's rows to their defaults, still to be saved.
+// Options page RESET TO DEFAULT (Y): asks "RESTORE THE DEFAULT SETTINGS?"; YES sets the page's rows to their
+// defaults and applies them (ResetRows, then SAVE).
 REX_HOOK_RAW(sub_82368C18) {
   const uint32_t screen = ctx.r3.u32;
   if (!IsPcScreen(base, screen)) {
     __imp__sub_82368C18(ctx, base);
     return;
   }
-  Open open;
+  std::string title;
   {
     std::lock_guard lock(g_mutex);
     auto it = g_open.find(screen);
     if (it == g_open.end() || it->second.screen != kPageScreen) {
       return;
     }
-    open = it->second;
+    title = it->second.page.title;
   }
-  const forza3::PcPage defaults = forza3::PcCategoryPage(open.category, true);
   Guest g(ctx, base);
-  const uint32_t model = g.Load(screen + 376);
-  if (!model) {
-    return;
-  }
-  size_t i = 0;
-  for (uint32_t p = g.Load(model + 44), end = g.Load(model + 48); p < end && i < defaults.rows.size();
-       p += 4, ++i) {
-    g.Virtual(g.Load(p), 44, uint32_t(defaults.rows[i].index), 0);
-  }
-  // Redraw the rows and mark the page changed, as the game's own reset does.
-  if (const uint32_t list = g.Load(screen + 372)) {
-    g.Virtual(list + 60, 40);
-  }
-  g.Store8(screen + 380, 1);
+  ShowPopup(g, screen, kDefaultsPopup, title, "RESTORE THE DEFAULT SETTINGS?", kYesNo);
 }
 
 // Screen update (vtable +96, every frame): rows whose state changes on their own (a download's

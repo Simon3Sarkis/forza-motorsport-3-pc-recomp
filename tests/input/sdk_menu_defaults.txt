@@ -1,0 +1,15 @@
+# SDK in-game PC SETTINGS menu (forza3_test_sdk_menu_ms=30000, options_menu_focus_row=-1 = BACK TO GAME focused,
+# hid_virtual_pad=xbox360): LEFT to RESTORE DEFAULTS, A -> "Restore the default settings?", A (YES).
+0 log boot
+36000 snap open
+36500 press LEFT 150
+37500 press LEFT 150
+38500 press LEFT 150
+39500 snap on_defaults
+40000 press A 150
+41500 snap defaults_question
+42000 press A 150
+44000 snap after_yes
+44500 press B 150
+46500 snap closed
+48000 quit

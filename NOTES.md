@@ -781,7 +781,53 @@ window like their ScreenShift app, title just the game's name, icon from the pla
   (tools/make_shader_prep.py: "1 cached shaders not found in the game files"), so no install step can
   prepare it; the race itself had 0. Faked device ID: the window again; unchanged: no window.
 
-## Stage B: PC Settings - how the game builds its option screens (2026-12-16, study only)
+## Settings: apply, restore, no restarts (owner's round 3 "B", 2026-12-18 evening)
+
+The owner's list for all five ports (F:\Xbox 360 Recomps\RECOMP_BRIEF.md, "Owner's additions ~19:30", B): changes
+pending until applied; Apply = X / a button / a key, asking "Apply these settings?" YES / NO; leaving with changes asks
+the same and NO puts the old values back; Restore defaults with YES / NO; every setting live, no restart. Forza 3
+builds the shared SDK part (ORDER.md "Round 3").
+
+- **Forza's own pages** (forza3_menu.cpp): the game's page already keeps changes until SAVE and asks on leaving. Added:
+  - A (SAVE) and **X** ask "APPLY THESE SETTINGS?" (game popup, `+20 = 3` = A YES / B NO, the layout of the game's
+    own two-answer questions); YES applies (`g_answering` lets SAVE through), NO leaves the change pending. X arrives
+    on the page as action 121 (measured, pcx1: A 64, Y 124, X 121/123/122 press/held/release, LB 115, RB 118),
+    which the page ignores; our input hook (`sub_82368E68`) plays A's sound and runs SAVE. Help bar: X APPLY.
+  - Y asks "RESTORE THE DEFAULT SETTINGS?"; YES sets the rows to their defaults and applies them.
+  - Leaving with changes: the game's YES / CANCEL / NO popup, body now "APPLY THESE SETTINGS? NO PUTS THE OLD
+    SETTINGS BACK."; its YES saves without a second question, NO leaves (nothing was applied).
+  - pcapply1 (tests/input/pc_apply.txt): FPS counter changed, X -> question, NO -> still pending; A -> question,
+    YES -> applied (FPS counter on); changed again, B -> leave question, X (NO) -> left; DISPLAY again shows the
+    applied value (FPS), not the discarded one; Y -> question, YES -> defaults applied. Pictures work\snaps\pcapply1.
+- **What still restarts**: only LANGUAGE (the game reads the console language once at boot and loads its text
+  for it; the popup now says so). Everything the owner listed is live: screen mode, display, refresh (SDK
+  ApplyDisplay), internal resolution (render scale, GPU context rebuilt), frame rate (guest vblank follows),
+  vsync (new swapchain), picture shape, controller rows, and now speakers and DualSense HD haptics (SDK, below).
+- **SDK, shared with the four other ports** (for their in-game `LauncherDialog`, `options.in_game = true`):
+  - `SettingsModel::TakeSnapshot` / `RestoreSnapshot` / `ApplyChoices(applied)`: every choice as a list, put back,
+    or applied at once (display only when it differs, live cvars, then SaveAll). `hold_`: ApplyDisplay /
+    ApplyLive do nothing while the in-game menu holds its changes.
+  - In-game menu: changes pending; APPLY (X) button, pad X, key F -> "Apply these settings?" YES / NO. B, Esc,
+    Start + Back, BACK TO GAME or QUIT GAME with changes -> the same question; NO = `RestoreSnapshot` (unapply).
+    RESTORE DEFAULTS -> "Restore the default settings?" (was: press twice). Left / right or A pick the answer;
+    the question takes answers only once the key that opened it is up again (the pad's B reaches ImGui a frame
+    after the menu reads it from SDL: it opened the leave question and closed it at once, sdkmenu7).
+  - Live now: speakers (`audio_force_stereo` change callback reopens the SDL output, sdl_audio_driver
+    `ReopenStream`), DualSense HD haptics (`hid_dualsense_hd_haptics` callback detaches / attaches the last
+    DualSense), internal resolution in the SDK menu too (`Options::reset_gpu_context`; the list keeps to the
+    game's running mode, whose size another mode can't change live: the game sizes its buffers for its mode at
+    start), picture shape (`Options::apply_aspect_ratio`). Row tags in game: only RESTART, for what still needs it.
+  - Fixed on the way: a screen mode chosen in game was applied but not kept (SaveForNextStart saved the display
+    cvars before the deferred ApplyDisplay set them; now written from the choices: pcapply1 had
+    `fullscreen = false` after choosing BORDERLESS, pcapply2 `true`). Left / right on the focused row also before
+    ImGui shows its focus (a first d-pad press did nothing, sdkmenu5).
+  - Test: `--forza3_test_sdk_menu_ms=30000` opens the SDK menu over Forza; `--input_backend=sdl
+    --hid_virtual_pad=xbox360` lets the input script drive it; `--present_capture_interval_ms=500` pictures
+    include the menu. sdkmenu10 (tests/input/sdk_menu_apply.txt, focus row 5 = FPS counter): change, X, B
+    (unanswered), X, A = YES -> applied, saved; change, B -> question, RIGHT + A = NO -> put back, closed, file
+    keeps the applied value. sdkmenu11 (sdk_menu_defaults.txt): RESTORE DEFAULTS, YES -> defaults applied and
+    saved (borderless, counter off). pcspk1: Forza AUDIO, Speakers changed, X, YES -> "output opened again".
+
 
 The owner asked for PC Settings inside the game's own options, drawn by the game. Runs optmenu1-6,
 pausemenu1 (tests/input/profile_menu.txt, profile_pages.txt, pause_options.txt, from work/saves/after_intro1);

@@ -230,7 +230,7 @@ Entry FromModel(const Row& row) {
     e.row.label = "Internal resolution";
     e.row.help = "The size the game is drawn at, menus too; scaled to your screen. 1280 x 720 as on the "
                  "console; larger is sharper, smooths edges on top of the game's own 2x anti-aliasing and "
-                 "needs a faster GPU. Changes when you save: the picture stops for a moment while the "
+                 "needs a faster GPU. Changes when you apply: the picture stops for a moment while the "
                  "graphics are rebuilt.";
     e.row.choices.clear();
     e.model_index.clear();
@@ -471,6 +471,28 @@ PcPage PcCategoryPage(int category, bool defaults) {
     page.rows.push_back(std::move(e.row));
   }
   return page;
+}
+
+bool PcHasSettingChanges(int category, const std::vector<int>& indices) {
+  const std::vector<Entry> entries = Entries(category, false);
+  for (size_t i = 0; i < entries.size() && i < indices.size(); ++i) {
+    const Entry& e = entries[i];
+    if (!e.update && e.row.enabled && indices[i] != e.row.index && indices[i] >= 0 &&
+        indices[i] < int(e.row.choices.size())) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool PcHasUpdateAction(int category, const std::vector<int>& indices) {
+  const std::vector<Entry> entries = Entries(category, false);
+  for (size_t i = 0; i < entries.size() && i < indices.size(); ++i) {
+    if (entries[i].update && entries[i].row.enabled && indices[i] == 1 && entries[i].row.index != 1) {
+      return true;
+    }
+  }
+  return false;
 }
 
 PcApplyResult PcApplyCategory(int category, const std::vector<int>& indices) {

@@ -10,6 +10,8 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <thread>
+#include <chrono>
 
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
@@ -184,9 +186,47 @@ class Forza3App : public rex::ReXApp {
     });
     // GAME UPDATES (PC SETTINGS, SYSTEM): the check at start, when it's on.
     forza3::StartUpdateCheck(IsScriptedRun());
+    // Test only: the SDK's in-game settings menu over the game (forza3_test_sdk_menu_ms).
+    if (const int ms = rex::cvar::Query<int32_t>("forza3_test_sdk_menu_ms"); ms > 0 && imgui_drawer()) {
+      test_menu_thread_ = std::thread([this, ms]() {
+        std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+        app_context().CallInUIThreadDeferred([this]() { OpenSdkTestMenu(); });
+      });
+    }
+  }
+
+  void OpenSdkTestMenu() {
+    if (launcher_) {
+      return;
+    }
+    rex::ui::LauncherDialog::Options options;
+    options.title = "PC SETTINGS";
+    options.subtitle = "SDK in-game menu (test)";
+    options.settings_path = user_settings_path_;
+    options.defaults_path = rex::filesystem::GetExecutableFolder() / "forza3.toml";
+    options.in_game = true;
+    options.in_game_note = "Test menu.";
+    options.reset_gpu_context = [this]() {
+      return runtime() && runtime()->graphics_system() && runtime()->graphics_system()->RequestContextReset();
+    };
+    auto close = [this]() {
+      app_context().CallInUIThreadDeferred([this]() {
+        launcher_.reset();
+        SetGuestInputBlocked(false);
+        REXLOG_INFO("Test: SDK in-game menu closed");
+      });
+    };
+    launcher_ = std::make_unique<rex::ui::LauncherDialog>(
+        imgui_drawer(), window(), std::move(options), forza3::CheckGame,
+        [close](const std::filesystem::path&) { close(); }, close);
+    SetGuestInputBlocked(true);
+    REXLOG_INFO("Test: SDK in-game menu opened");
   }
 
   ~Forza3App() override {
+    if (test_menu_thread_.joinable()) {
+      test_menu_thread_.join();
+    }
     forza3::SetPcQuit({});
     forza3::SetPcSettingsModel(nullptr, {}, {});
   }
@@ -217,4 +257,5 @@ class Forza3App : public rex::ReXApp {
   std::filesystem::path user_settings_path_;
   std::unique_ptr<rex::ui::LauncherDialog> launcher_;
   std::unique_ptr<rex::ui::SettingsModel> settings_;
+  std::thread test_menu_thread_;
 };

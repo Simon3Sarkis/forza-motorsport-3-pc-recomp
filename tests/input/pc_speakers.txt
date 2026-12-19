@@ -1,0 +1,41 @@
+# AUDIO -> Speakers changed -> X -> YES: the sound output opens again with the new channel count (no restart).
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press DOWN 150
+81500 press DOWN 150
+83000 press DOWN 150
+84500 press DOWN 150
+86000 press DOWN 150
+87500 press DOWN 150
+89500 press A 150
+95000 press DOWN 150
+95800 press DOWN 150
+96600 press DOWN 150
+97400 press DOWN 150
+98200 press DOWN 150
+99000 press DOWN 150
+99800 press DOWN 150
+100600 press DOWN 150
+101400 press DOWN 150
+102200 press DOWN 150
+104000 press A 150
+104000 press A 150
+108000 press DOWN 150
+108800 press DOWN 150
+109600 press DOWN 150
+111000 press A 150
+114000 snap audio
+114500 press DOWN 150
+115300 press RIGHT 150
+116500 snap changed
+117000 press X 150
+118500 snap question
+119000 press A 150
+121500 snap applied
+122000 press LEFT 150
+123000 press X 150
+124500 press A 150
+127000 snap back
+128000 quit

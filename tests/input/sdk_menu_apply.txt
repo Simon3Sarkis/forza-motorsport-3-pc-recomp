@@ -1,0 +1,22 @@
+# SDK in-game PC SETTINGS menu (forza3_test_sdk_menu_ms=30000, options_menu_focus_row=5 = FPS counter,
+# hid_virtual_pad=xbox360): change, X -> "Apply these settings?", B leaves it unanswered, X + A (YES) applies;
+# change again, B -> the leave question, RIGHT + A (NO) puts it back and closes.
+0 log boot
+36000 snap open
+36500 press RIGHT 150
+38000 snap changed
+38500 press X 150
+40000 snap apply_question
+40500 press B 150
+42000 snap after_cancel
+42500 press X 150
+44000 press A 150
+46000 snap applied
+46500 press RIGHT 150
+47500 press B 150
+49000 snap leave_question
+49500 press RIGHT 150
+50500 snap leave_no_focus
+51000 press A 150
+53000 snap closed
+55000 quit
