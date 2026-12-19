@@ -731,12 +731,15 @@ nothing changes. src/forza3_widescreen.cpp. The game keeps its 1280 x 720 frame,
   (ui_squeeze_x), not shorten them (it needs a ui_squeeze_y in PlaceUiDraw, scissors included). Also the
   frame's lines are stretched 11 % (draw_resolution_scale has an X-only factor, not a Y one). Not done: an SDK
   change plus a round of same-spot checks; the bars keep every menu and HUD piece right meanwhile.
-- Open: the HUD's rear-view mirror (hood / bumper views) grows with the screen width: at 16:9 and 32:9 it
-  covers the same 34-66 % of the frame (wd_e0 / wd_e0b), so it is not among the squeezed 2D draws. Its picture
-  is not stretched because it comes through the widened main camera: in that view only one camera has the
-  16:9 aspect (2E54E600, the 3D view; wd_e0b cam log 08:44:43-46). So narrowing the quad alone would squash
-  its picture; the mirror's own projection has to be told apart from the main view's first.
-  tests/input/wide_e0_drawlog.txt logs one frame's draws in chase and in that view, to find the quad. 4:3 (bars);
+- **HUD rear-view mirror (hood / bumper views), 2026-12-19.** It grew with the screen width: at 16:9 and 32:9 it
+  covered the same 34-66 % of the frame (wd_e0 / wd_e0b). wdl_e0_16x9 (tests/input/wide_e0_drawlog.txt: one
+  frame's draws in chase, one in the mirror view): the mirror scene is drawn into its own 384 x 128 target with
+  its own projection (not the widened main camera, whose 16:9 is the only one replaced), then put on screen by
+  one quad, vertex shader FD5E9BBE6622BCC5 with pixel shader FD103DDE03710DCB (screen pixels: c0.x -2/1280,
+  c1.y 2/720; texture 384 x 128), drawn only in those views. That pair is now in the squeezed 2D list, centred
+  (`:c`), so the mirror keeps its 16:9 size in the middle. Checked wd_e0c_32x9 (hood view): the mirror is
+  as wide as at 16:9 (about 16 % of the 16:9 width), its picture no longer stretched. 21:9 not run.
+- Other open: replays at each shape (the same-spot script has none: a replay needs a finished race); 4:3 (bars);
   art past the menu stage's edges (the game draws none); replays not yet in the same-spot script.
 
 ## Anti-aliasing: why there is no 4x / 8x MSAA row (2026-12-17)

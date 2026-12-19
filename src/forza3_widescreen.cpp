@@ -71,7 +71,10 @@ constexpr const char* kUiVertexShaders =
     // screen, shown from a capture of its own first frames (a copy of a copy: squeezed twice it ended a
     // quarter wide, wload32log), drawn across as it is; its spinner inset at its place in the 16:9 middle.
     // The vertex shader is the bloom chain's too, so only with this pixel shader.
-    "2C53E1A563484076/6E57A6E305D5D69B:f";
+    "2C53E1A563484076/6E57A6E305D5D69B:f,"
+    // The HUD's rear-view mirror (hood / bumper views): its 384 x 128 picture (own projection, not widened)
+    // put on screen in screen pixels; only drawn in those views (wdl_e0_16x9 frames 10182 / 10840). Centred.
+    "FD5E9BBE6622BCC5/FD103DDE03710DCB:c";
 
 double g_camera_aspect = 0.0;  // the aspect given to the game's 16:9 cameras (0 = unchanged)
 std::atomic<uint32_t> g_main_camera{0};  // the last camera whose 16:9 aspect was replaced (the 3D view's)
