@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstdio>
 #include <future>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string_view>
@@ -16,6 +17,7 @@
 #include <fmt/format.h>
 
 #include <rex/cvar.h>
+#include <rex/input/active_device.h>
 #include <rex/logging.h>
 #include <rex/ui/overlay/launcher_overlay.h>
 
@@ -58,10 +60,11 @@ struct CvarRow {
   int category;
   const char* cvar;
   const char* label;
-  const char* help;
+  std::string help;
   std::vector<std::pair<const char*, const char*>> choices;  // {shown, cvar value}
   bool restart = false;
   bool locked = false;  // shown, not changeable (yet)
+  const char* default_value = nullptr;  // RESTORE DEFAULTS: Forza's default (forza3.toml), not the SDK's
 };
 
 const std::vector<CvarRow>& CvarRows() {
@@ -73,41 +76,52 @@ const std::vector<CvarRow>& CvarRows() {
                  "frame rate above. Console: 30 FPS there.",
                  {{"Console", "false"}, {"Full rate", "true"}}});
     r.push_back({kButtonsAndKeys, "mnk_mode", "Keyboard controls",
-                 "Play with the keyboard: the keys below stand for the controller's buttons.", off_on});
+                 "Drive with the keyboard (the keys below), next to any controller. In the menus the arrows "
+                 "or WASD move, Return or Space picks, Escape or Backspace goes back and Q / E change pages.",
+                 off_on, false, false, "true"});
+    r.push_back({kButtonsAndKeys, "mnk_steer_ramp_ms", "Keyboard steering",
+                 "How the steering keys turn the wheel: at once (full lock while a key is down), or over a "
+                 "moment as a stick would (and back to the centre as fast).",
+                 {{"Instant", "0"}, {"Smooth", "150"}, {"Smoother", "300"}}, false, false, "150"});
     r.push_back({kButtonsAndKeys, "mnk_mouse", "Mouse camera",
-                 "With keyboard controls on, the mouse moves the right stick (free look).", off_on});
+                 "With keyboard controls on, the mouse moves the right stick (free look).", off_on, false,
+                 false, "false"});
     struct Key {
       const char* cvar;
       const char* label;
       const char* help;
+      const char* default_value;  // as in config/forza3.runtime.toml (Forza Horizon 5's PC keys)
     };
-    // What each button does in the game's default controller layout (CONTROLLER LAYOUT, layout 1).
+    // The driving actions, with the controller button each key presses (CONTROLLER LAYOUT, layout 1).
     static constexpr Key kKeys[] = {
-        {"keybind_right_trigger", "Right trigger", "Gas."},
-        {"keybind_left_trigger", "Left trigger", "Brake."},
-        {"keybind_a", "A button", "Handbrake; select in the menus."},
-        {"keybind_b", "B button", "Shift up; back in the menus."},
-        {"keybind_x", "X button", "Shift down."},
-        {"keybind_y", "Y button", "Look straight back."},
-        {"keybind_left_shoulder", "Left bumper", "Clutch."},
-        {"keybind_right_shoulder", "Right bumper", "Switch camera."},
-        {"keybind_lstick_left", "Left stick left", "Steer left."},
-        {"keybind_lstick_right", "Left stick right", "Steer right."},
-        {"keybind_lstick_up", "Left stick up", "Up in the menus."},
-        {"keybind_lstick_down", "Left stick down", "Down in the menus."},
-        {"keybind_rstick_up", "Right stick up", "Free look."},
-        {"keybind_rstick_down", "Right stick down", "Free look."},
-        {"keybind_rstick_left", "Right stick left", "Free look."},
-        {"keybind_rstick_right", "Right stick right", "Free look."},
-        {"keybind_dpad_up", "D-pad up", "Toggle telemetry."},
-        {"keybind_dpad_down", "D-pad down", "Toggle telemetry."},
-        {"keybind_dpad_left", "D-pad left", "Left in the menus."},
-        {"keybind_dpad_right", "D-pad right", "Right in the menus."},
-        {"keybind_start", "Start", "Pause."},
-        {"keybind_back", "Back", "Rewind."},
+        {"keybind_right_trigger", "Gas", "The right trigger.", "W,Up"},
+        {"keybind_left_trigger", "Brake / reverse", "The left trigger.", "S,Down"},
+        {"keybind_lstick_left", "Steer left", "The left stick, left.", "A,Left"},
+        {"keybind_lstick_right", "Steer right", "The left stick, right.", "D,Right"},
+        {"keybind_a", "Handbrake", "The A button.", "Space"},
+        {"keybind_b", "Shift up", "The B button.", "E"},
+        {"keybind_x", "Shift down", "The X button.", "Q"},
+        {"keybind_left_shoulder", "Clutch", "The left bumper.", "Shift"},
+        {"keybind_right_shoulder", "Camera", "The right bumper: switch camera.", "Tab"},
+        {"keybind_y", "Look back", "The Y button.", "V"},
+        {"keybind_back", "Rewind", "The BACK button.", "R"},
+        {"keybind_start", "Pause", "The START button.", "Escape"},
+        {"keybind_dpad_up", "Telemetry", "D-pad up: telemetry on and its next page.", "T,PageUp"},
+        {"keybind_dpad_down", "Telemetry back", "D-pad down.", "PageDown"},
+        {"keybind_dpad_left", "D-pad left", "D-pad left.", "Comma"},
+        {"keybind_dpad_right", "D-pad right", "D-pad right.", "Period"},
+        {"keybind_rstick_up", "Look up", "The right stick, up (free look).", "Numpad8"},
+        {"keybind_rstick_down", "Look down", "The right stick, down.", "Numpad2"},
+        {"keybind_rstick_left", "Look left", "The right stick, left.", "Numpad4"},
+        {"keybind_rstick_right", "Look right", "The right stick, right.", "Numpad6"},
+        {"keybind_lstick_up", "Left stick up", "The left stick, up.", ""},
+        {"keybind_lstick_down", "Left stick down", "The left stick, down.", ""},
     };
     for (const Key& k : kKeys) {
-      r.push_back({kButtonsAndKeys, k.cvar, k.label, k.help, {}, false, true});
+      r.push_back({kButtonsAndKeys, k.cvar, k.label,
+                   std::string(k.help) + " Pick CHANGE, then press the new key or mouse button (Delete: "
+                                         "none, Escape: keep the old one).",
+                   {}, false, false, k.default_value});
     }
     r.push_back({kSystem, "user_language", "Language",
                  "The game's language, as the console's language setting.",
@@ -136,12 +150,17 @@ struct Entry {
   bool from_model = false;
   std::vector<int> model_index;   // from_model: choice -> the model row's choice
   std::vector<std::string> values;  // a cvar row: choice -> cvar value
+  bool key = false;           // a key binding: choice 0 = the keys (picked or as now), 1 = CHANGE
+  std::string current_value;  // key: the binding as it is now
 };
 
 std::mutex g_mutex;
 rex::ui::SettingsModel* g_model = nullptr;
 std::function<void(std::function<void()>)> g_run_in_ui;
 std::filesystem::path g_settings_path;
+// BUTTONS AND KEYS: keys picked on the page, not applied yet (cvar -> bind), and the row waiting for a key.
+std::map<std::string, std::string> g_keys_new;
+std::string g_keys_capturing;
 
 // Runs `task` on the UI thread and waits for it (a second at most: the game never hangs on it).
 bool InUi(std::function<void()> task) {
@@ -290,15 +309,29 @@ Entry FromCvar(const CvarRow& c, bool defaults) {
   e.row.label = c.label;
   e.row.help = std::string(c.help) + (c.restart ? " Applies the next time the game starts." : "");
   e.row.enabled = !c.locked;
-  const std::string value = CvarValue(c.cvar, defaults);
+  const std::string value = defaults && c.default_value ? std::string(c.default_value) : CvarValue(c.cvar, defaults);
   if (c.choices.empty()) {
-    // A key binding: the keys as they are ("Semicolon,Space" -> "SEMICOLON OR SPACE").
-    std::string keys = value.empty() ? std::string("None") : value;
+    // A key binding: the keys ("W,Up" -> "W OR UP"; picked on the page and not applied yet, if so), and
+    // CHANGE, which waits for the next key (PcKeyRowsPicked).
+    e.key = true;
+    e.row.key_row = true;
+    e.current_value = CvarValue(c.cvar, false);
+    std::string bind = value;
+    bool capturing = false;
+    if (!defaults) {
+      std::lock_guard lock(g_mutex);
+      if (auto it = g_keys_new.find(c.cvar); it != g_keys_new.end()) {
+        bind = it->second;
+      }
+      capturing = g_keys_capturing == c.cvar;
+    }
+    std::string keys = bind.empty() ? std::string("None") : bind;
     for (size_t p = keys.find(','); p != std::string::npos; p = keys.find(',')) {
       keys.replace(p, 1, " or ");
     }
-    e.row.choices.push_back(keys);
-    e.values.push_back(value);
+    e.row.choices = {keys, capturing ? "Press a key" : "Change"};
+    e.values = {bind, bind};
+    e.row.index = capturing ? 1 : 0;
     return e;
   }
   for (size_t i = 0; i < c.choices.size(); ++i) {
@@ -457,6 +490,12 @@ std::vector<PcRow> PcStatusRows(int category) {
   std::vector<Entry> entries;
   if (category == kSystem) {
     entries.push_back(FromUpdate());
+  } else if (category == kButtonsAndKeys) {
+    for (Entry& e : Entries(category, false)) {
+      if (e.key) {
+        rows.push_back(std::move(e.row));  // ForGameRow done in Entries
+      }
+    }
   }
   for (Entry& e : entries) {
     ForGameRow(e);
@@ -466,6 +505,13 @@ std::vector<PcRow> PcStatusRows(int category) {
 }
 
 PcPage PcCategoryPage(int category, bool defaults) {
+  if (!defaults && category == kButtonsAndKeys) {
+    // Opened (or applied): no keys picked on the page yet.
+    rex::input::CancelKeyCapture();
+    std::lock_guard lock(g_mutex);
+    g_keys_new.clear();
+    g_keys_capturing.clear();
+  }
   PcPage page{PcCategoryTitle(category), {}};
   for (Entry& e : Entries(category, defaults)) {
     page.rows.push_back(std::move(e.row));
@@ -477,6 +523,12 @@ bool PcHasSettingChanges(int category, const std::vector<int>& indices) {
   const std::vector<Entry> entries = Entries(category, false);
   for (size_t i = 0; i < entries.size() && i < indices.size(); ++i) {
     const Entry& e = entries[i];
+    if (e.key) {
+      if (e.values[0] != e.current_value) {
+        return true;
+      }
+      continue;
+    }
     if (!e.update && e.row.enabled && indices[i] != e.row.index && indices[i] >= 0 &&
         indices[i] < int(e.row.choices.size())) {
       return true;
@@ -512,6 +564,14 @@ PcApplyResult PcApplyCategory(int category, const std::vector<int>& indices) {
   for (size_t i = 0; i < entries.size() && i < indices.size(); ++i) {
     const Entry& e = entries[i];
     const int index = indices[i];
+    if (e.key) {
+      if (e.values[0] != e.current_value) {
+        REXLOG_INFO("PC SETTINGS: {} = '{}' (was '{}')", e.row.key, e.values[0], e.current_value);
+        rex::cvar::SetFlagByName(e.row.key, e.values[0]);
+        cvars.push_back(e.row.key);
+      }
+      continue;
+    }
     if (!e.row.enabled || index == e.row.index || index < 0 || index >= int(e.row.choices.size())) {
       continue;
     }
@@ -555,6 +615,10 @@ PcApplyResult PcApplyCategory(int category, const std::vector<int>& indices) {
       model->SaveAll();
     });
   }
+  if (category == kButtonsAndKeys) {
+    std::lock_guard lock(g_mutex);
+    g_keys_new.clear();
+  }
   if (!cvars.empty() && !settings_path.empty()) {
     std::vector<std::string_view> names(cvars.begin(), cvars.end());
     rex::cvar::SaveConfigValues(settings_path, names);
@@ -567,6 +631,58 @@ PcApplyResult PcApplyCategory(int category, const std::vector<int>& indices) {
               model_changes.size() + cvars.size(), restart ? ", restart needed" : "");
   result.restart = restart;
   return result;
+}
+
+void PcKeyRowsPicked(int category, const std::vector<int>& indices) {
+  if (category != kButtonsAndKeys) {
+    return;
+  }
+  const std::vector<Entry> entries = Entries(category, false);
+  for (size_t i = 0; i < entries.size() && i < indices.size(); ++i) {
+    const Entry& e = entries[i];
+    if (!e.key) {
+      continue;
+    }
+    std::string cvar = e.row.key;
+    std::unique_lock lock(g_mutex);
+    const bool waiting = g_keys_capturing == cvar;
+    if (indices[i] == 1 && !waiting) {
+      g_keys_capturing = cvar;
+      lock.unlock();
+      REXLOG_INFO("PC SETTINGS: {}: waiting for a key", cvar);
+      rex::input::CaptureNextKey([cvar](std::string bind) {
+        std::lock_guard lock(g_mutex);
+        if (g_keys_capturing != cvar) {
+          return;
+        }
+        g_keys_capturing.clear();
+        if (!bind.empty()) {
+          g_keys_new[cvar] = bind == "Delete" ? std::string() : bind;
+        }
+        REXLOG_INFO("PC SETTINGS: {}: key '{}'", cvar, bind.empty() ? "(kept)" : bind);
+      });
+      return;
+    }
+    if (indices[i] == 0 && waiting) {
+      g_keys_capturing.clear();
+      lock.unlock();
+      rex::input::CancelKeyCapture();
+    }
+  }
+}
+
+void PcResetKeys(int category) {
+  if (category != kButtonsAndKeys) {
+    return;
+  }
+  rex::input::CancelKeyCapture();
+  std::lock_guard lock(g_mutex);
+  g_keys_capturing.clear();
+  for (const CvarRow& c : CvarRows()) {
+    if (c.category == kButtonsAndKeys && c.choices.empty() && c.default_value) {
+      g_keys_new[c.cvar] = c.default_value;
+    }
+  }
 }
 
 namespace {

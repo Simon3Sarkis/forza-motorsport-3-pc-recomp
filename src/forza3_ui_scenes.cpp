@@ -3,8 +3,9 @@
 // The UI manager draws each active scene through sub_826FF8B0 (r3 = the scene; it calls the scene's vtable
 // +8), once per frame (slots3 log): a race shows only CHud (vtable 0x8201BC44); the pre-race menu
 // (CPreRace 0x820294C4), the pause menu (CPauseMenu 0x82027F64) and the other menus are scenes of their own
-// drawn with it or instead of it. While nothing but a HUD is drawn, the SDK keeps the HUD's corner pieces
-// at the wide picture's sides (ui_wide_hud); with any other scene on screen the 2D layer stays as laid out.
+// drawn with it or instead of it (a race session also draws 0x820217E4 throughout). While nothing but a HUD
+// is drawn, the SDK keeps the HUD's corner pieces at the wide picture's sides (ui_wide_hud); with any other
+// scene on screen the 2D layer stays as laid out.
 // The flag follows the guest's frames, so a change shows up to a frame or two late (fades, not seen).
 //
 // Slots of the scene classes (CForzaUIScene vtable 0x8201AC74; slots1/slots2 logs): +4 deactivate
@@ -24,14 +25,22 @@
 #include <rex/ppc/func.h>
 
 #include "generated/default/forza3_init.h"
+#include "forza3_keys.h"
 #include "forza3_widescreen.h"
 
 REXCVAR_DEFINE_BOOL(forza3_debug_log_scenes, false, "Forza 3/Debug",
                     "Log the set of UI scenes drawn (vtables) whenever it changes");
 
 namespace {
-// Scenes that are a HUD over the race: CHud, CReplayHud.
-constexpr uint32_t kHudScenes[] = {0x8201BC44, 0x82029A64};
+// Scenes of a race (hudsc1 log, tests/input/hud_map.txt; NOTES "HUD map"):
+constexpr uint32_t kHud = 0x8201BC44;        // CHud: place, laps, map, speedometer
+constexpr uint32_t kReplayHud = 0x82029A64;  // CReplayHud
+constexpr uint32_t kRaceHints = 0x820217E4;  // drawn all through a race session (pre-race, race, pause, photo
+                                             // mode); not yet named: most likely the hint line ("Use BACK to
+                                             // rewind the race") at the bottom
+constexpr uint32_t kTelemetry = 0x8201D124;  // d-pad telemetry (drawn instead of CHud, still driving)
+// Scenes that are a HUD over the race (with the hint line).
+constexpr uint32_t kHudScenes[] = {kHud, kReplayHud, kRaceHints};
 
 std::mutex g_mutex;
 std::set<uint32_t> g_frame;  // vtables of the scenes drawn so far this frame
@@ -49,9 +58,11 @@ bool IsHud(uint32_t vtable) {
 
 // A frame's scenes are known: only HUDs drawn -> the HUD to the sides.
 void EndFrame() {
-  bool hud_only = !g_frame.empty();
+  bool hud_only = g_frame.count(kHud) || g_frame.count(kReplayHud);
+  bool driving = g_frame.count(kHud) || g_frame.count(kTelemetry);
   for (uint32_t v : g_frame) {
     hud_only = hud_only && IsHud(v);
+    driving = driving && (v == kHud || v == kRaceHints || v == kTelemetry);
   }
   if (REXCVAR_GET(forza3_debug_log_scenes) && g_frame != g_last) {
     std::string list;
@@ -60,6 +71,8 @@ void EndFrame() {
     }
     REXLOG_INFO("scenes drawn:{}{}", list, hud_only ? " (HUD only)" : "");
   }
+  // Driving: the race HUD or telemetry, with nothing but 0x820217E4 (not the replay HUD: menu keys).
+  forza3::SetDrivingOnScreen(driving);
   g_last = g_frame;
   g_frame.clear();
   if (hud_only != g_hud_only) {

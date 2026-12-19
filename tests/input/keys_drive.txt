@@ -1,0 +1,30 @@
+# Part C: race_drive.txt's path with the keyboard only (key command = the SDK keyboard driver).
+# Title: Return (A in the menus); menus: Return; race: W gas, A / D steer; Escape pause, Escape back.
+0      log boot
+62000  key Return 150
+62500  snap title_after_return
+68000  key Return 150
+76000  key Return 150
+83000  key Return 150
+86000  snap showroom
+89000  key Return 150
+95000  key Return 150
+101000 key Return 150
+107000 key Return 150
+113000 key Return 150
+116000 snap prerace
+119000 key Return 150
+125000 key Return 150
+128000 log go
+128000 key W 9000
+131000 key A 1500
+133000 snap steer_left
+134000 key D 1500
+136000 snap steer_right
+138000 key Escape 150
+140000 snap pause
+141000 key Down 150
+142000 snap pause_down
+143000 key Escape 150
+145000 snap resumed
+146000 quit

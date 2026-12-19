@@ -51,3 +51,40 @@ async_shader_compilation = false
 # 60 FPS that looks uneven (owner's report 2026-12-18, "the frame rate does not feel smooth"). Automatic: 72 FPS,
 # 599 of 600 frames 2 refreshes (cad72), the game at its normal speed (live3, NOTES "Frame rate").
 frame_rate_even = true
+
+# Controllers and the keyboard (PC part C). SDL drives the pads, so a DualSense, DualShock 4, Switch Pro or Steam
+# pad is known as itself (the SDK's Windows default, XInput, sees Xbox pads only), and the prompts and cursor
+# follow the device used last (SDK input layer, GRAW 2's 08eec254).
+input_backend = 'sdl'
+
+# The keyboard always works next to a pad (no setting to turn on). Driving layout as Forza Horizon 5 on PC (its
+# default keys), with the arrows driving too; every key can be changed in PC SETTINGS > BUTTONS AND KEYS. In the
+# menus forza3_keys.cpp gives arrows / WASD, Return, Escape and Q / E their menu meanings instead.
+mnk_mode = true
+mnk_mouse = false                    # the mouse is for the menus, not the camera
+mnk_modifiers_exact = false          # Shift (clutch) held doesn't stop the other keys
+mnk_steer_ramp_ms = 150              # steering keys reach full lock over 0.15 s, as a stick (PC SETTINGS: Keyboard steering)
+keybind_right_trigger = 'W,Up'       # gas
+keybind_left_trigger = 'S,Down'      # brake / reverse
+keybind_lstick_left = 'A,Left'       # steer
+keybind_lstick_right = 'D,Right'
+keybind_lstick_up = ''
+keybind_lstick_down = ''
+keybind_lstick_press = ''
+keybind_a = 'Space'                  # handbrake (FH5: Space)
+keybind_b = 'E'                      # shift up (FH5: E)
+keybind_x = 'Q'                      # shift down (FH5: Q)
+keybind_y = 'V'                      # look back
+keybind_left_shoulder = 'Shift'      # clutch (FH5: Shift)
+keybind_right_shoulder = 'Tab'       # camera (FH5 / Forza Motorsport: Tab)
+keybind_rstick_up = 'Numpad8'        # free look (Forza Motorsport: the number pad)
+keybind_rstick_down = 'Numpad2'
+keybind_rstick_left = 'Numpad4'
+keybind_rstick_right = 'Numpad6'
+keybind_rstick_press = ''
+keybind_dpad_up = 'T,PageUp'         # telemetry (FH5: T, PageUp / PageDown)
+keybind_dpad_down = 'PageDown'
+keybind_dpad_left = 'Comma'
+keybind_dpad_right = 'Period'
+keybind_start = 'Escape'             # pause
+keybind_back = 'R'                   # rewind (FH5: R)

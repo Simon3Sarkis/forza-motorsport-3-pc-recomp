@@ -1,0 +1,48 @@
+# Performance overlay groundwork: every HUD state of a race, for the HUD map (NOTES "HUD map"). race_drive.txt's
+# path (no save), then: countdown, driving (full throttle into the first corner: wall / off-track messages),
+# telemetry pages (d-pad up), rewind (BACK), pause, photo mode. Run at 16:9 and at --aspect_ratio=32:9.
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+89000  press A 150
+95000  press A 150
+101000 press A 150
+107000 press A 150
+113000 press A 150
+116000 snap a_prerace
+119000 press A 150
+125000 press A 150
+125800 snap b_grid1
+126600 snap b_grid2
+127400 snap b_grid3
+128000 trigger R 1.0 26000
+130000 snap c_race1
+133000 snap c_race2
+136000 snap c_race3
+138000 press UP 150
+139500 snap d_telem1
+140000 press UP 150
+141500 snap d_telem2
+142000 press UP 150
+143500 snap d_telem3
+144000 press UP 150
+145500 snap d_telem4
+146000 press DOWN 150
+147500 snap d_telem5
+150000 snap e_race4
+151000 press BACK 150
+152000 snap f_rewind1
+153500 snap f_rewind2
+155000 snap f_rewind3
+157000 press A 150
+158500 snap f_rewind4
+160000 press START 150
+161500 snap g_pause
+162000 press DOWN 150
+162500 press DOWN 150
+163500 press A 150
+166000 snap h_photo1
+168000 snap h_photo2
+169000 quit

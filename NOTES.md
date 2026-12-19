@@ -1034,6 +1034,157 @@ Owner's choice: DLSS / XeSS are not shipped (licences above); the player gets th
   PCs). Valid against the schema (WSL jsonschema); not yet tried in RecompLauncher. XeSS has no launcher input
   type: in-game only. Linux files (libnvidia-ngx-dlss.so) not handled yet.
 
+## Keyboard and controllers, part C step 1 (owner's round 3 "C", 2026-12-19)
+
+SDK: GRAW 2's input layer taken onto `forza3` (08eec254 automatic switching / prompt sets / paddles / bindings page;
+GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488dcde0 mouse-menu hooks; 2044d462;
+70b45b74 background virtual pad; 19f5d606 key capture; dc48749d mnk_invert_y). Two conflicts kept both sides
+(launcher_overlay.h Options; mnk driver: GRAW 2's wheel code, Top Spin 3's taken / held keys). New on `forza3`:
+`mnk_steer_ramp_ms` and test keys answering a key capture (below).
+- **Config** (config/forza3.runtime.toml): `input_backend = 'sdl'` (pads known as themselves, prompts and cursor
+  follow the device), `mnk_mode = true` (the keyboard always works next to a pad), and a driving layout taken from
+  Forza Horizon 5's PC defaults (its keyboard page, magicgameworld.com; Forza Motorsport 2023's needs a number
+  pad): W / Up gas, S / Down brake, A / D and Left / Right steer, Space handbrake, E / Q shift up / down, Shift
+  clutch, Tab camera, V look back, R rewind, Escape pause, T / PageUp / PageDown telemetry, number pad free look.
+  The same defaults are in src/forza3_pc_settings.cpp (RESTORE DEFAULTS), keep both in step.
+- **Menus** (src/forza3_keys.cpp, switch `forza3_keyboard_menus`, default on): the driving layout is wrong in the
+  menus (W is the gas, E is B = back, Escape is START). While anything but the race HUD / telemetry is drawn
+  (src/forza3_ui_scenes.cpp), arrows / WASD press the d-pad, Return / Space A, Escape / Backspace / right click B,
+  Q / PageUp LB, E / PageDown RB, F X (APPLY on PC SETTINGS pages), wheel up / down the d-pad; with no scene at
+  all (movies) Return / Space / Escape press START (the intro skips on START only). A key keeps the button it
+  started with until let go, and a key held across a switch (Escape opening the pause menu) does nothing until
+  let go. Uses the SDK's TakeKey / KeyDown / HoldButtons.
+- **Keyboard steering**: keys are on / off, a stick is not. `mnk_steer_ramp_ms` (SDK, default 0) moves the left
+  stick's X to full over that time and back as fast; Forza sets 150 (PC SETTINGS, BUTTONS AND KEYS, "Keyboard
+  steering": Instant / Smooth / Smoother = 0 / 150 / 300). Not measured against a pad's feel yet: the owner's
+  drive decides the default.
+- **PC SETTINGS, BUTTONS AND KEYS**: each key row is named for its action (GAS, BRAKE / REVERSE, ...; the help
+  says which pad button). Right on a row = CHANGE: the next key, mouse button or wheel notch becomes its key
+  (`rex::input::CaptureNextKey`; Delete = none, Escape keeps the old one); applied with the page (X / F, the
+  "APPLY THESE SETTINGS?" question), RESTORE DEFAULTS puts Forza's layout back. SDK: InjectKey (input scripts'
+  `key`) now answers a waiting capture as a typed key does, so this can be tested by script.
+- **Measured** (tests/input/keys_drive.txt, keys_rebind.txt; keyboard only, RTX 4090):
+  - keys7: intro skipped with Return, menus with Return to the race, W drives, A / D steer (steer_left /
+    steer_right), Escape opens the pause menu and it stays open, Down moves in it, Escape resumes ("keys: driving
+    off screen" / "menu buttons 0002" / "2000" / "driving keys").
+  - keys8: BUTTONS AND KEYS, GAS -> PRESS A KEY -> G -> F -> "APPLY THESE SETTINGS?" -> Return: `keybind_right_trigger
+    = 'G'` in the run's forza3.user.toml; BRAKE -> PRESS A KEY -> Escape: kept 'S,Down'.
+- **Found on the way:** every race session draws scene 820217E4 next to CHud, so "only the HUD drawn" was never
+  true in hud_map's race (the wide HUD stayed in the middle at 32:9, hud329). Fixed for both uses (HUD map
+  section).
+- **Not done yet (next):** the mouse in the menus (pointing and clicking the game's own rows, as Top Spin 3's
+  text-hook approach), keyboard prompts (the game's button pictures are textures, UI4/A_Button_F3.xds and the
+  rest in Media/UI/Textures.zip: swap them for key caps drawn at run time while the keyboard is in use), and the
+  controllers' own button pictures (PlayStation, Nintendo). No real controller here: DualSense / Switch Pro /
+  Steam checks go to the owner.
+
+## Performance overlay groundwork: HUD map, theme, font (owner's round, 2026-12-19)
+
+For the SDK's shared performance overlay (branch `perf-overlay`, RECOMP_BRIEF "Owner's additions (2026-12-19)"):
+where Forza 3's HUD is, so the overlay never covers it, the box style, and the game's font. Pictures: work/snaps/
+hud169, hud329 (tests/input/hud_map.txt, new profile's first race, Montserrat) and the earlier wtour169b / wtour21a /
+wtour32b (wide_tour.txt, save after_intro1, Ladera). RTX 4090.
+
+### Screen kinds, from the UI scenes drawn (hudsc1 log, `forza3_debug_log_scenes`)
+The game side knows each frame's scenes (src/forza3_ui_scenes.cpp), so it can hand the overlay the right list:
+| Kind | Scenes (vtables) |
+|---|---|
+| Race, driving | CHud 8201BC44 + 820217E4 (drawn through the whole race session, not yet named) |
+| Telemetry (d-pad, still driving) | 8201D124 + 820217E4 (instead of CHud) |
+| Rewinding (BACK) | 82026FFC + 820217E4 |
+| Pause | CPauseMenu 82027F64 + 820217E4 |
+| Photo mode | 820282E4 + 820217E4 (+ 820227B4 for its popups) |
+| Pre-race | CPreRace 820294C4 + 820217E4 |
+| Replay | CReplayHud 82029A64 |
+| Menus, title, loading | other scenes (title 8202A354, main menus 8201D524, ...); movies: no scene at all |
+
+### HUD rectangles, as fractions of the 16:9 picture (x0, y0) - (x1, y1)
+Measured on 1280 x 720 pictures, a few pixels of margin added. Elements that change size (the map follows the
+track's shape, the lap block grows a second row) are given at their largest seen.
+| Kind | Element | Rectangle | Anchor |
+|---|---|---|---|
+| Race | Place ("8/8 PLACE") | 0.04, 0.03 - 0.28, 0.11 | left |
+| Race | Laps, race time, lap time | 0.74, 0.03 - 0.95, 0.15 | right |
+| Race | Track map | 0.04, 0.74 - 0.21, 0.94 | left |
+| Race | Speedometer, gear, speed, assist letters | 0.78, 0.69 - 0.96, 0.97 | right |
+| Race | Start countdown digit | 0.90, 0.57 - 0.96, 0.68 | right |
+| Race | Hint line ("Use BACK to rewind the race") | 0.32, 0.92 - 0.68, 0.98 | centre |
+| Race, cockpit view | Rear-view mirror (3D, but don't cover it) | 0.81, 0.08 - 1.00, 0.26 | right |
+| Telemetry | Frame: top tabs 0.05,0.04-0.95,0.11; left column 0.05,0.11-0.17,0.90; right column 0.83,0.11-0.95,0.72; bottom bar 0.05,0.90-0.95,0.97 | 0.05, 0.04 - 0.95, 0.97 | centre |
+| Rewinding | Bar along the bottom | 0.03, 0.93 - 0.96, 0.99 | centre |
+| Pause | Title 0.05,0.06-0.27,0.13; list 0.06,0.27-0.25,0.66; standings 0.28,0.23-0.95,0.66; button help 0.06,0.91-0.30,0.96 | | left |
+| Photo mode | Scales and readouts: left 0.04,0.10-0.08,0.98; right 0.92,0.10-0.96,0.98; top readouts 0.04,0.10-0.96,0.15; bottom help and angles 0.04,0.92-0.96,0.99 | | centre |
+| Pre-race | Title, list 0.03,0.06-0.25,0.90; button help 0.03,0.95-0.20,0.99 (the rest is the 3D view) | | left |
+| Menus | Left panel or full layouts; button help along the bottom, 0.03,0.90-0.60,0.98; top band 0.00,0.00-1.00,0.12 on some (SEASON PLAY) | | |
+
+**Free areas** (16:9): race: the right edge under the lap block, 0.80,0.16 - 0.96,0.55, and the left edge under
+the place, 0.04,0.12 - 0.20,0.72. Telemetry: inside its frame, 0.18,0.12 - 0.82,0.88 (3D view). Pause, pre-race,
+menus, loading and title: the top-right corner, 0.75,0.03 - 0.96,0.20 (loading: track picture starts at y 0.15 on
+the right half; keep the box within 0.03 - 0.14 there). Photo mode: inside the scales, 0.09,0.16 - 0.91,0.90.
+
+### Other shapes
+- **Narrower than 16:9 (16:10, 4:3, small windows of that shape):** Forza keeps a 16:9 picture with bars
+  (forza3_widescreen, as the console). Output y = bar + y x (picture height / output height), x unchanged;
+  16:10: y_out = 0.05 + 0.9 y. The bars are free. A small window of any shape: the same fractions (the
+  presenter scales the picture); only the box's own size in pixels changes, so it must keep a minimum
+  readable size and still stay in the free area (shrink the Advanced panel to Basic if it doesn't fit).
+- **Wider (21:9, 32:9, `aspect_ratio`):** all 2D stays a 16:9 layer in the middle, s = (16/9) / shape wide:
+  x_out = 0.5 + (x - 0.5) s. Exception, the race HUD with `wide_hud` (default on, "HUD in the corners"): while
+  only HUD scenes are drawn, pieces whose centre is in the outer zones keep their distance to the nearer side in
+  picture heights and their size: left-anchored x_out = x s, right-anchored x_out = 1 - (1 - x) s (measured:
+  place 0.045-0.20 at 21:9 and 0.031-0.133 at 32:9, from 0.047-0.27; speedometer 0.84-0.963 and 0.895-0.975).
+  The hint line and the countdown stay with the middle layer. Everything else (telemetry, pause, photo mode,
+  pre-race, menus) is the middle layer. So the sides outside the middle 16:9 are free in every kind but the race
+  HUD's corners: at 32:9, 0.00 - 0.25 and 0.75 - 1.00 across, except the corner pieces.
+- **Fixed in this round:** the race session's extra scene 820217E4 kept "only a HUD drawn" false in every race
+  (hud329: the HUD stayed in the middle at 32:9 with wide_hud on; the earlier wtour runs had passed in a race
+  where that scene was not drawn yet). It now counts as part of the HUD (src/forza3_ui_scenes.cpp); hud329b: the
+  corner pieces at the sides again at 32:9, telemetry / pause / photo mode in the middle.
+
+### Default corner, and where it moves
+- **Default: top right.** Free in the menus, title, loading, pre-race, pause and replays. In a race the lap
+  block is there: the box goes just under it on the right edge (0.96 right, 0.16 top, room down to 0.55); with
+  telemetry up, inside the frame's top right (0.82 right, 0.12 top); in photo mode inside the right scale (0.91
+  right, 0.16 top). On wide shapes the same, in output fractions from the rules above (32:9 race with wide_hud: the
+  lap block's lower edge, 0.975 right edge; without wide_hud: the free side band, 0.97 right, 0.03 top).
+- The Advanced panel (graph and ten values) is ~0.18 wide x 0.36 high at 16:9 at the HUD's text size: it fits in
+  every free area above (race right edge 0.16 x 0.39). If a kind's free area is smaller than the box, show Basic
+  there.
+
+### Theme (owner: "a small white box with black border and the letters are in black but matches the aesthetic of
+the hud elements")
+From the HUD's own pieces (c_race1, telemetry, lap block): flat panels with square corners, no rounding, no
+shadow; text in capitals for labels and figures in the same face ("LAPS", "PLACE", "race"/"lap" in small lower
+case under the time).
+- Box: white (#FFFFFF) at ~90 % opacity (the HUD's panels are see-through), square corners, 1 px black border at
+  720p (#000000, scales with the picture: 2 px at 1440p, 3 px at 2160p).
+- Text: black (#000000). Figures at the race time's size (00:05.479: digits 13 px tall at 720p, 0.018 of the
+  picture height, measured on c_race1); labels at the "LAPS" size (capitals 11 px, 0.015) or the small lower-case
+  "race" / "lap" size under the time. Basic is one line: "60 FPS".
+- Spacing: the lap block's: inner padding ~0.007 of the height (5 px at 720p) left/right and ~0.004 top/bottom,
+  rows ~0.022 apart; the box keeps the HUD's outer margin, 0.03 from the top and 0.04 from the side of the 16:9
+  picture.
+- Graph: a thin black line (1 px at 720p) on the white box, with the 16.7 ms line in the HUD's red (the tach's
+  red zone: #F80000 at its brightest, #A81010 shaded, sampled on c_race1) so it reads as Forza's.
+
+### Font (the game's own, never shipped)
+- The HUD's text is the game's vector fonts in the player's files: `Media/UI/Fonts.zip` on disc 1 (in the
+  install, `<game>/Media/UI/Fonts.zip`). The zip's entries are LZX-compressed (method 21, XMemCompress; the SDK
+  has `lzx_decompress`, Forza's tools/zip_lzx_extract.py does the framing). fontmap.xml in the same zip maps the
+  names the UI uses to five faces: A, B, D, E ("A_Endurance" / "A_Helvetica" and so on all map to A..E) plus SYM
+  (symbols) and the DG1-5 digital gauges' faces (arial, lcd, moire, pf_ronda, quartz).
+- Format: `<x>_vector_aa.dt`, a Turn 10 "CAFF 21.11.05.0034" container with a `vfont 12.07.06.0035` header and
+  two sections, `.data` (46 KB in d_vector_aa.dt: glyph tables) and `.gpu` (1.9 MB: vertex data). The glyphs are
+  ready-made triangle meshes drawn by the game's text shader (anti-aliased edges, hence "_aa"), not outlines.
+- Which face the HUD uses is not measured yet (PLACE / LAPS / the figures look like one face; to confirm: log the
+  font of the HUD's text draws).
+- Loading at run time, two ways: (1) read the face's .dt from the player's Fonts.zip at start (LZX, then the
+  .data glyph table and the .gpu meshes), rasterise the needed glyphs (digits, a few letters) into a small atlas
+  once, draw from that; (2) at install, write that atlas into the install folder, never into the repo. The
+  .data / .gpu layout still has to be read (not done). Fallback: the SDK's plain font when the file is missing or
+  unreadable. Other CJK languages use bitmap fonts (Media/UI/Fonts, *_charlist.ini); the overlay only needs
+  digits and Latin letters, so face D or A is enough in every language.
+
 ## Test loop
 
 - `tools/iterate.ps1 [-RunSeconds N] [-SkipCodegen] [-SkipBuild]`: codegen, build, copy DLLs + config, junction
@@ -1057,6 +1208,12 @@ Owner's choice: DLSS / XeSS are not shipped (licences above); the player gets th
 - Identity tools: `tools/xex_info.py <xex>`, `tools/stfs_info.py <package>`.
 
 ## Tried and wrong
+
+- Keyboard layer: "driving" = CHud is the only scene drawn: never true in a race (scene 820217E4 is drawn with it,
+  keys1-keys3: W pressed the d-pad in the race). Driving = CHud or telemetry with only 820217E4 beside it.
+- Keyboard layer: Return = A at the intro movie: the movie skips on START only, so every later key was one screen
+  off (keys1, keys2). And the press that skipped the movie turned into an A as the title appeared (keys4): keys
+  keep their first button now.
 
 - Road streaks: `readback_resolve=full` - fixes the strips but stalls on every resolve (bake 0.4 -> 3.7 s, the
   drive scripts drift). `readback_resolve_force_length=65536` - no effect: in the SDK that path sets

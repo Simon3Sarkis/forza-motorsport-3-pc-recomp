@@ -1,0 +1,53 @@
+# Part C: PC SETTINGS > BUTTONS AND KEYS with the keyboard only (save after_intro1, as pc_apply.txt).
+# Rows: keyboard controls, keyboard steering, mouse camera, then Gas. Gas row -> Right (CHANGE, waits for a key) -> G -> F (APPLY) -> Return (YES). Then the Brake row: CHANGE ->
+# Escape keeps it. Then Escape leaves. A snap after each step; the log names the keys.
+0 log boot
+62000 key Return 150
+68000 key Return 150
+74000 key Return 150
+80000 key Down 150
+81500 key Down 150
+83000 key Down 150
+84500 key Down 150
+86000 key Down 150
+87500 key Down 150
+89500 key Return 150
+95000 key Down 150
+95800 key Down 150
+96600 key Down 150
+97400 key Down 150
+98200 key Down 150
+99000 key Down 150
+99800 key Down 150
+100600 key Down 150
+101400 key Down 150
+102200 key Down 150
+104000 key Return 150
+107500 snap list
+108000 key Down 150
+108800 key Down 150
+109600 key Down 150
+110400 key Down 150
+111200 key Down 150
+112500 key Return 150
+116000 snap keys_page
+116500 key Down 150
+117000 key Down 150
+117500 key Down 150
+118500 snap gas_row
+119000 key Right 150
+120500 snap waiting
+121000 key G 150
+122500 snap captured
+123000 key F 150
+124500 snap apply_question
+125000 key Return 150
+127500 snap applied
+128000 key Down 150
+129000 key Right 150
+130500 snap brake_waiting
+131000 key Escape 150
+132500 snap brake_kept
+133000 key Escape 150
+135000 snap left
+136000 quit

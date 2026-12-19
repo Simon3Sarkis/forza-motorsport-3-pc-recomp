@@ -679,6 +679,7 @@ REX_HOOK_RAW(sub_823684B0) {
   if (kind != 1 || !list || source != list + 8) {
     __imp__sub_823684B0(ctx, base);
     forza3::PcPage page;
+    int category;
     {
       std::lock_guard lock(g_mutex);
       auto it = g_open.find(screen);
@@ -686,9 +687,23 @@ REX_HOOK_RAW(sub_823684B0) {
         return;
       }
       page = it->second.page;
+      category = it->second.category;
     }
     Guest g(ctx, base);
     UpdateLocks(g, screen, page);
+    if (ScreenNumber(base, screen) == kPageScreen) {
+      // BUTTONS AND KEYS: a key row set to CHANGE waits for a key. The stored rows take the indices, so the
+      // status redraw (below) sees the row's change once the key comes (or the wait ends).
+      const std::vector<int> indices = RowIndices(g, screen);
+      forza3::PcKeyRowsPicked(category, indices);
+      std::lock_guard lock(g_mutex);
+      auto it = g_open.find(screen);
+      if (it != g_open.end()) {
+        for (size_t i = 0; i < indices.size() && i < it->second.page.rows.size(); ++i) {
+          it->second.page.rows[i].index = indices[i];
+        }
+      }
+    }
     return;
   }
   forza3::PcRow row;
@@ -722,6 +737,7 @@ void ResetRows(Guest& g, uint32_t screen) {
     open = it->second;
   }
   const forza3::PcPage defaults = forza3::PcCategoryPage(open.category, true);
+  forza3::PcResetKeys(open.category);
   const uint32_t model = g.Load(screen + 376);
   if (!model) {
     return;
@@ -880,7 +896,7 @@ REX_HOOK_RAW(sub_82368C18) {
 }
 
 // Screen update (vtable +96, every frame): rows whose state changes on their own (a download's
-// progress, game updates) are redrawn when it has changed, about twice a second.
+// progress, game updates, a key row that got its key) are redrawn when it has changed, every 10 frames.
 REX_HOOK_RAW(sub_82362908) {
   const uint32_t screen = ctx.r3.u32;
   __imp__sub_82362908(ctx, base);
@@ -892,7 +908,7 @@ REX_HOOK_RAW(sub_82362908) {
   {
     std::lock_guard lock(g_mutex);
     auto it = g_open.find(screen);
-    if (it == g_open.end() || it->second.screen != kPageScreen || ++it->second.ticks % 30 != 0) {
+    if (it == g_open.end() || it->second.screen != kPageScreen || ++it->second.ticks % 10 != 0) {
       return;
     }
     category = it->second.category;
@@ -915,7 +931,8 @@ REX_HOOK_RAW(sub_82362908) {
   for (const forza3::PcRow& s : status) {
     for (size_t i = 0; i < page.rows.size() && i < count; ++i) {
       forza3::PcRow& r = page.rows[i];
-      if (r.key != s.key || (r.choices == s.choices && r.enabled == s.enabled && r.help == s.help)) {
+      if (r.key != s.key ||
+          (r.choices == s.choices && r.enabled == s.enabled && r.help == s.help && (!s.key_row || r.index == s.index))) {
         continue;
       }
       const uint32_t row = g.Load(begin + 4 * uint32_t(i));

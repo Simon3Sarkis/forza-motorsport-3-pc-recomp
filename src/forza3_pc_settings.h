@@ -23,6 +23,7 @@ struct PcRow {
   std::vector<std::string> choices;
   int index = 0;
   bool enabled = true;
+  bool key_row = false;  // BUTTONS AND KEYS: a key binding (choices: its keys, CHANGE)
   // Locked while row `lock_row` of the same page shows one of `lock_choices`.
   int lock_row = -1;
   std::vector<int> lock_choices;
@@ -60,6 +61,12 @@ bool PcHasUpdateAction(int category, const std::vector<int>& indices);
 // The rows of a category whose state changes on its own (game updates), as they are now:
 // the open page redraws them when they differ (matched by key).
 std::vector<PcRow> PcStatusRows(int category);
+
+// BUTTONS AND KEYS: the page's row values changed. A key row set to CHANGE waits for the next key, mouse
+// button or wheel notch (shown on the row once it comes, applied with the page); back to its keys: stops
+// waiting. RESTORE DEFAULTS: every key row to its default (applied with the page).
+void PcKeyRowsPicked(int category, const std::vector<int>& indices);
+void PcResetKeys(int category);
 
 // QUIT and "restart now": how the app closes its window (set by the app).
 void SetPcQuit(std::function<void()> quit);
