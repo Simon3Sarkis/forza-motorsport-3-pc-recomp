@@ -1162,9 +1162,28 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
 - **Found on the way:** every race session draws scene 820217E4 next to CHud, so "only the HUD drawn" was never
   true in hud_map's race (the wide HUD stayed in the middle at 32:9, hud329). Fixed for both uses (HUD map
   section).
-- **Mouse (2026-12-19):** right click = B (back), wheel = up / down, left click = A on the focused row (only with
-  the pointer over the game). Pointing at a row does not move the focus yet: Forza's menus are Anark scenes, and
-  where each row is drawn has not been read (Top Spin 3 does it from its text-draw hook). Open.
+- **Mouse (2026-12-19):** right click = B (back), wheel = up / down, left click = A (only with the pointer over
+  the game). Pointing at a row of a menu list moves the focus there (`forza3_mouse_rows`, on, PC SETTINGS row;
+  src/forza3_menu_mouse.cpp), with the game's own d-pad presses one at a time; a click on another row goes there
+  first, then picks it. How (read and measured, see the entries below for the way there):
+  - CAnimatedScrollingListCtrl (vtable 8202F4AC): row count +138, focused row +140 (-1 while another list has
+    the focus; mp5: it counts 0..6 with the pause menu's DOWN presses), rows (CButtonText, 820199E4) in the
+    vector at +11C. Its per-frame call is vt+40, sub_82423880 (hooked).
+  - A control's node point: as sub_8270F910 / sub_8270F970 read it (handle sub_823159C8 <- sub_827136F0 from the
+    node at control+40, sub_826FD2D8 / sub_826FD350, size sub_826FD3C8; units 1280 x 720 from the centre, y up).
+    The first such read in a call returns the reader's fallback (-1.0e29, or a NaN), every later one the real
+    point (mr3: read 1 fallback, read 2 -554, 160, the game's own vt+44 / vt+48 also the fallback when first);
+    so a read is made and dropped first. Rows' nodes are groups: size 0, and their scene objects' own boxes
+    (+188 min, +200 max, as Anark's calculateBoundingBox sub_82733D08 reads them) are empty (mr5, pr2).
+  - So where the point sits in the row was measured per layout from the focus bar in snaps: the pause menu (list
+    node x -554): the row's top left (bar x 86..313, y 269..299 for row 2's point 86, 268; mp7); the option
+    pages (list node x -161: PC SETTINGS, HUD, ...): the category text's right end at the row's middle (bar x
+    86..806, y 202..232 for the point 479, 216.5; pr1, mr4). Row spacing comes from the rows (34 on the pause
+    menu and PC SETTINGS, 32 on the HUD page). Lists of another layout are left to the keys and the click.
+  - PC SETTINGS keeps 12 rows for 7 shown; presses stop when one moves the focus away (a wrap) or twice not
+    nearer, so a hidden row is not chased.
+  - A new list under a resting pointer keeps its focus: only a move after it appears points (mr3's pause menu
+    opened on REWIND under the desktop's own cursor).
   - Read so far (2026-12-19): the Anark runtime keeps its own mouse support: event names onMouseOver /
     onMouseDown / onMouseClick ... (8209F434), Lua functions getMousePosition (sub_8272B338: player, vt+84 ->
     vt+64 -> vt+4 gives a 164-byte input block, x and y its first two floats) and calculateBoundingBox
@@ -1178,9 +1197,10 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
     buttons; vt+16 keys) is never given a mouse by the game: its block stays zero (mp2). Fed the pointer every
     frame (`forza3_debug_anark_mouse`, test only; mp3, tests/input/race_pause_pointer.txt, pixels from the top
     left and from the centre with y up): the block holds it, but the pause menu's focus stays on RESUME with the
-    pointer over RESTART, AUDIO, REWIND or QUIT. The scenes don't hit-test their rows themselves. Next: the
-    list's focus index and its rows' nodes from the list code (CAnimatedScrollingListCtrl), then move the focus
-    with up / down presses as Top Spin 3 does.
+    pointer over RESTART, AUDIO, REWIND or QUIT. The scenes don't hit-test their rows themselves (so the focus
+    is moved with d-pad presses, above).
+  - The probe's 2-second dump once read a list freed by a page change (a guest access violation, mr3, probe
+    only); it now reads only objects seen in the last 100 ms.
 - **Controllers' own pictures** (PlayStation, Nintendo): not done. No real controller here: DualSense / Switch
   Pro / Steam checks go to the owner.
 

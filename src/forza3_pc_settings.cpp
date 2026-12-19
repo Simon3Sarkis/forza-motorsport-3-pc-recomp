@@ -106,6 +106,10 @@ const std::vector<CvarRow>& CvarRows() {
                  "controller's buttons (cross, circle, square, triangle; Nintendo's letters). Off = Xbox "
                  "buttons, as on the console.",
                  off_on, false, false, "true"});
+    r.push_back({kButtonsAndKeys, "forza3_mouse_rows", "Mouse on menu rows",
+                 "With keyboard controls on, pointing at a row of a menu list moves the selection there; a "
+                 "click picks it. Off = the mouse only clicks the selected row, scrolls and goes back.",
+                 off_on, false, false, "true"});
     r.push_back({kButtonsAndKeys, "mnk_mouse", "Mouse camera",
                  "With keyboard controls on, the mouse moves the right stick (free look).", off_on, false,
                  false, "false"});

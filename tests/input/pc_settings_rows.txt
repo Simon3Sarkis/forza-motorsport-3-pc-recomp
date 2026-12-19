@@ -1,0 +1,37 @@
+# MY PROFILE -> PC SETTINGS (as pc_settings_quick.txt), then the mouse pointer over the category rows
+# (forza3_mouse_rows): the focus should follow it (also over the value column), stay put with the pointer on
+# the description panel, and stop (not cycle) with it below SYSTEM over the page's hidden rows.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press DOWN 150
+81500 press DOWN 150
+83000 press DOWN 150
+84500 press DOWN 150
+86000 press DOWN 150
+87500 press DOWN 150
+89500 press A 150
+95000 press DOWN 150
+95800 press DOWN 150
+96600 press DOWN 150
+97400 press DOWN 150
+98200 press DOWN 150
+99000 press DOWN 150
+99800 press DOWN 150
+100600 press DOWN 150
+101400 press DOWN 150
+102200 press DOWN 150
+104000 press A 150
+108000 snap list
+108500 pointer 0.300 0.348
+110000 snap p_row1
+110500 pointer 0.300 0.442
+112000 snap p_row3
+112500 pointer 0.750 0.300
+114000 snap p_panel_stays3
+114500 pointer 0.550 0.348
+116000 snap p_value_row1
+116500 pointer 0.300 0.680
+119000 snap p_hidden_row
+119500 quit

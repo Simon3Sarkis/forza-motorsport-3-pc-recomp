@@ -1,0 +1,35 @@
+# race_pause.txt to the pause menu (8 rows, 34 menu units apart from y 200), then the mouse pointer over
+# rows (forza3_mouse_rows): the focus should follow it, not move with the pointer beside the list, and a
+# left click on another row should go there and pick it (HUD: its options page).
+0      log boot
+62000  press START 150
+68000  press A 150
+76000  press A 150
+83000  press A 150
+86000  snap showroom
+89000  press A 150
+95000  press A 150
+101000 press A 150
+104000 snap loading
+107000 press A 150
+113000 press A 150
+116000 snap prerace
+119000 press A 150
+125000 press A 150
+128000 trigger R 1.0 6000
+135000 press START 150
+137000 snap pause0
+138000 pointer 0.156 0.347
+139500 snap r_restart
+140000 pointer 0.156 0.442
+141500 snap r_audio
+142000 pointer 0.156 0.631
+143500 snap r_quit
+144000 pointer 0.156 0.300
+145500 snap r_resume
+146000 pointer 0.500 0.536
+147500 snap r_beside
+148000 pointer 0.156 0.489
+148100 key LMB 120
+150500 snap r_click_hud
+151000 quit

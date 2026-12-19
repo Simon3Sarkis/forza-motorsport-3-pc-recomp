@@ -1,11 +1,12 @@
 // forza3 - testing: what the game's menu lists hold, to point at menu rows with the mouse.
 //
 // With forza3_debug_menu_probe on, the menu-row controls (CMenuListItemCtrl, vtable 82031D84) and the
-// scrolling lists (CAnimatedScrollingListCtrl, 8202F4AC) are noted from their virtual calls; every 2 s the log
+// scrolling lists (CAnimatedScrollingListCtrl, 8202F4AC) and menus (CMenuCtrl, 820320DC) are noted from their virtual calls; every 2 s the log
 // gets how often each virtual ran and, per object seen, its two node floats (control vt+44 / vt+48) and its
 // first words, to tell which field is the focus and where each row sits. Off by default; tests only.
 
 #include <chrono>
+#include <cstring>
 #include <cstdint>
 #include <map>
 #include <mutex>
@@ -35,7 +36,7 @@ REXCVAR_DEFINE_INT32(forza3_debug_anark_mouse_mode, 0, "Forza 3/Debug",
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
 namespace {
-constexpr uint32_t kItemVt = 0x82031D84, kListVt = 0x8202F4AC;
+constexpr uint32_t kItemVt = 0x82031D84, kListVt = 0x8202F4AC, kMenuVt = 0x820320DC;
 std::mutex g_mutex;
 std::map<uint32_t, int64_t> g_objects;  // object -> last seen (ms)
 std::map<std::string, int> g_calls;
@@ -57,6 +58,47 @@ double CallFloat(PPCContext& ctx, uint8_t* base, uint32_t obj, uint32_t offset) 
   c.f1.f64 = 0;
   rex::runtime::ResolveIndirectFunction(Load(base, Load(base, obj) + offset))(c, base);
   return c.f1.f64;
+}
+
+// A control's node rectangle as the control base reads it (sub_8270F910): a handle (sub_823159C8) filled from
+// the node at control+40 (sub_827136F0), then left (sub_826FD2D8), top (sub_826FD350) and the size
+// (sub_826FD3C8: width, height), the handle dropped (sub_826FDBD8).
+struct Rect {
+  double left = 0, top = 0, w = 0, h = 0;
+  uint32_t object = 0;  // the scene object the handle names (handle+4 -> +4), as sub_826FD2D8 reads it
+};
+Rect NodeRect(PPCContext& ctx, uint8_t* base, uint32_t control) {
+  Rect r;
+  const uint32_t tmp = ((ctx.r1.u32 - 0x40) & ~0xFu) - 0x100, wp = tmp + 0x40, hp = tmp + 0x44;
+  PPCContext c = ctx;
+  auto call = [&](PPCFunc* f, uint32_t a, uint32_t b = 0, uint32_t d = 0) {
+    c.r3.u64 = a;
+    c.r4.u64 = b;
+    c.r5.u64 = d;
+    c.r1.u64 = tmp - 0x400;
+    c.lr = 0;
+    f(c, base);
+  };
+  call(sub_823159C8, tmp);
+  call(sub_827136F0, Load(base, control + 40), tmp);
+  call(sub_826FD2D8, tmp);
+  r.left = c.f1.f64;
+  if (const uint32_t h4 = Load(base, tmp + 4)) r.object = Load(base, h4 + 4);
+  call(sub_826FD350, tmp);
+  r.top = c.f1.f64;
+  *reinterpret_cast<uint32_t*>(base + wp) = 0;
+  *reinterpret_cast<uint32_t*>(base + hp) = 0;
+  call(sub_826FD3C8, tmp, wp, hp);
+  auto f32 = [&](uint32_t a) {
+    const uint32_t v = Load(base, a);
+    float f;
+    std::memcpy(&f, &v, 4);
+    return double(f);
+  };
+  r.w = f32(wp);
+  r.h = f32(hp);
+  call(sub_826FDBD8, tmp);
+  return r;
 }
 
 uint32_t CallU32(PPCContext& ctx, uint8_t* base, uint32_t obj, uint32_t offset) {
@@ -119,7 +161,7 @@ void Note(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t obj) {
   std::lock_guard lock(g_mutex);
   ++g_calls[fn];
   const int64_t now = NowMs();
-  if (vt == kItemVt || vt == kListVt) g_objects[obj] = now;
+  if (vt == kItemVt || vt == kListVt || vt == kMenuVt) g_objects[obj] = now;
   if (now - g_last_log < 2000) return;
   g_last_log = now;
   g_in_probe = true;
@@ -128,25 +170,61 @@ void Note(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t obj) {
   REXLOG_INFO("[menu probe] calls:{}", calls);
   g_calls.clear();
   for (auto it = g_objects.begin(); it != g_objects.end();) {
-    if (now - it->second > 2000) {
+    if (now - it->second > 100) {  // only objects alive now (one freed by a page change is not read)
       it = g_objects.erase(it);
       continue;
     }
     const uint32_t o = it->first;
-    const bool item = Load(base, o) == kItemVt;
+    const bool item = Load(base, o) == kItemVt, menu = Load(base, o) == kMenuVt;
     std::string words;
-    for (uint32_t k = 4; k < (item ? 0x80u : 0x140u); k += 4) words += fmt::format(" {:08X}", Load(base, o + k));
-    if (item) {
+    for (uint32_t k = 4; k < (item ? 0x80u : menu ? 0x200u : 0x400u); k += 4)
+      words += fmt::format(" {:08X}", Load(base, o + k));
+    if (menu) {
+      REXLOG_INFO("[menu probe] menu {:08X}:{}", o, words);
+    } else if (item) {
       const double a = CallFloat(ctx, base, o, 44), b = CallFloat(ctx, base, o, 48);
       REXLOG_INFO("[menu probe] item {:08X} f44 {:.2f} f48 {:.2f}:{}", o, a, b, words);
     } else {
       REXLOG_INFO("[menu probe] list {:08X}:{}", o, words);
+      // The rows: count +138, focus +140, their controls in the vector at +11C.
+      const uint32_t count = Load(base, o + 0x138), begin = Load(base, o + 0x11C), end = Load(base, o + 0x120);
+      std::string rows;
+      for (uint32_t r = begin; r && r < end && r < begin + 4 * 32; r += 4) {
+        const uint32_t row = Load(base, r);
+        if (!row) continue;
+        const Rect rr = NodeRect(ctx, base, row);
+        if (r == begin + 4) {  // the second row's own words (a width for the hit test?)
+          std::string rw;
+          for (uint32_t k = 4; k < 0x110; k += 4) rw += fmt::format(" {:08X}", Load(base, row + k));
+          REXLOG_INFO("[menu probe] row {:08X}:{}", row, rw);
+        }
+        rows += fmt::format(" [{:08X} {:.0f},{:.0f} {:.0f}x{:.0f}", row, rr.left, rr.top, rr.w, rr.h);
+        if (rr.object) {  // the object's position (+172, +176) and its box (+188 min, +200 max), byte +9
+          auto f = [&](uint32_t k) {
+            const uint32_t v = Load(base, rr.object + k);
+            float x;
+            std::memcpy(&x, &v, 4);
+            return x;
+          };
+          rows += fmt::format(" obj {:08X} on {} at {:.1f},{:.1f} box {:.1f},{:.1f},{:.1f}..{:.1f},{:.1f},{:.1f}",
+                              rr.object, base[rr.object + 9], f(172), f(176), f(188), f(192), f(196), f(200),
+                              f(204), f(208));
+        }
+        rows += "]";
+      }
+      const Rect lr = NodeRect(ctx, base, o);
+      REXLOG_INFO("[menu probe] list {:08X} rows {} focus {} rect left {:.1f} top {:.1f} w {:.1f} h {:.1f}:{}", o,
+                  count, int32_t(Load(base, o + 0x140)), lr.left, lr.top, lr.w, lr.h, rows);
     }
     ++it;
   }
   g_in_probe = false;
 }
 }  // namespace
+
+namespace forza3 {
+void MenuProbeNote(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t obj) { Note(ctx, base, fn, obj); }
+}  // namespace forza3
 
 #define FORZA3_PROBE(fn)                     \
   REX_HOOK_RAW(fn) {                         \
@@ -166,7 +244,15 @@ FORZA3_PROBE(sub_824230E0)
 FORZA3_PROBE(sub_82421458)
 FORZA3_PROBE(sub_82421D20)
 FORZA3_PROBE(sub_82422318)
-FORZA3_PROBE(sub_82423880)
+// sub_82423880 (the list's per-frame call) is hooked in forza3_menu_mouse.cpp, which calls MenuProbeNote.
+FORZA3_PROBE(sub_82434F10)
+FORZA3_PROBE(sub_82436660)
+FORZA3_PROBE(sub_82435C50)
+FORZA3_PROBE(sub_82434B88)
+FORZA3_PROBE(sub_82434BC0)
+FORZA3_PROBE(sub_82435CB8)
+FORZA3_PROBE(sub_82435430)
+FORZA3_PROBE(sub_82434BF8)
 
 REX_HOOK_RAW(sub_8272AEC8) {
   __imp__sub_8272AEC8(ctx, base);
