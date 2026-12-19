@@ -25,6 +25,7 @@
 #include "forza3_frame_pacing.h"
 #include "forza3_install.h"
 #include "forza3_keys.h"
+#include "forza3_prompts.h"
 #include "forza3_launcher.h"
 #include "forza3_widescreen.h"
 #include "forza3_stall_sampler.h"
@@ -149,6 +150,7 @@ class Forza3App : public rex::ReXApp {
     }
     forza3::StartStallSampler(runtime());
     forza3::StartKeyboardLayer();
+    forza3::StartKeyPrompts(runtime());
     if (!window()) {
       return;
     }

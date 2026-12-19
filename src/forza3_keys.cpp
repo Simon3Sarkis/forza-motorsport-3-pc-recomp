@@ -8,7 +8,8 @@
 // bindings and presses the menu buttons itself:
 //   arrows / WASD -> d-pad, Return / Space -> A, Escape / Backspace / right click -> B,
 //   Q / PageUp -> LB, E / PageDown -> RB (the game's page tabs), F -> X (APPLY on PC SETTINGS pages, as
-//   the SDK's settings menu), wheel -> d-pad up / down.
+//   the SDK's settings menu), wheel -> d-pad up / down, left click -> A (the focused row; the pointer
+//   doesn't move the focus yet).
 // With no menu scene drawn at all (the intro and other movies), Return / Space / Escape press START instead
 // (the movies skip on START, not A).
 // Keys it doesn't take (R = BACK, V = Y, Tab = RB, Shift = LB, X = X, ...) keep their bindings.
@@ -69,6 +70,7 @@ constexpr MenuKey kMenuKeys[] = {
     {"PageUp", X_INPUT_GAMEPAD_LEFT_SHOULDER}, {"E", X_INPUT_GAMEPAD_RIGHT_SHOULDER},
     {"PageDown", X_INPUT_GAMEPAD_RIGHT_SHOULDER}, {"WheelUp", X_INPUT_GAMEPAD_DPAD_UP},
     {"WheelDown", X_INPUT_GAMEPAD_DPAD_DOWN}, {"F", X_INPUT_GAMEPAD_X},
+    {"LMB", X_INPUT_GAMEPAD_A},
 };
 
 void Loop() {
@@ -90,7 +92,12 @@ void Loop() {
     const bool movie = NowMs() - g_last_scene_ms.load(std::memory_order_relaxed) > 300;
     for (size_t i = 0; i < std::size(kMenuKeys); ++i) {
       const MenuKey& k = kMenuKeys[i];
-      const bool down = mnk::KeyDown(k.key);
+      bool down = mnk::KeyDown(k.key);
+      // A left click picks only with the pointer over the game (not a click on another window).
+      if (down && !pressed[i] && std::string_view(k.key) == "LMB") {
+        float px = 0, py = 0;
+        down = mnk::PointerInWindow(&px, &py);
+      }
       // A key held while the game goes from the race to a menu or back (Escape opening the pause menu)
       // did its job there: it does nothing here until it is let go (else Escape closes the menu again).
       if (switched && down) {

@@ -26,6 +26,7 @@
 
 #include "generated/default/forza3_init.h"
 #include "forza3_keys.h"
+#include "forza3_perf_overlay.h"
 #include "forza3_widescreen.h"
 
 REXCVAR_DEFINE_BOOL(forza3_debug_log_scenes, false, "Forza 3/Debug",
@@ -39,6 +40,10 @@ constexpr uint32_t kRaceHints = 0x820217E4;  // drawn all through a race session
                                              // mode); not yet named: most likely the hint line ("Use BACK to
                                              // rewind the race") at the bottom
 constexpr uint32_t kTelemetry = 0x8201D124;  // d-pad telemetry (drawn instead of CHud, still driving)
+constexpr uint32_t kRewind = 0x82026FFC;     // rewinding (BACK)
+constexpr uint32_t kPause = 0x82027F64;      // CPauseMenu
+constexpr uint32_t kPhoto = 0x820282E4;      // photo mode
+constexpr uint32_t kPreRace = 0x820294C4;    // CPreRace
 // Scenes that are a HUD over the race (with the hint line).
 constexpr uint32_t kHudScenes[] = {kHud, kReplayHud, kRaceHints};
 
@@ -73,6 +78,17 @@ void EndFrame() {
   }
   // Driving: the race HUD or telemetry, with nothing but 0x820217E4 (not the replay HUD: menu keys).
   forza3::SetDrivingOnScreen(driving);
+  // The screen kind, for the performance overlay's HUD areas (the most specific scene wins).
+  using forza3::OverlayScreen;
+  OverlayScreen kind = OverlayScreen::kMenus;
+  if (g_frame.count(kPause)) kind = OverlayScreen::kPause;
+  else if (g_frame.count(kPhoto)) kind = OverlayScreen::kPhoto;
+  else if (g_frame.count(kPreRace)) kind = OverlayScreen::kPreRace;
+  else if (g_frame.count(kRewind)) kind = OverlayScreen::kRewind;
+  else if (g_frame.count(kTelemetry)) kind = OverlayScreen::kTelemetry;
+  else if (g_frame.count(kReplayHud)) kind = OverlayScreen::kReplay;
+  else if (g_frame.count(kHud)) kind = OverlayScreen::kRace;
+  forza3::SetOverlayScreen(kind);
   g_last = g_frame;
   g_frame.clear();
   if (hud_only != g_hud_only) {

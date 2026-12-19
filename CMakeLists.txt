@@ -43,6 +43,8 @@ set(FORZA3_SOURCES
   src/forza3_install.cpp
   src/forza3_ui_scenes.cpp
   src/forza3_keys.cpp
+  src/forza3_perf_overlay.cpp
+  src/forza3_prompts.cpp
     src/forza3_stall_sampler.cpp
     src/forza3_load_speed.cpp
     src/forza3_update.cpp

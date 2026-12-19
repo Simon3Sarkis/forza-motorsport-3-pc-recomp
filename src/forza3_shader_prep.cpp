@@ -232,6 +232,13 @@ size_t ShaderRecordSize(std::span<const uint8_t> d) {
 
 }  // namespace
 
+bool ReadGameZipEntry(rex::Runtime* runtime, const char* zip_path, const std::string& entry,
+                      std::vector<uint8_t>& out) {
+  if (!runtime || !runtime->file_system()) return false;
+  GameZip zip(runtime->file_system(), zip_path);
+  return zip.Extract(entry, out);
+}
+
 void PrepareShaders(rex::Runtime* runtime) {
   if (!REXCVAR_GET(forza3_prepare_shaders) || !runtime || !runtime->file_system() ||
       runtime->cache_root().empty()) {

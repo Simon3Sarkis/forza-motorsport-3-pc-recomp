@@ -16,6 +16,9 @@
 #include <cstring>
 #include <string>
 
+#include <atomic>
+#include <chrono>
+
 #include <rex/cvar.h>
 #include <rex/hook.h>
 #include <rex/logging.h>
@@ -38,11 +41,23 @@ REXCVAR_DEFINE_BOOL(wide_scenery, true, "Forza 3",
                     "visibility lists (.pvs) were made for 16:9 and leave them out; this turns them off "
                     "(the game's own nopvs option). From the next track load")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
+REXCVAR_DEFINE_BOOL(wide_cockpit, true, "Forza 3",
+                    "Wide pictures past 21:9: the cockpit view keeps the cockpit's own width (as at 21:9) and "
+                    "shows a little less above and below, instead of the track past the cockpit's sides (its "
+                    "model ends there). Off = the cockpit as wide as the other views")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_BOOL(forza3_debug_log_camera, false, "Forza 3/Debug",
                     "Testing: log the presentation camera's aspect and field-of-view setters");
 
 namespace {
 constexpr double kGameAspect = 16.0 / 9.0;
+// The cockpit models are as wide as a 21:9 view (wd_e0_21x9 / 32x9 cockpit snaps: at 21:9 the side windows and
+// mirrors are still inside, at 32:9 the track shows past the door and the dashboard's end).
+constexpr double kCockpitAspect = 64.0 / 27.0;
+// The driver's hands (Media/Shaders/DriverHands/*.fxobj vertex shaders, forza3_shader_prep.inc): drawn only in
+// the cockpit view, so their draws tell it is on screen (SDK draw_watch_vs / draw_watch_count).
+constexpr const char* kHandsVertexShaders =
+    "2BB15ED1254D1798,3560098091506A91,862EA43547A8B63C,C35CA0D35FE29B77,FE33516F99456369";
 // The game's 2D vertex shaders (ucode hashes), from draw logs of the title menu, Season Play, the track
 // page and a race (uid1, 2026-12-17): the UI element shader with its own matrix, the viewportSize
 // shaders and the ones that place quads in screen pixels.
@@ -59,6 +74,7 @@ constexpr const char* kUiVertexShaders =
     "2C53E1A563484076/6E57A6E305D5D69B:f";
 
 double g_camera_aspect = 0.0;  // the aspect given to the game's 16:9 cameras (0 = unchanged)
+std::atomic<uint32_t> g_main_camera{0};  // the last camera whose 16:9 aspect was replaced (the 3D view's)
 bool g_wide = false;           // the 2D layer is placed for a wide picture
 bool g_hud_on_screen = false;  // only a HUD is drawn (forza3_ui_scenes)
 
@@ -133,6 +149,7 @@ bool ApplyWideScreenSettings() {
     rex::cvar::SetFlagByName("ui_squeeze_x", "1");
     rex::cvar::SetFlagByName("present_display_aspect", "0");
     rex::cvar::SetFlagByName("draw_resolution_scale_x_factor", "1");
+    rex::cvar::SetFlagByName("draw_watch_vs", "");
     return false;
   }
   // More pixels across than down (the X scale rounded up): 21:9 at 1280 x 720 draws 2560 x 720.
@@ -140,8 +157,10 @@ bool ApplyWideScreenSettings() {
   const bool ok = rex::cvar::SetFlagByName("ui_squeeze_vs", kUiVertexShaders) &&
                   rex::cvar::SetFlagByName("ui_squeeze_x", std::to_string(kGameAspect / a)) &&
                   rex::cvar::SetFlagByName("ui_wide_fill", "true") &&
-                  rex::cvar::SetFlagByName("ui_wide_hud_zone", "0.25") &&
-                  rex::cvar::SetFlagByName("present_display_aspect", std::to_string(a));
+                  // Corner pieces only: the hint line's "Use" (centre at -0.30) stayed behind with 0.25 (wd_e0).
+                  rex::cvar::SetFlagByName("ui_wide_hud_zone", "0.42") &&
+                  rex::cvar::SetFlagByName("present_display_aspect", std::to_string(a)) &&
+                  rex::cvar::SetFlagByName("draw_watch_vs", a > kCockpitAspect + 0.01 ? kHandsVertexShaders : "");
   REXLOG_INFO("forza3: wide picture {:.3f}:1 (3D cameras Hor+, menus and HUD at 16:9){}", a,
               ok ? "" : " - the GPU settings for it are missing");
   return ok;
@@ -160,6 +179,7 @@ REX_HOOK_RAW(sub_8284DD08) {
   }
   if (g_camera_aspect > 0.0 && std::abs(ctx.f1.f64 - kGameAspect) < 0.001) {
     ctx.f1.f64 = g_camera_aspect;
+    g_main_camera.store(ctx.r3.u32, std::memory_order_relaxed);
   }
   __imp__sub_8284DD08(ctx, base);
 }
@@ -202,4 +222,31 @@ REX_HOOK_RAW(sub_8284DD20) {
     REXLOG_INFO("cam {:08X} rect {} {} {} {}", ctx.r3.u32, ctx.f1.f64, ctx.f2.f64, ctx.f3.f64, ctx.f4.f64);
   }
   __imp__sub_8284DD20(ctx, base);
+}
+
+// CPresentationCamera field of view (+260, degrees, vertical), logged with forza3_debug_log_camera (study: the
+// cockpit and mirror cameras at wide shapes).
+// Wide pictures past 21:9, cockpit view (the driver's hands drawn in the last 150 ms): the 3D view's vertical
+// field of view narrowed so its width is the 21:9 view's (wide_cockpit).
+REX_HOOK_RAW(sub_8284DC58) {
+  static uint64_t last_count = 0;
+  static int64_t last_hands_ms = -1000000;
+  const double a = g_camera_aspect;
+  const uint64_t count = a > kCockpitAspect + 0.01 ? uint32_t(rex::cvar::Query<int32_t>("draw_watch_count")) : 0;
+  const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
+                          std::chrono::steady_clock::now().time_since_epoch())
+                          .count();
+  if (count != last_count) {
+    last_count = count;
+    last_hands_ms = now;
+  }
+  if (a > kCockpitAspect + 0.01 && REXCVAR_GET(wide_cockpit) && now - last_hands_ms < 150 &&
+      ctx.r3.u32 == g_main_camera.load(std::memory_order_relaxed) && ctx.f1.f64 > 1.0 && ctx.f1.f64 < 170.0) {
+    constexpr double kDeg = 3.14159265358979323846 / 180.0;
+    ctx.f1.f64 = 2.0 * std::atan(std::tan(ctx.f1.f64 * kDeg * 0.5) * kCockpitAspect / a) / kDeg;
+  }
+  if (REXCVAR_GET(forza3_debug_log_camera)) {
+    REXLOG_INFO("cam {:08X} fov {}{}", ctx.r3.u32, ctx.f1.f64, now - last_hands_ms < 150 ? " (hands)" : "");
+  }
+  __imp__sub_8284DC58(ctx, base);
 }

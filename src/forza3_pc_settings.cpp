@@ -42,7 +42,7 @@ struct Category {
 };
 
 constexpr Category kCategories[] = {
-    {"DISPLAY", "Display", "Screen mode, monitor, refresh rate, vsync, picture shape and the FPS counter."},
+    {"DISPLAY", "Display", "Screen mode, monitor, refresh rate, vsync, picture shape and the performance overlay."},
     {"GRAPHICS", "Graphics", "Internal resolution and texture filtering."},
     {"PERFORMANCE", "Performance", "Frame rate, the 30 FPS scenes, frame pacing and display type."},
     {"AUDIO", "Audio", "Volume and speakers."},
@@ -71,6 +71,20 @@ const std::vector<CvarRow>& CvarRows() {
   static const std::vector<CvarRow> rows = [] {
     std::vector<CvarRow> r;
     const std::vector<std::pair<const char*, const char*>> off_on = {{"Off", "false"}, {"On", "true"}};
+    constexpr int kDisplay = 0;
+    r.push_back({kDisplay, "wide_hud", "Wide screens: HUD",
+                 "Picture shapes wider than 16:9: the race HUD's place, laps, map and speedometer at the "
+                 "screen's corners, or in the 16:9 middle as on the console.",
+                 {{"Middle", "false"}, {"Corners", "true"}}, false, false, "true"});
+    r.push_back({kDisplay, "wide_scenery", "Wide screens: scenery",
+                 "Picture shapes wider than 16:9: draw the stands, buildings and trees at the sides (the "
+                 "tracks' visibility lists were made for 16:9). From the next track.",
+                 off_on, false, false, "true"});
+    r.push_back({kDisplay, "wide_cockpit", "Wide screens: cockpit",
+                 "Shapes wider than 21:9: the cockpit view keeps the cockpit's width and shows a little less "
+                 "above and below (Fit), or is as wide as the screen and shows the track past the cockpit's "
+                 "sides (Full).",
+                 {{"Full", "false"}, {"Fit", "true"}}, false, false, "true"});
     r.push_back({kPerformance, "forza3_full_rate_scenes", "30 FPS scenes",
                  "Full rate: the menus, pre-race shots and countdown the game draws at 30 FPS run at the "
                  "frame rate above. Console: 30 FPS there.",
@@ -83,6 +97,10 @@ const std::vector<CvarRow>& CvarRows() {
                  "How the steering keys turn the wheel: at once (full lock while a key is down), or over a "
                  "moment as a stick would (and back to the centre as fast).",
                  {{"Instant", "0"}, {"Smooth", "150"}, {"Smoother", "300"}}, false, false, "150"});
+    r.push_back({kButtonsAndKeys, "forza3_key_prompts", "Keyboard prompts",
+                 "While the keyboard was used last, the button pictures on screen show the keys (Enter, Esc, "
+                 "F, Q, E...); a controller puts its buttons back.",
+                 off_on, false, false, "true"});
     r.push_back({kButtonsAndKeys, "mnk_mouse", "Mouse camera",
                  "With keyboard controls on, the mouse moves the right stick (free look).", off_on, false,
                  false, "false"});

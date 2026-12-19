@@ -233,8 +233,9 @@ exactly.** A new feature is an option, never a changed default.
 | Aspect ratio 16:10 / 21:9 / 32:9, HUD at the edges | Field of view per camera; fill where the world model ends |
 | Frame rate above 60 at the real game speed | **Hardest item.** With a fixed physics tick the simulation must stay at the console rate (interpolated presentation) or every step must scale. Measure lap times vs 60 FPS; never changes the default |
 | Upscaling (FSR 1 / CAS), anti-aliasing, texture filtering | From the fork |
-| Controllers (SDL), keyboard | Step 1 done (NOTES "Keyboard and controllers"): SDL pads, keyboard driving (FH5 layout) and menus, steering smoothing, key rows in PC SETTINGS. Next: mouse in the menus, keyboard / PlayStation / Nintendo prompts |
-| Performance overlay (owner, 2026-12-19) | SDK part on branch `perf-overlay` (cherry-pick when it lands); Forza's HUD map, theme and font in NOTES "Performance overlay groundwork": default top right, moves under the lap block in races |
+| Controllers (SDL), keyboard | Step 1 done (NOTES "Keyboard and controllers"): SDL pads, keyboard driving (FH5 layout) and menus, steering smoothing, key rows in PC SETTINGS; keyboard prompts (key caps drawn into the game's button pictures, NOTES "Keyboard prompts"); mouse clicks and wheel. Next: pointing at menu rows, PlayStation / Nintendo prompts |
+| Performance overlay (owner, 2026-12-19) | Done: SDK overlay taken on `forza3`; Forza's theme and HUD areas per screen (NOTES "Performance overlay"). Open: the game's own font |
+| Wide screens, same-spot checks (owner, 2026-12-19) | Hint line and 32:9 cockpit fixed, side scenery checked on two layouts (NOTES "Same-spot checks"). Open: HUD mirror width, replays, more tracks, 16:10 fill |
 | **Racing wheels with force feedback** | SDL haptics / DirectInput FFB mapped from the game's own wheel output |
 | Settings page in the game's menus, in-app updater, Linux and Steam Deck builds | As FS3 |
 

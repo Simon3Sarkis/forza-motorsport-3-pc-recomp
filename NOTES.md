@@ -681,8 +681,28 @@ nothing changes. src/forza3_widescreen.cpp. The game keeps its 1280 x 720 frame,
   resolve (the GPU's own frame) is drawn across as it is; pictures from files (legal splash) keep 16:9; small
   inserts (the spinner, viewport 64+217) are squeezed around the frame's centre, not their viewport's, so
   the spinner sits by the logo instead of at the screen's left. Checked: wtour21a, wtour32b, wfix32a.
-- Not done: 16:10 / 4:3 (Forza keeps 16:9 with bars there, as on the console); art past the menu
-  stage's edges (the game draws none); 32:9 cockpit view ends at the interior model's edge.
+- **Same-spot checks (2026-12-19, owner: "the sides are still not rendering ... some graphical issues").**
+  tools/make_wide_script.py E [T] writes tests/input/wide_eE.txt (Quick Race, one car, environment +E:
+  showroom, pre-race shots, grid, 8 chase shots on fast turns, bumper, hood, cockpit, look-back, rewind,
+  pause); tools/wide_compare.py OUT RUN... stacks the same snap of each run at its own shape. Runs wd_e0 and
+  wd_e3 (two Montserrat layouts) at 16:9, 21:9, 32:9 and 16:10, RTX 4090. Side scenery present in every
+  shot (stands, crowd, buildings, rocks, trees). Found and fixed:
+  - **Hint line split** ("Use [rewind] to rewind the race": "Use" at the screen's left, the rest in the
+    middle, 21:9 and 32:9). The HUD's corner pieces go to the sides when their centre is past
+    `ui_wide_hud_zone` (clip x); "Use" is centred at -0.30, the zone was 0.25. Now 0.42 (the corner
+    pieces are at 0.47 and out): wd_e0b, wd_e3_32x9 keep the line together, the corners still at the sides.
+  - **Cockpit past 21:9:** the interior models end a little past a 21:9 view, so at 32:9 the track showed
+    past the door mirror and the dashboard's end (wd_e0_32x9 g_hood). `wide_cockpit` (default on; PC
+    SETTINGS, Display, "Wide screens: cockpit" Fit / Full): while the driver's hands are drawn (their 5
+    vertex shaders, Media/Shaders/DriverHands, counted by the SDK's `draw_watch_vs` / `draw_watch_count`;
+    hands seen in the last 150 ms) the 3D camera's vertical field of view (sub_8284DC58) is narrowed so the
+    view is as wide as at 21:9: 53 -> 31-37 degrees (wd_e0b log: 399 calls, all while the cockpit was
+    on screen, 08:44:38-41, plus one in-car pre-race shot; none in chase, bumper, hood). The script's snap
+    names are one camera off: wd_e0b g_hood is the cockpit, and it fills the 32:9 screen, nothing past it. The
+    first frame after switching in is still the wide one.
+- Open: the HUD's rear-view mirror (hood / bumper views) is a 2D quad that grows with the screen width
+  (its picture is right, it is just wider); 16:10 / 4:3 (16:9 with bars, as on the console: wd_e0_16x10);
+  art past the menu stage's edges (the game draws none); replays not yet in the same-spot script.
 
 ## Anti-aliasing: why there is no 4x / 8x MSAA row (2026-12-17)
 
@@ -1073,11 +1093,40 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
 - **Found on the way:** every race session draws scene 820217E4 next to CHud, so "only the HUD drawn" was never
   true in hud_map's race (the wide HUD stayed in the middle at 32:9, hud329). Fixed for both uses (HUD map
   section).
-- **Not done yet (next):** the mouse in the menus (pointing and clicking the game's own rows, as Top Spin 3's
-  text-hook approach), keyboard prompts (the game's button pictures are textures, UI4/A_Button_F3.xds and the
-  rest in Media/UI/Textures.zip: swap them for key caps drawn at run time while the keyboard is in use), and the
-  controllers' own button pictures (PlayStation, Nintendo). No real controller here: DualSense / Switch Pro /
-  Steam checks go to the owner.
+- **Mouse (2026-12-19):** right click = B (back), wheel = up / down, left click = A on the focused row (only with
+  the pointer over the game). Pointing at a row does not move the focus yet: Forza's menus are Anark scenes, and
+  where each row is drawn has not been read (Top Spin 3 does it from its text-draw hook). Open.
+- **Controllers' own pictures** (PlayStation, Nintendo): not done. No real controller here: DualSense / Switch
+  Pro / Steam checks go to the owner.
+
+## Keyboard prompts (2026-12-19, src/forza3_prompts.cpp, `forza3_key_prompts`, PC SETTINGS row)
+
+The help bars and tab hints are small pictures in Media/UI/Textures.zip (UI4/A_Button_F3.xds and the rest; 40 x 30
+or 48 x 18, k_8_8_8_8, tiled, 8-in-32; the .xds header is 28 bytes, then the texture fetch constant; tools/xds.py
+decodes and encodes them). Nothing is shipped: at start the port reads the player's 30 pictures (A / B / X / Y,
+BACK, START, LB / RB, d-pad, page tabs; F3 = light, _I = in-race, _D_ = dim variants), draws a key cap in each
+one's own colours (its background kept, the button's body colour as the cap, its letter colour for the label;
+letters from a system TrueType font, Arial Bold, through ImGui's stb_truetype), and finds the loaded pictures in
+the console's memory by their texels (textures start on 4 KB pages; a 16-byte probe, then the whole picture).
+While the keyboard / mouse was used last (SDK PromptFamily) the texels are swapped for the key caps, written
+through the console's own address view so the GPU emulation's page watch reloads them; a controller puts them
+back. Labels: in the menus A = Enter, B = Esc, X = F, LB / RB = Q / E, the d-pad = arrows; Y, BACK, START =
+their bindings (V, R, Esc). Rebinding redraws them.
+- kp1 (keyboard-only run, RTX 4090): 30 of 30 read, 8 found in memory at the title, swapped; the pause menu's bar
+  reads "Enter SELECT", "Esc RESUME". Looks through memory every 2 s while a picture is missing (its cost not measured yet).
+- Not covered: the controller pictures in I_Map/I_CAM, P_Map/P_OPT (CONTROLLER page), telemetry Butn_*, the
+  triggers (LT / RT: in the menus S / W are the d-pad).
+
+## Performance overlay (2026-12-19, SDK `perf-overlay` 5848bb4e + a9128003 on `forza3`, src/forza3_perf_overlay.cpp)
+
+The SDK's overlay replaces Xenia's FPS counter (same F2 / PC SETTINGS row, now Off / Basic / Advanced) and turns
+off the achievement pop-ups. Forza's part: the theme below (white box ~90 %, 1 px black edge at 720p, black
+capitals, square corners, the tach's red for the 16.7 ms line) and the HUD areas of the map below per screen kind
+(from the UI scenes, forza3_ui_scenes.cpp; no scene for 300 ms = a movie / loading = menus), placed for the picture
+shape (16:9 middle layer, wide_hud corner pieces at the sides). `forza3_overlay_screen` forces a kind for tests.
+Checked (kp1, wd_e0_32x9, RTX 4090): Basic "60 FPS" top right in the title, pre-race and pause; Advanced (frame
+rate, frame time and graph, CPU, GPU use / temperature / power, RAM, VRAM) top right, in the bar above a 32:9
+picture in a 16:9 window. Font: the SDK's plain one; the game's faces are triangle meshes (below), not read yet.
 
 ## Performance overlay groundwork: HUD map, theme, font (owner's round, 2026-12-19)
 
@@ -1209,6 +1258,10 @@ case under the time).
 - Identity tools: `tools/xex_info.py <xex>`, `tools/stfs_info.py <package>`.
 
 ## Tried and wrong
+
+- Wide cockpit detection by the camera: the 3D camera's field of view is 53 in chase and cockpit alike, and
+  its rectangle (sub_8284DD20) changes with every view change, not with the cockpit (wd_e0_32x9 cam log). The
+  driver's hands' shaders are what tells it.
 
 - Keyboard layer: "driving" = CHud is the only scene drawn: never true in a race (scene 820217E4 is drawn with it,
   keys1-keys3: W pressed the d-pad in the race). Driving = CHud or telemetry with only 820217E4 beside it.
