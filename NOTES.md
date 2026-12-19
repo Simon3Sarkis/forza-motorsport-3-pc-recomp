@@ -584,8 +584,9 @@ guest thread's link register every ms while no frame comes, mapped to functions)
   of ~30 ms), ~19 ms each in 2 (cad72, stall4: 5-8 frames of 0.25-0.8 s, 2.5 s in all). Same present mode in
   all (FIFO relaxed); the presenter shares the queue. Not found yet why.
 - Boot / splash frames of 40-130 ms (texture uploads, wait_reg_mem): before the title, static screens.
-- **Again 2026-12-19 (hz3, hz4; plain 60 FPS, warm cache, the overlay and key prompts in; RTX 4090, other
-  games' runs not on the GPU then):** race 1348 / 1349 frames, average 16.68 ms, 2 over 20 ms and 1 over 25
+- **Again 2026-12-19 (hz3, hz4; plain 60 FPS, warm cache, the overlay and key prompts in; RTX 4090).
+  Provisional: these took one run slot, so another game's test may have run beside them (since 08:10 timing runs
+  take both slots: `run_locked.ps1 -Timing`; hz7 / hz8 below):** race 1348 / 1349 frames, average 16.68 ms, 2 over 20 ms and 1 over 25
   ms per run (hz3 the first race frame, 32 ms, no_commands 25; hz4 race5, 34 ms, wait_reg_mem 28). Track load:
   the readbacks cost 4 frames of 25-35 ms (gpu_fence 19-29 ms); the 0.25-0.8 s case did not come back in
   either run (now `vulkan_present_separate_queue`: the presenter no longer shares the queue the readbacks
@@ -596,6 +597,16 @@ guest thread's link register every ms while no frame comes, mapped to functions)
     (sub_821FC878, sub_821F2928, ...); the other threads idle in their waits. So a frame where the game's own
     worker took longer, not the GPU emulation. The sampler itself adds a few (2-3 race frames over 25 ms with
     it, 1 without): not chased further yet. Open.
+  - **Reference (hz7, hz8, both run slots held: no other game on the PC; 2026-12-19 10:00-10:12):** race 1346 /
+    1348 frames, average 16.72 / 16.70 ms, p99 18.6 / 18.0 ms, **3 frames over 25 ms in each** (25-67 ms;
+    no_commands or wait_reg_mem, i.e. the GPU waiting for the game's own work; one with a 12.8 ms
+    vkQueueSubmit call). Not tied to the script's snaps (89-3353 ms after one). So the one-slot runs' "1 a
+    run" was luck: about one slow frame every 8 s. Loading-screen end 318 / 320 ms, pre-race shot 172 / 178
+    ms, the readbacks 2 frames of 25-31 ms (the 0.25-0.8 s case still absent).
+  - `--ignore_thread_priorities=false` (the game's own thread priorities applied, SDK default ignores them),
+    hz9 / hz10 / hz11 (both slots): 3, 0, 2 race frames over 25 ms; without (hz7, hz8, hz12): 3, 3, 2. No
+    clear difference: left at the SDK default. Where the race stands: 60 FPS, p99 18 ms, 2-3 frames of
+    25-67 ms in 22 s of racing, each the GPU waiting for the game's own work. Open.
 - **Shader coverage (2026-12-18, owner: "cover every car and track").** cov1 (a car and track no earlier run
   used) built 41 pipelines during play, 30-160 ms each (the driver compiling new programs; 1 s on the loading
   screen, 50-130 ms hitches in the race). tools/make_coverage_script.py M E [T] writes a Quick Race script
@@ -1125,7 +1136,13 @@ through the console's own address view so the GPU emulation's page watch reloads
 back. Labels: in the menus A = Enter, B = Esc, X = F, LB / RB = Q / E, the d-pad = arrows; Y, BACK, START =
 their bindings (V, R, Esc). Rebinding redraws them.
 - kp1 (keyboard-only run, RTX 4090): 30 of 30 read, 8 found in memory at the title, swapped; the pause menu's bar
-  reads "Enter SELECT", "Esc RESUME". Looks through memory every 2 s while a picture is missing (its cost not measured yet).
+  reads "Enter SELECT", "Esc RESUME"; kpn19a / pcn19a (bigger letters) the same, PC SETTINGS' bar "Enter SAVE, Esc
+  CANCEL, V RESET TO DEFAULT, F APPLY".
+- Looking through memory costs 25-135 ms of its own host thread (kpn19a), and it ran every 2 s for good: 22 of the 30
+  pictures are never loaded in most places, so one is always missing. Now it backs off (2 s, doubling after each
+  look that found nothing new, up to 8 s: at 32 s the race's pictures waited 32 s for their keys, kpn19b; 2 s
+  again when a picture moves or the keyboard is picked up) and lets
+  other threads run every 16 MB.
 - Not covered: the controller pictures in I_Map/I_CAM, P_Map/P_OPT (CONTROLLER page), telemetry Butn_*, the
   triggers (LT / RT: in the menus S / W are the d-pad).
 

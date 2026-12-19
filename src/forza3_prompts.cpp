@@ -507,11 +507,21 @@ void Loop(rex::Runtime* runtime) {
   REXLOG_INFO("forza3: keyboard prompts: {} of {} button pictures read", loaded, kCount);
   if (!loaded || !TheFont().ok) return;
   uint8_t* const phys = memory->physical_membase();
-  int64_t last_scan = 0;
+  // Looking through memory costs 25-135 ms of one host thread (kpn19a), and some pictures are never loaded at
+  // all, so it backs off: 2 s, then twice as long after each look that found nothing new, up to 8 s; back to
+  // 2 s when a known picture moves or the keyboard is picked up again.
+  int64_t last_scan = 0, interval_ms = 2000;
+  size_t last_hits = 0;
+  bool was_want = false;
   while (true) {
     std::this_thread::sleep_for(std::chrono::milliseconds(250));
     const bool want =
         REXCVAR_GET(forza3_key_prompts) && rex::input::PromptFamily() == rex::input::InputFamily::kKeyboardMouse;
+    if (want && !was_want) {
+      interval_ms = 2000;
+      last_scan = 0;
+    }
+    was_want = want;
     // New labels (a key rebound): put the originals back first, then redraw.
     for (size_t i = 0; i < kCount; ++i) {
       Slot& s = slots[i];
@@ -543,25 +553,27 @@ void Loop(rex::Runtime* runtime) {
       }
       if (REXCVAR_GET(forza3_debug_log_prompts)) REXLOG_INFO("prompts: {} = '{}'", t.entry, label);
     }
-    // Where the pictures are: the known places still hold them, else look again (every 2 s at most).
-    bool missing = false;
+    // Where the pictures are: the known places still hold them, else look again (see interval_ms).
+    bool missing = false, moved = false;
     for (Slot& s : slots) {
       if (s.file.empty()) continue;
-      std::erase_if(s.found, [&](uint32_t a) {
-        const uint8_t* p = phys + a;
-        return std::memcmp(p, s.original.data(), s.original.size()) != 0 &&
-               std::memcmp(p, s.keys.data(), s.keys.size()) != 0;
-      });
+      moved |= std::erase_if(s.found, [&](uint32_t a) {
+                 const uint8_t* p = phys + a;
+                 return std::memcmp(p, s.original.data(), s.original.size()) != 0 &&
+                        std::memcmp(p, s.keys.data(), s.keys.size()) != 0;
+               }) != 0;
       missing |= s.found.empty();
     }
     const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
                             std::chrono::steady_clock::now().time_since_epoch()).count();
-    if (want && missing && now - last_scan > 2000) {
+    if (moved) interval_ms = 2000;
+    if (want && missing && now - last_scan > interval_ms) {
       last_scan = now;
       const auto scan_start = std::chrono::steady_clock::now();
       for (Slot& s : slots) s.found.clear();
       size_t hits = 0;
       for (uint32_t a = 0; a < 0x1FFF0000u; a += 4096) {
+        if ((a & 0xFFFFFF) == 0 && a) std::this_thread::yield();  // every 16 MB: let the game's threads run
         const uint8_t* p = phys + a;
         for (Slot& s : slots) {
           if (s.file.empty() || a + s.original.size() > 0x1FFF0000u) continue;
@@ -574,10 +586,13 @@ void Loop(rex::Runtime* runtime) {
           }
         }
       }
+      interval_ms = hits > last_hits ? 2000 : std::min<int64_t>(interval_ms * 2, 8000);
+      last_hits = hits;
       if (REXCVAR_GET(forza3_debug_log_prompts)) {
-        REXLOG_INFO("prompts: looked through memory: {} pictures ({} us)", hits,
+        REXLOG_INFO("prompts: looked through memory: {} pictures ({} us, next in {} ms)", hits,
                     std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() -
-                                                                          scan_start).count());
+                                                                          scan_start).count(),
+                    interval_ms);
       }
     }
     // Show the keys or the buttons (through the console's address view, so the GPU sees the change).
