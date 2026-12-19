@@ -35,6 +35,8 @@ $before = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log -ErrorAction Silen
 $snapDir = Join-Path $root "work\snaps\$Name"
 $args = @("--input_script=`"$scriptPath`"", "--user_data_root=`"$userData`"", "--cache_root=`"$cache`"",
           "--input_script_snap_dir=`"$snapDir`"", "--dlc_content_root=`"$(Join-Path $root 'work\dlc')`"", "--log_max_file_size_mb=1024") + $GameArgs
+# Owner's rule (2026-12-19): RTX 4090 only, never the Radeon 780M iGPU (it strains the small GPU).
+if ($GameArgs | Where-Object { $_ -match 'vulkan_device=(?!0\b)' }) { throw "RTX 4090 only: don't pass --vulkan_device other than 0" }
 # Only the process started here is waited for and, on a time-out, stopped (by its id).
 if ($RenderDoc) {
   $rdc = Join-Path $root "work\rdc\$Name"; New-Item -ItemType Directory -Force $rdc | Out-Null
@@ -61,6 +63,9 @@ if (-not $log) { $log = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log | So
 $runs = Join-Path $root 'work\runs'; New-Item -ItemType Directory -Force $runs | Out-Null
 Copy-Item $log.FullName (Join-Path $runs "$Name.log") -Force
 "log: work\runs\$Name.log"
+$gpu = Select-String -Path (Join-Path $runs "$Name.log") -Pattern "Vulkan device '([^']+)'" | Select-Object -First 1
+if ($gpu -and $gpu.Matches[0].Groups[1].Value -notmatch '4090') { Write-Warning "ran on $($gpu.Matches[0].Groups[1].Value), not the RTX 4090" }
+elseif ($gpu) { "gpu: $($gpu.Matches[0].Groups[1].Value)" }
 if (Test-Path $snapDir) {
   python -c "import glob,os,sys;from PIL import Image;fs=glob.glob(os.path.join(sys.argv[1],'*.bmp'));[(Image.open(f).save(f[:-4]+'.png'),os.remove(f)) for f in fs];print(f'snaps: {len(fs)} in work/snaps/{os.path.basename(sys.argv[1])}')" $snapDir
 }

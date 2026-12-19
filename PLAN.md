@@ -120,7 +120,8 @@ place, push, release or public post; no game files in the repo or a release; tes
 real saves or other projects); measured, not guessed; compare with the console before "fixing"; every change from
 stock behaviour has a switch; a "Tried and wrong" list in NOTES.md; stop only programs I started, by process id; don't
 change system settings; **performance baseline: the Steam Deck at 1280x720, locked 60** (or the console's own rate in
-modes that run lower).
+modes that run lower). **From 2026-12-19, owner: every run on the PC uses the RTX 4090, never the integrated Radeon 780M**
+(it strains the small GPU); the Deck itself is the low-end check.
 
 ## 5. Stage A: the 1:1 port
 

@@ -1046,8 +1046,11 @@ Owner's choice: DLSS / XeSS are not shipped (licences above); the player gets th
   race_clearcache / race_cleartex / race_clearmem / race_comparemem (`debug_clear_gpu_caches` 1/2/3/4 mid-race).
 - Don't pipe `run_script.ps1` into `Select-Object -First N`: it stops the script early (no log copy, BMP snaps).
   Wait for `forza3` to exit before the next run.
-- GPUs here: `vulkan_device=0` RTX 4090 (default), `vulkan_device=1` AMD Radeon iGPU (closest to the Deck we have;
-  the Deck runs RADV on Linux, a different driver).
+- GPUs here: `vulkan_device=0` RTX 4090 (default), `vulkan_device=1` AMD Radeon 780M iGPU.
+  **Owner's rule from 2026-12-19: no more runs on the 780M** (it strains the small GPU). Every game run, shader
+  build, tour and measurement uses the RTX 4090; `run_script.ps1` refuses `--vulkan_device` other than 0 and prints
+  the log's Vulkan device after each run. The AMD results above (road stripes, cost on the iGPU) are from before the
+  rule; don't repeat them there. RenderDoc: leave `RD_GPU` unset or NVIDIA.
 - RenderDoc scripts in `tools/rd/` (run with `qrenderdoc --python`, input in RD_* variables): summary, stages,
   inputs, drawstate, drawio, pixhist (RD_N), texinfo, savetex (RD_EVENT list, RD_PIX), drawlist, repro (replay
   twice, compare), mips, depthstate, debugpix. `RD_GPU=AMD|NVIDIA` picks the replay GPU.
