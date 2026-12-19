@@ -45,12 +45,13 @@ readback_resolve_force_size = '32x512'
 # The console has no shader builds at all, so this is the closer of the two. FIFA Street 3 made the same choice.
 async_shader_compilation = false
 
-# Frame rate "Automatic" (PC SETTINGS, Performance): 60 FPS as on the console when the display shows 60 evenly
-# (60 / 120 / 240 Hz), else the nearest even rate above it (72 on 144 Hz). At a fixed 60 on a 144 Hz display each
-# frame stayed up 2 or 3 refreshes (13.9 / 20.8 ms; 360 x 2 and 240 x 3 per 600 frames, run cad60): steady
-# 60 FPS that looks uneven (owner's report 2026-12-18, "the frame rate does not feel smooth"). Automatic: 72 FPS,
-# 599 of 600 frames 2 refreshes (cad72), the game at its normal speed (live3, NOTES "Frame rate").
-frame_rate_even = true
+# Frame rate: plain 60 FPS by default (owner's choice, 2026-12-19 05:55, via the coordinator's ORDER.md), as the
+# console. "Automatic" stays a choice in PC SETTINGS, Performance: 60 when the display shows 60 evenly (60 / 120 /
+# 240 Hz), else the nearest even rate above it (72 on 144 Hz). At a fixed 60 on a 144 Hz display each frame stays
+# up 2 or 3 refreshes (13.9 / 20.8 ms; 360 x 2 and 240 x 3 per 600 frames, run cad60), which can look uneven
+# (owner's report 2026-12-18); Automatic gave 72 FPS, 599 of 600 frames 2 refreshes (cad72), the game at its
+# normal speed (live3, NOTES "Frame rate").
+frame_rate_even = false
 
 # Controllers and the keyboard (PC part C). SDL drives the pads, so a DualSense, DualShock 4, Switch Pro or Steam
 # pad is known as itself (the SDK's Windows default, XInput, sees Xbox pads only), and the prompts and cursor

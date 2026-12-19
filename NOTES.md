@@ -570,8 +570,9 @@ Measured with tests/input/perf_race.txt (Season menus, track loading, pre-race s
 guest thread's link register every ms while no frame comes, mapped to functions).
 - **The race itself:** 60.0 FPS, worst frame 18-22 ms, nothing over 25 ms, no pipeline built during the run (st1).
 - **Judder: 60 FPS on a 144 Hz display.** Every frame shown 2 or 3 refreshes (13.9 / 20.8 ms; 360 / 240 of 600,
-  cad60): steady 60 that looks uneven. Frame rate Automatic (`frame_rate_even`, now the default in
-  config/forza3.runtime.toml): 72 FPS there, 599 of 600 frames 2 refreshes (cad72); 60 on 60 / 120 / 240 Hz.
+  cad60): steady 60 that looks uneven. Frame rate Automatic (`frame_rate_even`): 72 FPS there, 599 of 600
+  frames 2 refreshes (cad72); 60 on 60 / 120 / 240 Hz. It was the default until 2026-12-19; the owner then chose
+  plain 60 by default (Automatic stays a choice in PC SETTINGS, Performance).
 - **Load stalls (no_commands: the GPU waits for the game).** End of the track's loading screen 681-714 ms, a
   pre-race shot 345-352 ms (st1, stall1). The game's main thread was in its own name lookups: strstr
   (sub_82532AA0) from a 59-keyword loop (sub_8280A210), and an effect parameter lookup by name
