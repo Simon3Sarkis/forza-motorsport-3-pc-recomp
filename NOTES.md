@@ -607,6 +607,36 @@ guest thread's link register every ms while no frame comes, mapped to functions)
     hz9 / hz10 / hz11 (both slots): 3, 0, 2 race frames over 25 ms; without (hz7, hz8, hz12): 3, 3, 2. No
     clear difference: left at the SDK default. Where the race stands: 60 FPS, p99 18 ms, 2-3 frames of
     25-67 ms in 22 s of racing, each the GPU waiting for the game's own work. Open.
+  - **What the slow frames are (hz13, hz14, 2026-12-19, both slots; `forza3_debug_stall_ms=25` now logs every
+    slow frame whole, all threads, and the frame before it; `forza3_debug_slow_calls_ms` times a few game calls;
+    both test-only, off by default; with them on there are 5-6 race frames over 25 ms instead of 2-3):**
+    - Thread 0E is the game's **render thread** (it runs the job queue the main thread fills, sub_821FB200 /
+      sub_821FC878, and the D3D calls). A normal frame's job takes it 15-17 ms, but 30-40 % of its samples are
+      in sub_824AAA68, the D3D spin wait on a GPU fence (sub_824B4F78: wait until the fence the GPU writes back
+      reaches a value), i.e. the 60 Hz pacing: the GPU is a frame behind and waits for the display.
+    - "Starved" frames in hz13 / hz14 (the sampler got 0.05-0.3 samples per ms instead of 0.65, 29 of 68 slow
+      frames): **the sampler, not the game** - run time-critical (hz15 / hz16) it had one gap in its wakeups per
+      run, at boot (100-118 ms, the PC 7-8 % busy). Nothing holds the whole process during play. The call timer's
+      ~30 000 log lines also added slow frames (5-6 a race with it, 1 without).
+    - What the remaining slow race frames are (hz13-hz16, 1-3 a race of 30-85 ms): (1) **the game's heap lock**:
+      threads 08, 0D and 0E all waiting to enter it (sub_821F2898 / sub_821F2928 / sub_821F29C0, heap 82C62B88)
+      while the work under it is short - several threads allocating at once; (2) **a compressor on the main
+      thread**: sub_82AB30E0 (a match finder with its window inside a 230 KB state, not the linked zlib's
+      layout; likely the XDK's LZX encoder, XMemCompress), reached from sub_8289E3D8 <- sub_82760A40 <-
+      sub_827617B0 (database queries): probably the player database being compressed during the race, 30-60 ms
+      at a time. Both are the game's own work on the threads it chose; faster would need a native encoder or
+      moving the work, not done.
+    - Tried: spin on a busy critical section before the kernel wait (an SDK switch, `kernel_cs_min_spin`,
+      4000): cs1a / cs2a stock vs cs1b / cs2b spin, both slots: 2 + 2 vs 0 + 3 frames over 25 ms, worst 85 / 30
+      vs 21 / 39 ms - no clear difference (the first pair looked like a fix, the second did not). Taken out.
+  - **Loading-screen end (~330 ms) and pre-race shot (~190 ms), hz13 / hz14:** not starved (0.6 samples per ms).
+    The main thread sits in the job queue's throttle (sub_821FB200: when the queue holds over twice its size it
+    yields, NtYieldExecution, until the render thread drains it), and the render thread works through the
+    backlog: about half its samples busy-wait for loaded resources (sub_82219B60: lock, check state 4, unlock,
+    again, no yield), the rest in the lookups already done natively (sub_822AD570, sub_8280A210 still 15-25 %)
+    and resource set-up. 216 / 471 texture loads (61 / 128 MB) land in those frames. So the time is the game's
+    loader threads finishing; the console shows the same loading screen (whether it pauses as long there is not
+    measured). Open.
 - **Shader coverage (2026-12-18, owner: "cover every car and track").** cov1 (a car and track no earlier run
   used) built 41 pipelines during play, 30-160 ms each (the driver compiling new programs; 1 s on the loading
   screen, 50-130 ms hitches in the race). tools/make_coverage_script.py M E [T] writes a Quick Race script
@@ -1134,6 +1164,16 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
 - **Mouse (2026-12-19):** right click = B (back), wheel = up / down, left click = A on the focused row (only with
   the pointer over the game). Pointing at a row does not move the focus yet: Forza's menus are Anark scenes, and
   where each row is drawn has not been read (Top Spin 3 does it from its text-draw hook). Open.
+  - Read so far (2026-12-19): the Anark runtime keeps its own mouse support: event names onMouseOver /
+    onMouseDown / onMouseClick ... (8209F434), Lua functions getMousePosition (sub_8272B338: player, vt+84 ->
+    vt+64 -> vt+4 gives a 164-byte input block, x and y its first two floats) and calculateBoundingBox
+    (sub_82733D08), registered by sub_8272BC98. Forza's controls keep their scene node at +40; the control
+    base's vt+44 / vt+48 (sub_8270F910 / sub_8270F970) give the node's left edge (+172 minus half the width)
+    and top (+176 plus half the height). Lists: CAnimatedScrollingListCtrl vtable 8202F4AC, rows
+    CMenuListItemCtrl 82031D84 (RTTI). A probe (`forza3_debug_menu_probe`, src/forza3_menu_probe.cpp, mp1) saw
+    the pause menu's rows never call the row class's virtuals and the list's +38 move 7-9 but not with the
+    focus. Next: write the pointer into the runtime's input block and see whether the scenes hit-test their
+    rows themselves (onMouseOver), else find the list's focus index and row nodes from the list code.
 - **Controllers' own pictures** (PlayStation, Nintendo): not done. No real controller here: DualSense / Switch
   Pro / Steam checks go to the owner.
 
@@ -1323,6 +1363,12 @@ case under the time).
 - Identity tools: `tools/xex_info.py <xex>`, `tools/stfs_info.py <package>`.
 
 ## Tried and wrong
+
+- Race slow frames: spinning on a busy critical section before the kernel wait (SDK `kernel_cs_min_spin` 4000,
+  cs1a-cs2b, both slots): no clear difference over two pairs (stock 4 frames over 25 ms, spin 3). Taken out.
+
+- Stall sampler at normal priority (hz13 / hz14): its own thread went unscheduled in a slow frame and made it look
+  as if the whole process stopped. It runs time-critical now.
 
 - `--debug_log_frame_timing=true` logs nothing (it is a frame count: 20000 for a whole perf_race run), and
   `--cache_root=` with an unquoted path with spaces breaks the run's arguments: run_script.ps1 already passes

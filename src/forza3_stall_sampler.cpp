@@ -1,16 +1,19 @@
 // forza3 - testing: where the game's threads are while no frame comes (a stall the GPU only waits through,
 // `no_commands_us` in the frame timing log).
 //
-// With forza3_debug_stall_ms > 0 a host thread watches the game's swaps (NoteSwap, from the swap interrupt
-// hook in forza3_frame_pacing.cpp). Once no swap has come for that long it reads every guest thread's link
-// register each millisecond: the return address of the last call the thread made, so the function it is in
-// (or the caller of a leaf, or the import a kernel wait went through). When the frame comes, the most common
-// addresses are logged per thread. Off by default; for test runs only.
+// With forza3_debug_stall_ms > 0 a host thread reads every guest thread's link register each millisecond (the
+// return address of the last call the thread made, so the function it is in, or the caller of a leaf, or the
+// import a kernel wait went through) into a ring of the last 400 ms, and watches the game's swaps (NoteSwap,
+// from the swap interrupt hook in forza3_frame_pacing.cpp). A frame longer than the limit is logged whole, per
+// thread, the most common addresses first, then the frame before it to compare. Off by default; tests only.
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <deque>
 #include <map>
+#include <string>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -24,6 +27,10 @@
 #include <rex/system/xthread.h>
 
 #include "forza3_stall_sampler.h"
+
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <psapi.h>
 
 REXCVAR_DEFINE_INT32(forza3_debug_stall_ms, 0, "Forza 3/Debug",
                      "Testing: when no frame has been swapped for this many ms, sample each game thread's "
@@ -40,14 +47,62 @@ int64_t NowUs() {
       .count();
 }
 
+struct Sample {
+  int64_t t_us;
+  uint32_t tid, lr;
+};
+
+// Logs the samples of one frame [from, to) per thread, the most common return addresses first.
+void LogFrame(const std::deque<Sample>& ring, int64_t from, int64_t to, const char* what) {
+  std::map<std::pair<uint32_t, uint32_t>, int> samples;
+  std::map<uint32_t, int> per_thread;
+  int rounds = 0;
+  int64_t last_t = -1;
+  for (const Sample& s : ring) {
+    if (s.t_us < from || s.t_us >= to) continue;
+    if (s.t_us != last_t) ++rounds, last_t = s.t_us;
+    ++samples[{s.tid, s.lr}];
+    ++per_thread[s.tid];
+  }
+  REXLOG_INFO("[stall] {:.1f} ms without a frame, {} samples{}", (to - from) / 1000.0, rounds, what);
+  for (const auto& [tid, count] : per_thread) {
+    std::vector<std::pair<int, uint32_t>> top;
+    for (const auto& [key, n] : samples) {
+      if (key.first == tid) top.emplace_back(n, key.second);
+    }
+    std::sort(top.rbegin(), top.rend());
+    std::string line;
+    for (size_t k = 0; k < top.size() && k < 10; ++k) line += fmt::format(" {:08X}x{}", top[k].second, top[k].first);
+    REXLOG_INFO("[stall]   thread {:08X}:{}", tid, line);
+  }
+}
+
+// Every ms, every guest thread's link register into a ring of the last 400 ms. When a frame took longer than
+// the limit, the whole frame is logged, then the frame before it ("before") to compare with.
 void SamplerThread(rex::Runtime* runtime) {
   using rex::system::XThread;
   std::vector<rex::system::object_ref<XThread>> threads;
   int64_t threads_listed_us = 0;
-  int64_t stall_from_us = 0;  // the swap the stall followed (0 = no stall)
-  std::map<std::pair<uint32_t, uint32_t>, int> samples;  // (thread id, lr) -> count
-  std::map<uint32_t, int> per_thread;
-  int rounds = 0;
+  std::deque<Sample> ring;
+  int64_t seen_swap = 0, prev_swap = 0;
+  // This thread runs time-critical: a gap between its wakeups is the process (or the PC) not running it.
+  SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+  int64_t last_wake = 0;
+  DWORD last_faults = 0;
+  uint64_t last_idle = 0, last_total = 0;
+  auto faults = [] {
+    PROCESS_MEMORY_COUNTERS pmc{};
+    pmc.cb = sizeof(pmc);
+    K32GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc));
+    return pmc.PageFaultCount;
+  };
+  auto cpu = [](uint64_t* idle, uint64_t* total) {
+    FILETIME i, k, u;
+    GetSystemTimes(&i, &k, &u);
+    auto v = [](FILETIME f) { return (uint64_t(f.dwHighDateTime) << 32) | f.dwLowDateTime; };
+    *idle = v(i);
+    *total = v(k) + v(u);  // kernel time includes idle
+  };
   for (;;) {
     const int32_t limit_ms = REXCVAR_GET(forza3_debug_stall_ms);
     if (limit_ms <= 0) {
@@ -56,45 +111,37 @@ void SamplerThread(rex::Runtime* runtime) {
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
     const int64_t now = NowUs();
-    const int64_t last_swap = g_last_swap_us.load();
-    if (stall_from_us && last_swap != stall_from_us) {
-      // The frame came: log the stall.
-      REXLOG_INFO("[stall] {:.1f} ms without a frame, {} samples", (last_swap - stall_from_us) / 1000.0, rounds);
-      for (const auto& [tid, count] : per_thread) {
-        std::vector<std::pair<int, uint32_t>> top;
-        for (const auto& [key, n] : samples) {
-          if (key.first == tid) {
-            top.emplace_back(n, key.second);
-          }
-        }
-        std::sort(top.rbegin(), top.rend());
-        std::string line;
-        for (size_t i = 0; i < top.size() && i < 6; ++i) {
-          line += fmt::format(" {:08X}x{}", top[i].second, top[i].first);
-        }
-        REXLOG_INFO("[stall]   thread {:08X}:{}", tid, line);
+    {
+      const DWORD f = faults();
+      uint64_t idle, total;
+      cpu(&idle, &total);
+      if (last_wake && now - last_wake > 8000) {
+        const double busy = total > last_total ? 100.0 * (1.0 - double(idle - last_idle) / double(total - last_total)) : 0;
+        REXLOG_INFO("[stall] sampler gap {:.1f} ms: page faults {}, PC busy {:.0f} %", (now - last_wake) / 1000.0,
+                    f - last_faults, busy);
       }
-      samples.clear();
-      per_thread.clear();
-      rounds = 0;
-      stall_from_us = 0;
-    }
-    if (!last_swap || now - last_swap < int64_t(limit_ms) * 1000) {
-      continue;
+      last_wake = now;
+      last_faults = f;
+      last_idle = idle;
+      last_total = total;
     }
     if (now - threads_listed_us > 500000) {
       threads = runtime->kernel_state()->object_table()->GetObjectsByType<XThread>();
       threads_listed_us = now;
     }
-    stall_from_us = last_swap;
-    ++rounds;
     for (const auto& t : threads) {
-      if (!t || !t->is_guest_thread() || !t->thread_state() || !t->thread_state()->context()) {
-        continue;
+      if (!t || !t->is_guest_thread() || !t->thread_state() || !t->thread_state()->context()) continue;
+      ring.push_back({now, t->thread_id(), uint32_t(t->thread_state()->context()->lr)});
+    }
+    while (!ring.empty() && ring.front().t_us < now - 400000) ring.pop_front();
+    const int64_t last_swap = g_last_swap_us.load();
+    if (last_swap != seen_swap) {
+      if (seen_swap && last_swap - seen_swap >= int64_t(limit_ms) * 1000) {
+        LogFrame(ring, seen_swap, last_swap, "");
+        if (prev_swap) LogFrame(ring, prev_swap, seen_swap, " (before)");
       }
-      const uint32_t lr = uint32_t(t->thread_state()->context()->lr);
-      ++samples[{t->thread_id(), lr}];
-      ++per_thread[t->thread_id()];
+      prev_swap = seen_swap;
+      seen_swap = last_swap;
     }
   }
 }

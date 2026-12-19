@@ -18,6 +18,6 @@ for l in open(f'work/runs/{name}.log', encoding='utf-8', errors='replace'):
     m = re.search(r'\[stall\]   thread (\w+):(.*)', l)
     if m and show:
         parts = [p.split('x') for p in m.group(2).split()]
-        if all(p[0] == '821E5A08' for p in parts):
+        if all(p[0] == '821E5A08' for p in parts) and '--all' not in sys.argv:
             continue  # waiting (the usual idle)
         print(f'  thread {m.group(1)}: ' + ' '.join(f'{a}({func_of(int(a, 16))})x{n}' for a, n in parts))
