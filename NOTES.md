@@ -584,6 +584,18 @@ guest thread's link register every ms while no frame comes, mapped to functions)
   of ~30 ms), ~19 ms each in 2 (cad72, stall4: 5-8 frames of 0.25-0.8 s, 2.5 s in all). Same present mode in
   all (FIFO relaxed); the presenter shares the queue. Not found yet why.
 - Boot / splash frames of 40-130 ms (texture uploads, wait_reg_mem): before the title, static screens.
+- **Again 2026-12-19 (hz3, hz4; plain 60 FPS, warm cache, the overlay and key prompts in; RTX 4090, other
+  games' runs not on the GPU then):** race 1348 / 1349 frames, average 16.68 ms, 2 over 20 ms and 1 over 25
+  ms per run (hz3 the first race frame, 32 ms, no_commands 25; hz4 race5, 34 ms, wait_reg_mem 28). Track load:
+  the readbacks cost 4 frames of 25-35 ms (gpu_fence 19-29 ms); the 0.25-0.8 s case did not come back in
+  either run (now `vulkan_present_separate_queue`: the presenter no longer shares the queue the readbacks
+  wait on - likely, not proven). End of the loading screen 300-335 ms (was 388), the pre-race shot after it
+  122-154 ms (was 195): no_commands (the game's own loading work).
+  - The race's one slow frame, sampled (hz5, hz6, `forza3_debug_stall_ms=22`): the main thread (guest thread 8)
+    waits in the game's own wait (sub_821E59D0 = NtWaitForSingleObjectEx) while thread 0E runs game code
+    (sub_821FC878, sub_821F2928, ...); the other threads idle in their waits. So a frame where the game's own
+    worker took longer, not the GPU emulation. The sampler itself adds a few (2-3 race frames over 25 ms with
+    it, 1 without): not chased further yet. Open.
 - **Shader coverage (2026-12-18, owner: "cover every car and track").** cov1 (a car and track no earlier run
   used) built 41 pipelines during play, 30-160 ms each (the driver compiling new programs; 1 s on the loading
   screen, 50-130 ms hitches in the race). tools/make_coverage_script.py M E [T] writes a Quick Race script
@@ -1258,6 +1270,10 @@ case under the time).
 - Identity tools: `tools/xex_info.py <xex>`, `tools/stfs_info.py <package>`.
 
 ## Tried and wrong
+
+- `--debug_log_frame_timing=true` logs nothing (it is a frame count: 20000 for a whole perf_race run), and
+  `--cache_root=` with an unquoted path with spaces breaks the run's arguments: run_script.ps1 already passes
+  work\cache (hz1, hz2 were wasted).
 
 - Wide cockpit detection by the camera: the 3D camera's field of view is 53 in chase and cockpit alike, and
   its rectangle (sub_8284DD20) changes with every view change, not with the cockpit (wd_e0_32x9 cam log). The
