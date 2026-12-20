@@ -5,7 +5,8 @@
 # Makes, from one folder (RecompLauncher's "same folder" rule):
 #   dist/forza3-v<version>-linux-x86_64.tar.gz   always
 #   dist/forza3-v<version>-linux-x86_64.AppImage only with an AppImage type-2 runtime in
-#                                                 tools/appimage/runtime-x86_64 (not shipped in the repo)
+#                                                 tools/appimage/runtime-x86_64 (not shipped in the repo;
+#                                                 waiting on the owner's OK for this game, PLAN)
 # Folder: AppRun, forza3.desktop, forza3-port.png (+ .DirIcon), recomplauncher.json, README.txt, VERSION,
 # licenses/, usr/bin/ (forza3, librexruntime / librexgpu-xenos, forza3.toml = the shipped settings).
 # No portable.txt: beside the program is usr/bin, which updates replace (and a mounted AppImage is read

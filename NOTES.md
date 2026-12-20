@@ -1465,7 +1465,9 @@ preset linux-amd64-relwithdebinfo, Clang 20, now `-march=x86-64-v3` (AVX2, as Wi
   packaging/forza3-port.png + .DirIcon, recomplauncher.json, README, VERSION, licences, usr/bin: forza3,
   librexruntime / librexgpu-xenos, forza3.toml), `dist/forza3-v0.1.0-linux-x86_64.tar.gz` (26 MB) and
   `dist/forza3-v0.1.0-linux-x86_64.AppImage` (25 MB): a zstd SquashFS of the folder behind the AppImage type-2
-  runtime, Top Spin 3's copy (tools/appimage/runtime-x86_64, git-ignored, SHA-256 617aa773..., the owner's OK).
+  runtime. **Withdrawn 2026-12-20 ~00:45** (coordinator's correction: the owner's OK for the runtime was for Top
+  Spin 3 only): the copied runtime and the AppImages made with it are deleted (here and in WSL); the release is
+  the tarball, the AppImage waits on the owner (PLAN). The script still makes one if the runtime is put there.
   Needs GLIBC_2.38 at most (all three binaries); RUNPATH $ORIGIN.
 - The game folder: game\ (or the Disc 1 .iso) next to the AppImage ($APPIMAGE) or AppRun ($APPDIR), checked
   with the AppImage in a test folder (exit 0, "Setup: disc 1 /tmp/f3rel/game - Ready"); packaging/README.txt says so.
@@ -1473,7 +1475,8 @@ preset linux-amd64-relwithdebinfo, Clang 20, now `-march=x86-64-v3` (AVX2, as Wi
   (logs/forza3.log) go with the saves, ~/.local/share/forza3 or RECOMPLAUNCHER_DATA (src/forza3_app.h).
   Windows unchanged.
 - Checked in WSL: the folder's AppRun and the AppImage (`--appimage-extract-and-run`) with
-  `--forza3_check_setup=true`: exit 0, "Setup: disc 1 ... Ready", logs only in ~/.local/share/forza3/logs.
+  `--forza3_check_setup=true`: exit 0, "Setup: disc 1 ... Ready", logs only in ~/.local/share/forza3/logs
+  (the AppImage check was done before it was withdrawn).
   Not run as a game yet (no GPU in WSL): that is the Deck step (deck.lock, after Top Spin 3 and Knights Contract).
 - The shader recipe's pipeline records are MSVC's 68 bytes; a Linux build's are 66 (Top Spin 3 NOTES 40, the
   same SDK PipelineDescription, compared): forza3_shader_prep.cpp converts them on non-Windows builds
