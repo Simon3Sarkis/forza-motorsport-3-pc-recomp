@@ -73,11 +73,39 @@ class Forza3App : public rex::ReXApp {
     // player's file. Command-line values still win.
     user_settings_path_ = IsScriptedRun() ? paths.user_data_root / "forza3.user.toml"
                                           : exe_dir / "forza3.user.toml";
+#if !REX_PLATFORM_WIN32
+    // Linux: beside the program is an AppImage's usr/bin (read only when mounted, replaced by updates), so
+    // without portable.txt the settings and the logs go with the saves (~/.local/share/forza3, or
+    // RECOMPLAUNCHER_DATA). Windows unchanged.
+    if (!IsScriptedRun() && !std::filesystem::exists(exe_dir / "portable.txt")) {
+      std::error_code ec;
+      std::filesystem::create_directories(paths.user_data_root, ec);
+      user_settings_path_ = paths.user_data_root / "forza3.user.toml";
+      if (rex::cvar::Query<std::string>("log_file").empty()) {
+        std::filesystem::create_directories(paths.user_data_root / "logs", ec);
+        rex::cvar::SetFlagFromCommandLine("log_file",
+                                          rex::path_to_utf8(paths.user_data_root / "logs" / "forza3.log"));
+      }
+    }
+#endif
     paths.config_path = user_settings_path_;
     rex::cvar::LoadConfig(user_settings_path_);
     // Disc 1 (forza3_launcher): game_data_root from the command line or the player's settings, else game\
     // next to the exe (the setup puts it there), else a Disc 1 .iso next to the exe.
+#if REX_PLATFORM_WIN32
     paths.game_data_root = forza3::FindGame(exe_dir);
+#else
+    // Linux: the program is in usr/bin of the release folder or inside the AppImage, so game\ (or the .iso)
+    // goes next to the AppImage file ($APPIMAGE, set by its runtime) or next to AppRun ($APPDIR); next to the
+    // program itself as before (a build folder, the Deck test package).
+    std::filesystem::path game_base = exe_dir;
+    if (const char* appimage = std::getenv("APPIMAGE"); appimage && *appimage) {
+      game_base = std::filesystem::u8path(appimage).parent_path();
+    } else if (const char* appdir = std::getenv("APPDIR"); appdir && *appdir) {
+      game_base = std::filesystem::u8path(appdir);
+    }
+    paths.game_data_root = forza3::FindGame(game_base);
+#endif
     // No playable game (the first start): the setup window (forza3_install), before the game's window.
     // Closed, or the installed copy started in this one's place: this process ends here.
     if (!forza3::RunSetup(exe_dir, IsScriptedRun(), &paths.game_data_root)) {

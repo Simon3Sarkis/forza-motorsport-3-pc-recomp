@@ -1,0 +1,7 @@
+#!/bin/sh
+# Starts the Forza Motorsport 3 PC port from this folder (an unpacked AppImage or the tarball): the program
+# and its libraries are in usr/bin (it finds them next to itself). It writes nothing here: settings, saves,
+# caches and logs go to RECOMPLAUNCHER_DATA under RecompLauncher, else ~/.local/share/forza3.
+HERE="$(dirname "$(readlink -f "$0")")"
+export APPDIR="${APPDIR:-$HERE}"
+exec "$HERE/usr/bin/forza3" "$@"

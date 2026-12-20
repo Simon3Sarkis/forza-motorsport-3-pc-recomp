@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Forza Motorsport 3 (PC port)
+Comment=Static recompilation of Forza Motorsport 3 for Xbox 360; needs your own copy of the game
+Exec=AppRun
+Icon=forza3-port
+Categories=Game;
+Terminal=false

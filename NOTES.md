@@ -1452,8 +1452,37 @@ One run per main-menu item from the main menu (tests/input/sweep_{upgrade,storef
 the intro skipped at 22 s; sw3_*), 16:9, test save after_intro1: UPGRADE (the list, Quick Upgrade's class
 choice with its car pictures, the install dialog, cancelled), STOREFRONT and LEADERBOARDS ("cannot connect to
 Xbox LIVE", as a console offline), MY PROFILE (statistics, Message Center = the LIVE message, Opponents with
-their flags). Nothing wrong; 0 access violations. Not reached yet: MY PHOTOS, MY REPLAYS, MY MOVIES (their
-thumbnails are the risky kind, as the garage's were).
+their flags). Nothing wrong; 0 access violations. MY PHOTOS, MY REPLAYS, MY MOVIES (sweep_{photos,replays,
+movies}.txt, sw4_*): each says it is empty ("Once you save a photo..."): the test save has none, so their
+thumbnails (the risky kind, as the garage's were) are not checked yet: that needs a photo and a replay saved
+in a race first.
+
+## Native Linux release (2026-12-20, coordinator's order: as Top Spin 3 NOTES 42)
+
+Built locally only (nothing uploaded or tagged). In WSL Ubuntu 24.04 (/root/forza3, `tools/wsl_sync.sh`),
+preset linux-amd64-relwithdebinfo, Clang 20, now `-march=x86-64-v3` (AVX2, as Windows and the manifest).
+- `tools/make_release_linux.sh [version]`: one folder (AppRun, forza3.desktop, an original checkered-flag icon
+  packaging/forza3-port.png + .DirIcon, recomplauncher.json, README, VERSION, licences, usr/bin: forza3,
+  librexruntime / librexgpu-xenos, forza3.toml), `dist/forza3-v0.1.0-linux-x86_64.tar.gz` (26 MB) and
+  `dist/forza3-v0.1.0-linux-x86_64.AppImage` (25 MB): a zstd SquashFS of the folder behind the AppImage type-2
+  runtime, Top Spin 3's copy (tools/appimage/runtime-x86_64, git-ignored, SHA-256 617aa773..., the owner's OK).
+  Needs GLIBC_2.38 at most (all three binaries); RUNPATH $ORIGIN.
+- The game folder: game\ (or the Disc 1 .iso) next to the AppImage ($APPIMAGE) or AppRun ($APPDIR), checked
+  with the AppImage in a test folder (exit 0, "Setup: disc 1 /tmp/f3rel/game - Ready"); packaging/README.txt says so.
+- No portable.txt in it: on Linux without portable.txt the settings (forza3.user.toml) and the logs
+  (logs/forza3.log) go with the saves, ~/.local/share/forza3 or RECOMPLAUNCHER_DATA (src/forza3_app.h).
+  Windows unchanged.
+- Checked in WSL: the folder's AppRun and the AppImage (`--appimage-extract-and-run`) with
+  `--forza3_check_setup=true`: exit 0, "Setup: disc 1 ... Ready", logs only in ~/.local/share/forza3/logs.
+  Not run as a game yet (no GPU in WSL): that is the Deck step (deck.lock, after Top Spin 3 and Knights Contract).
+- The shader recipe's pipeline records are MSVC's 68 bytes; a Linux build's are 66 (Top Spin 3 NOTES 40, the
+  same SDK PipelineDescription, compared): forza3_shader_prep.cpp converts them on non-Windows builds
+  (`kLocalPipelineRecordSize`), else a native run would read 0 prepared pipelines.
+- Linux code paths: the key caps' font falls back to DejaVu Sans Bold / Liberation Sans Bold / Noto Sans Bold;
+  the stall sampler (test tool) is Windows only.
+- Manifest: `start.program` forza3.exe, forza3-linux-x86_64.AppImage, AppRun; settings
+  `{data}/forza3.user.toml` and logs `{data}/logs` when `{install}/AppRun` exists, else `{install}/...`;
+  `system.linux` glibc 2.39, Vulkan 1.1, AVX2. tools/check_manifest.py (Top Spin 3's) passes against the schema.
 
 ## Zero builds on a cold boot (2026-12-20, owner's focus 20:40 point 2)
 

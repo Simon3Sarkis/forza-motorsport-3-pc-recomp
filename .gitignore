@@ -14,3 +14,6 @@
 __pycache__/
 tools/unlzx.exe
 tools/deck/deck.local
+
+# AppImage type-2 runtime (tools/appimage/README.txt): not kept in the repo
+tools/appimage/runtime-x86_64

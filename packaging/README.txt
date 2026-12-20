@@ -34,8 +34,9 @@ RecompLauncher: it reads recomplauncher.json, asks for both discs (an .iso or a 
 and starts the game straight in, without the setup window.
 
 Linux / Steam Deck: no setup window there yet. Put Disc 1's files in a folder named game next to
-the program (or its .iso next to it) and Disc 2's files in a folder named disc2 (or its .iso next
-to Disc 1's); the first start installs Disc 2's packs.
+the AppImage (or next to AppRun in the unpacked folder), or its .iso there, and Disc 2's files in a
+folder named disc2 (or its .iso next to Disc 1's); the first start installs Disc 2's packs. Your
+settings, saves and logs are in ~/.local/share/forza3.
 
 Only the Ultimate Collection (USA, 12 languages) is supported. Reports welcome (attach the newest
 file from logs\, it names the discs used: the "Setup:" lines).
@@ -63,5 +64,5 @@ FPS for the console's behaviour.
 
 Steam Deck
 ----------
-Use the Linux build (./forza3) from Desktop Mode, or add it to Steam as a non-Steam game. The
-Windows build also runs under Proton.
+Use the Linux build (forza3-...-linux-x86_64.AppImage, or AppRun in the tarball) from Desktop
+Mode, or add it to Steam as a non-Steam game. The Windows build also runs under Proton.

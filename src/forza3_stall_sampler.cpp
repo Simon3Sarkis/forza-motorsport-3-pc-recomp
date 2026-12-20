@@ -28,9 +28,11 @@
 
 #include "forza3_stall_sampler.h"
 
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <psapi.h>
+#endif
 
 REXCVAR_DEFINE_INT32(forza3_debug_stall_ms, 0, "Forza 3/Debug",
                      "Testing: when no frame has been swapped for this many ms, sample each game thread's "
@@ -79,6 +81,7 @@ void LogFrame(const std::deque<Sample>& ring, int64_t from, int64_t to, const ch
 
 // Every ms, every guest thread's link register into a ring of the last 400 ms. When a frame took longer than
 // the limit, the whole frame is logged, then the frame before it ("before") to compare with.
+#ifdef _WIN32  // the sampler reads thread priorities, process memory and times through Windows calls
 void SamplerThread(rex::Runtime* runtime) {
   using rex::system::XThread;
   std::vector<rex::system::object_ref<XThread>> threads;
@@ -145,6 +148,7 @@ void SamplerThread(rex::Runtime* runtime) {
     }
   }
 }
+#endif  // _WIN32
 }  // namespace
 
 void NoteSwap() { g_last_swap_us = NowUs(); }
@@ -155,6 +159,8 @@ void StartStallSampler(rex::Runtime* runtime) {
     return;
   }
   started = true;
+#ifdef _WIN32
   std::thread(SamplerThread, runtime).detach();
+#endif
 }
 }  // namespace forza3

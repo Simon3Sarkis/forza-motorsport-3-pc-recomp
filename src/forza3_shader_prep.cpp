@@ -72,7 +72,17 @@ struct PrepPatch {
 
 #include "forza3_shader_prep.inc"
 
-constexpr size_t kPipelineRecordSize = 68;  // description hash + PipelineDescription
+constexpr size_t kPipelineRecordSize = 68;  // description hash + PipelineDescription, as recorded (MSVC)
+// This build's own record: the Itanium C++ ABI (Clang / GCC on Linux) packs the description's 45 bits of
+// render-state flags into 6 bytes where MSVC uses two 4-byte units, so there the description is 58 bytes,
+// not 60. The recipe (recorded on Windows) is converted on writing: the 2 padding bytes after byte 42 of the
+// description go and the hash is recomputed (Top Spin 3 NOTES 40: a native Deck run's records equal the
+// converted ones; the same SDK description).
+#ifdef _WIN32
+constexpr size_t kLocalPipelineRecordSize = kPipelineRecordSize;
+#else
+constexpr size_t kLocalPipelineRecordSize = 66;
+#endif
 constexpr uint32_t kGenericRead = 0x80000000;
 constexpr uint32_t kXMemWindow = 128 * 1024;  // XMemCompress default (the game's zips, method 21)
 
@@ -362,11 +372,11 @@ void PrepareShaders(rex::Runtime* runtime) {
                            std::span<const uint8_t> records, size_t count) {
     std::vector<uint8_t> present;
     FILE* f = OpenCacheForAppend(dir / file, header, present, [](std::span<const uint8_t> d) {
-      return d.size() >= kPipelineRecordSize ? kPipelineRecordSize : size_t(0);
+      return d.size() >= kLocalPipelineRecordSize ? kLocalPipelineRecordSize : size_t(0);
     });
     if (!f) return;
     std::set<uint64_t> present_hashes;
-    for (size_t p = 0; p + kPipelineRecordSize <= present.size(); p += kPipelineRecordSize) {
+    for (size_t p = 0; p + kLocalPipelineRecordSize <= present.size(); p += kLocalPipelineRecordSize) {
       uint64_t hash;
       std::memcpy(&hash, present.data() + p, 8);
       present_hashes.insert(hash);
@@ -374,11 +384,20 @@ void PrepareShaders(rex::Runtime* runtime) {
     for (size_t i = 0; i < count; ++i) {
       const uint8_t* r = records.data() + i * kPipelineRecordSize;
       uint64_t hash, vs, ps;
-      std::memcpy(&hash, r, 8);
       std::memcpy(&vs, r + 8, 8);
       std::memcpy(&ps, r + 24, 8);
+      uint8_t local[kPipelineRecordSize];
+      if constexpr (kLocalPipelineRecordSize == kPipelineRecordSize) {
+        std::memcpy(local, r, kPipelineRecordSize);
+      } else {
+        std::memcpy(local + 8, r + 8, 42);
+        std::memcpy(local + 8 + 42, r + 8 + 44, kPipelineRecordSize - 8 - 44);
+        const uint64_t local_hash = XXH3_64bits(local + 8, kLocalPipelineRecordSize - 8);
+        std::memcpy(local, &local_hash, 8);
+      }
+      std::memcpy(&hash, local, 8);
       if (present_hashes.count(hash) || !have.count(vs) || (ps && !have.count(ps))) continue;
-      fwrite(r, 1, kPipelineRecordSize, f);
+      fwrite(local, 1, kLocalPipelineRecordSize, f);
       ++added_pipelines;
     }
     fclose(f);

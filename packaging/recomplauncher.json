@@ -64,7 +64,9 @@
   ],
   "start": {
     "program": [
-      "forza3.exe"
+      "forza3.exe",
+      "forza3-linux-x86_64.AppImage",
+      "AppRun"
     ]
   },
   "config": [
@@ -72,6 +74,10 @@
       "id": "main",
       "format": "toml",
       "file": [
+        {
+          "path": "{data}/forza3.user.toml",
+          "if": "{install}/AppRun"
+        },
         {
           "path": "{install}/forza3.user.toml"
         }
@@ -88,6 +94,10 @@
       }
     ],
     "logs": [
+      {
+        "path": "{data}/logs",
+        "if": "{install}/AppRun"
+      },
       {
         "path": "{install}/logs"
       }
@@ -115,6 +125,19 @@
       "version": "10",
       "graphics": {
         "vulkan": "1.1"
+      }
+    },
+    "linux": {
+      "glibc": "2.39",
+      "graphics": {
+        "vulkan": "1.1"
+      },
+      "minimum": {
+        "os": "A 64-bit Linux with glibc 2.39 or newer (Ubuntu 24.04, SteamOS 3.9 on the Steam Deck)",
+        "cpu": "x86-64 with AVX2",
+        "cpu_features": [
+          "avx2"
+        ]
       }
     }
   }

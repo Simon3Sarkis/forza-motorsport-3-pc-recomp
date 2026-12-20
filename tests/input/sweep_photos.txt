@@ -1,0 +1,26 @@
+# Glitch sweep, MY PROFILE > MY PHOTOS (run with -Save work\saves\after_intro1): thumbnails, the risky kind
+# (the garage pictures were noise until the resolves were read back). Intro skipped at 22 s.
+0 log boot
+22000 press START 150
+28000 press START 150
+34000 press A 150
+40000 press A 150
+46000 press DOWN 150
+46700 press DOWN 150
+47400 press DOWN 150
+48100 press DOWN 150
+48800 press DOWN 150
+49500 press DOWN 150
+50700 press A 150
+54700 press DOWN 150
+55400 press DOWN 150
+56900 snap p1_focus
+57400 press A 150
+63400 snap p2_in
+63900 press RIGHT 150
+65400 snap p3_right
+65900 press A 150
+70900 snap p4_open
+71400 press B 150
+74400 snap p5_back
+75400 quit

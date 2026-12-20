@@ -213,6 +213,18 @@ Font& TheFont() {
         paths.push_back(std::filesystem::path(windir) / "Fonts" / f);
       }
     }
+#ifndef _WIN32
+    // Linux / SteamOS: the bold sans faces the distributions ship (SteamOS has Noto and DejaVu).
+    for (const char* f : {"/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                          "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+                          "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+                          "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                          "/usr/share/fonts/liberation/LiberationSans-Bold.ttf",
+                          "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+                          "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"}) {
+      paths.push_back(f);
+    }
+#endif
     for (const auto& p : paths) {
       FILE* f = nullptr;
 #ifdef _WIN32
