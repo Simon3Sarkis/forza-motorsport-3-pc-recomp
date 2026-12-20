@@ -87,7 +87,7 @@ void HudAreas(const po::Screen& screen, std::vector<po::Rect>& out) {
   }
   // Wide pictures: the 2D layer is 16:9 in the middle (s = (16/9) / shape); with wide_hud the race HUD's
   // corner pieces keep their distance to the nearer side instead (NOTES "Other shapes").
-  const double wide = WideAspect();
+  const double wide = WideAspect(), tall = TallAspect();
   const float s = wide > 0.0 ? float((16.0 / 9.0) / wide) : 1.0f;
   const bool corners = wide > 0.0 && rex::cvar::Query<bool>("ui_wide_hud");
   for (const Area& a : *list) {
@@ -99,7 +99,9 @@ void HudAreas(const po::Screen& screen, std::vector<po::Rect>& out) {
     } else {
       x0 = 0.5f + (a.x0 - 0.5f) * s, x1 = 0.5f + (a.x1 - 0.5f) * s;
     }
-    out.push_back(screen.Picture(x0, a.y0, x1, a.y1));
+    // 16:10: the 2D layer is 16:9 in the middle of the picture's height (ty = shape / (16/9)).
+    const float ty = tall > 0.0 ? float(tall / (16.0 / 9.0)) : 1.0f;
+    out.push_back(screen.Picture(x0, 0.5f + (a.y0 - 0.5f) * ty, x1, 0.5f + (a.y1 - 0.5f) * ty));
   }
 }
 

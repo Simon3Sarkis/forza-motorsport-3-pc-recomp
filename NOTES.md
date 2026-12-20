@@ -753,14 +753,35 @@ nothing changes. src/forza3_widescreen.cpp. The game keeps its 1280 x 720 frame,
     on screen, 08:44:38-41, plus one in-car pre-race shot; none in chase, bumper, hood). The script's snap
     names are one camera off: wd_e0b g_hood is the cockpit, and it fills the 32:9 screen, nothing past it. The
     first frame after switching in is still the wide one.
-- **16:10 (owner: fill it if the camera allows; 2026-12-19).** Now 16:9 with bars above and below
-  (wd_e0_16x10), as the console on a 16:10 screen. The camera allows filling it: the same hooks give the 3D
-  views aspect 1.6 (sub_8284DD08) and a wider vertical field of view (sub_8284DC58, as wide_cockpit narrows
-  it), so the frame's 1280 x 720 shown at 16:10 is a Vert+ picture. What is missing is the 2D layer: menus and
-  HUD would have to be drawn 10 % shorter, centred in the frame's height, and the SDK can only narrow them
-  (ui_squeeze_x), not shorten them (it needs a ui_squeeze_y in PlaceUiDraw, scissors included). Also the
-  frame's lines are stretched 11 % (draw_resolution_scale has an X-only factor, not a Y one). Not done: an SDK
-  change plus a round of same-spot checks; the bars keep every menu and HUD piece right meanwhile.
+- **16:10 (owner: fill it if the camera allows; 2026-12-19).** Filled, Vert+ (`aspect_ratio` 16:10, in PC
+  SETTINGS and the launcher; shapes narrower than 16:10 keep bars). The 3D views get aspect 1.6
+  (sub_8284DD08) and their vertical field of view widened by (16/9) / 1.6 (sub_8284DC58, main camera: 49.43
+  -> 55.02 degrees in the chase view, wd_e0d_16x10), so the width is the 16:9 one and more shows above and
+  below. The 2D layer is 0.9 of its height in the middle (SDK `ui_squeeze_y`, the vertical twin of
+  ui_squeeze_x, SDK forza3 a57f5359), full-frame layers stretched to the top and bottom (ui_wide_fill), the
+  frame shown at 16:10 and drawn with more lines (`draw_resolution_scale_y_factor` 1.111, rounded up by the
+  SDK to 2: 1280 x 1440 at internal 1280 x 720; 055aa759). Checked wd_e0d_16x10 against wd_e0_16x9:
+  showroom, loading screen, pre-race, grid, 8 chase shots, bumper, hood, cockpit, look-back, rewind, pause;
+  the car keeps 76 % of the width in chase, the HUD's corner pieces, mirror and help bars keep their places.
+  - **Loading screen labels cut (fixed in the SDK, three parts).** wd_e0d_16x10: the controller's "pause"
+    label, the leader lines and the logo's reflection cut by a strip at row ~256, "Rewind" at ~512. Not the
+    line scale (the same with 720 lines, tl1); not clip rectangles (draw logs with the scissor registers
+    added to the SDK draw log, tl4: none). Forza draws its 2D layer with predicated tiling: three bands,
+    window scissors of rows 0-256, 256-512, 512-720 across the whole width, bands 2 and 3 moved to rows 0 by
+    window offsets -256 / -512, each band resolved on its own, and each draw issued only in the bands its
+    bins name. With fill off the 3D picture showed through at the band edges (tl5). Fixes in the SDK's
+    ui_squeeze_y: (1) squeeze around the guest frame's centre (viewport y offset plus window offset), not the
+    host viewport's (GetHostViewportInfo clamps a shifted viewport and moves the rest into ndc_offset, so each
+    band was squeezed around another row): wd_e0f, the controller in place; (2) a scissor across the whole
+    width (a band) keeps its rows, narrower clip rectangles are still mapped: wd_e0g, "Rewind" whole; (3) the
+    squeeze applied to the NDC transform (ndc_scale / ndc_offset y, before clipping), not to the viewport: a
+    band's viewport shifted out of the target is clamped with the rest in ndc_offset, so geometry squeezed
+    into a band's first rows came from outside the clip volume and was clipped (rows 256-265 empty in
+    wd_e0g / wd_e0h): wd_e0i_16x10, the labels, leader lines and logo reflection as at 16:9, every other
+    same-spot shot unchanged. Width squeezing never crosses a band (they span the whole width), which is why
+    21:9 / 32:9 never showed it.
+  - The loading spinner (a `:f` inset) is squeezed around its own viewport, not the frame's centre as at 21:9:
+    it sits about 1 % of the height lower than the logo's move would put it. Left.
 - **HUD rear-view mirror (hood / bumper views), 2026-12-19.** It grew with the screen width: at 16:9 and 32:9 it
   covered the same 34-66 % of the frame (wd_e0 / wd_e0b). wdl_e0_16x9 (tests/input/wide_e0_drawlog.txt: one
   frame's draws in chase, one in the mirror view): the mirror scene is drawn into its own 384 x 128 target with
@@ -1305,9 +1326,10 @@ menus, loading and title: the top-right corner, 0.75,0.03 - 0.96,0.20 (loading: 
 the right half; keep the box within 0.03 - 0.14 there). Photo mode: inside the scales, 0.09,0.16 - 0.91,0.90.
 
 ### Other shapes
-- **Narrower than 16:9 (16:10, 4:3, small windows of that shape):** Forza keeps a 16:9 picture with bars
-  (forza3_widescreen, as the console). Output y = bar + y x (picture height / output height), x unchanged;
-  16:10: y_out = 0.05 + 0.9 y. The bars are free. A small window of any shape: the same fractions (the
+- **16:10 (`aspect_ratio` 16:10):** the 2D layer is 16:9 in the middle of the picture's height: y_out =
+  0.05 + 0.9 y, x unchanged (forza3_perf_overlay). **Narrower than 16:10 (4:3, small windows of that shape):**
+  Forza keeps a 16:9 picture with bars (forza3_widescreen, as the console). Output y = bar + y x (picture
+  height / output height), x unchanged. The bars are free. A small window of any shape: the same fractions (the
   presenter scales the picture); only the box's own size in pixels changes, so it must keep a minimum
   readable size and still stay in the free area (shrink the Advanced panel to Basic if it doesn't fit).
 - **Wider (21:9, 32:9, `aspect_ratio`):** all 2D stays a 16:9 layer in the middle, s = (16/9) / shape wide:
@@ -1390,6 +1412,11 @@ case under the time).
 - Identity tools: `tools/xex_info.py <xex>`, `tools/stfs_info.py <package>`.
 
 ## Tried and wrong
+
+- 16:10 loading screen strip at row 256: issuing the squeezed 2D draws in every tile (a draw packet whose
+  predicated-tiling bin check failed let through to IssueDraw, kept only for ui_squeeze_vs shaders): no
+  change, rows 256-265 still empty (wd_e0h_16x10). The geometry was clipped, not skipped (fixed by squeezing
+  in the NDC transform, "16:10"). Taken out.
 
 - Race slow frames: spinning on a busy critical section before the kernel wait (SDK `kernel_cs_min_spin` 4000,
   cs1a-cs2b, both slots): no clear difference over two pairs (stock 4 frames over 25 ms, spin 3). Taken out.

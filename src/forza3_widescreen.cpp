@@ -7,6 +7,9 @@
 //   (SDK ui_squeeze_vs / ui_squeeze_x), so it keeps the 16:9 shape in the middle of the screen;
 // - the frame is shown at the wide shape (SDK present_display_aspect), and drawn with more pixels across
 //   than down (draw_resolution_scale_x above _y), so it stays sharp.
+// 16:10 (TallAspect): the 3D cameras get aspect 1.6 and a vertical field of view widened to keep the 16:9
+// width (Vert+); the 2D layer is drawn 0.9 of its height in the middle (SDK ui_squeeze_y), the frame shown at
+// 16:10 and drawn with more lines (draw_resolution_scale_y_factor). Narrower shapes keep bars.
 // Off (16:9) changes nothing.
 
 #include <algorithm>
@@ -34,7 +37,8 @@ REXCVAR_DEFINE_BOOL(wide_hud, true, "Forza 3",
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_STRING(aspect_ratio, "16:9", "Forza 3",
                       "Picture shape: 16:9 (original), auto (the display's), 21:9, 32:9, or any W:H "
-                      "wider than 16:9. Wider screens see more to the sides; menus and HUD keep 16:9")
+                      "wider than 16:9, or 16:10. Wider screens see more to the sides, 16:10 more above and below; "
+                      "menus and HUD keep 16:9")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_BOOL(wide_scenery, true, "Forza 3",
                     "Wide pictures: draw the track's buildings and stands at the screen's sides. The tracks' "
@@ -46,6 +50,10 @@ REXCVAR_DEFINE_BOOL(wide_cockpit, true, "Forza 3",
                     "shows a little less above and below, instead of the track past the cockpit's sides (its "
                     "model ends there). Off = the cockpit as wide as the other views")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
+REXCVAR_DEFINE_BOOL(forza3_debug_tall_line_scale, true, "Forza 3/Debug",
+                    "Testing: 16:10 draws more lines (draw_resolution_scale_y_factor); false = 720 lines stretched");
+REXCVAR_DEFINE_BOOL(forza3_debug_tall_fill, true, "Forza 3/Debug",
+                    "Testing: 16:10 stretches full-frame 2D layers to the top and bottom (ui_wide_fill)");
 REXCVAR_DEFINE_BOOL(forza3_debug_log_camera, false, "Forza 3/Debug",
                     "Testing: log the presentation camera's aspect and field-of-view setters");
 
@@ -79,6 +87,7 @@ constexpr const char* kUiVertexShaders =
 double g_camera_aspect = 0.0;  // the aspect given to the game's 16:9 cameras (0 = unchanged)
 std::atomic<uint32_t> g_main_camera{0};  // the last camera whose 16:9 aspect was replaced (the 3D view's)
 bool g_wide = false;           // the 2D layer is placed for a wide picture
+bool g_tall = false;           // ... for a taller one (16:10)
 bool g_hud_on_screen = false;  // only a HUD is drawn (forza3_ui_scenes)
 
 // The game's "nopvs" option byte, read into every track load (sub_8226F5A0).
@@ -140,12 +149,36 @@ double WideAspect() {
   return a > kGameAspect + 0.01 ? std::min(a, 32.0 / 9.0) : 0.0;
 }
 
+double TallAspect() {
+  const double a = ParseAspect(REXCVAR_GET(aspect_ratio));
+  return a >= 1.6 - 0.005 && a < kGameAspect - 0.01 ? a : 0.0;
+}
+
 bool ApplyWideScreenSettings() {
-  const double a = WideAspect();
-  g_camera_aspect = a;
+  const double a = WideAspect(), t = TallAspect();
+  g_camera_aspect = a > 0.0 ? a : t;
   g_wide = a > 0.0;
+  g_tall = t > 0.0;
   ApplyHudPlacement();
   ApplyScenery();
+  rex::cvar::SetFlagByName("ui_squeeze_y", "1");
+  rex::cvar::SetFlagByName("draw_resolution_scale_y_factor", "1");
+  if (t > 0.0) {
+    // 16:10: as many pixels across as at 16:9, more lines (720 x 1.111 -> 800 at 1280 x 720).
+    rex::cvar::SetFlagByName("draw_resolution_scale_x_factor", "1");
+    const bool ok = rex::cvar::SetFlagByName("draw_resolution_scale_y_factor",
+                                             REXCVAR_GET(forza3_debug_tall_line_scale) ? std::to_string(kGameAspect / t)
+                                                                                       : std::string("1")) &&
+                    rex::cvar::SetFlagByName("ui_squeeze_vs", kUiVertexShaders) &&
+                    rex::cvar::SetFlagByName("ui_squeeze_x", "1") &&
+                    rex::cvar::SetFlagByName("ui_squeeze_y", std::to_string(t / kGameAspect)) &&
+                    rex::cvar::SetFlagByName("ui_wide_fill", REXCVAR_GET(forza3_debug_tall_fill) ? "true" : "false") &&
+                    rex::cvar::SetFlagByName("present_display_aspect", std::to_string(t)) &&
+                    rex::cvar::SetFlagByName("draw_watch_vs", "");
+    REXLOG_INFO("forza3: tall picture {:.3f}:1 (3D cameras Vert+, menus and HUD at 16:9){}", t,
+                ok ? "" : " - the GPU settings for it are missing");
+    return ok;
+  }
   if (a <= 0.0) {
     rex::cvar::SetFlagByName("ui_squeeze_vs", "");
     rex::cvar::SetFlagByName("ui_wide_fill", "false");
@@ -247,6 +280,12 @@ REX_HOOK_RAW(sub_8284DC58) {
       ctx.r3.u32 == g_main_camera.load(std::memory_order_relaxed) && ctx.f1.f64 > 1.0 && ctx.f1.f64 < 170.0) {
     constexpr double kDeg = 3.14159265358979323846 / 180.0;
     ctx.f1.f64 = 2.0 * std::atan(std::tan(ctx.f1.f64 * kDeg * 0.5) * kCockpitAspect / a) / kDeg;
+  }
+  // 16:10: the 3D view's vertical field of view widened so its width stays the 16:9 one (Vert+).
+  if (g_tall && ctx.r3.u32 == g_main_camera.load(std::memory_order_relaxed) && ctx.f1.f64 > 1.0 &&
+      ctx.f1.f64 < 170.0) {
+    constexpr double kDeg = 3.14159265358979323846 / 180.0;
+    ctx.f1.f64 = 2.0 * std::atan(std::tan(ctx.f1.f64 * kDeg * 0.5) * kGameAspect / a) / kDeg;
   }
   if (REXCVAR_GET(forza3_debug_log_camera)) {
     REXLOG_INFO("cam {:08X} fov {}{}", ctx.r3.u32, ctx.f1.f64, now - last_hands_ms < 150 ? " (hands)" : "");

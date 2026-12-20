@@ -119,7 +119,7 @@ class Forza3App : public rex::ReXApp {
         "Select Forza Motorsport 3 Disc 1 (Play Disc): the disc image (.iso), read as it is, or a folder "
         "with its files. Disc 2 (car and track packs) is found by itself when its .iso is next to Disc 1's.";
     // As in PC SETTINGS (forza3_pc_settings): no 16:10, Forza keeps 16:9 with bars there.
-    options.aspect_values = {"16:9", "auto", "21:9", "32:9"};
+    options.aspect_values = {"16:9", "auto", "16:10", "21:9", "32:9"};
     options.aspect_label = "Picture shape";
     options.aspect_help = forza3::kPictureShapeHelp;
     auto play = [this, defaults, resume](const std::filesystem::path& game) {
@@ -143,8 +143,8 @@ class Forza3App : public rex::ReXApp {
   }
 
   void OnPostSetup() override {
-    // The GPU's settings exist once the graphics system is up. A wide picture rebuilds the GPU context
-    // once, before the first frame, for its X render scale.
+    // The GPU's settings exist once the graphics system is up. A wide or tall picture rebuilds the GPU
+    // context once, before the first frame, for its X or Y render scale.
     if (forza3::ApplyWideScreenSettings() && runtime() && runtime()->graphics_system()) {
       runtime()->graphics_system()->RequestContextReset();
     }
@@ -168,9 +168,12 @@ class Forza3App : public rex::ReXApp {
     // A new picture shape applies at once too: the wide-picture settings, then (when the X render scale
     // changes) the GPU state rebuilt as for the internal resolution.
     config.apply_aspect_ratio = [this]() {
-      const std::string factor = rex::cvar::GetFlagByName("draw_resolution_scale_x_factor");
+      const std::string factor = rex::cvar::GetFlagByName("draw_resolution_scale_x_factor"),
+                        factor_y = rex::cvar::GetFlagByName("draw_resolution_scale_y_factor");
       forza3::ApplyWideScreenSettings();
-      if (rex::cvar::GetFlagByName("draw_resolution_scale_x_factor") != factor && runtime() &&
+      if ((rex::cvar::GetFlagByName("draw_resolution_scale_x_factor") != factor ||
+           rex::cvar::GetFlagByName("draw_resolution_scale_y_factor") != factor_y) &&
+          runtime() &&
           runtime()->graphics_system()) {
         runtime()->graphics_system()->RequestContextReset();
       }

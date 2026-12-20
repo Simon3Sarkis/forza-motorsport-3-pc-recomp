@@ -293,7 +293,7 @@ Entry FromModel(const Row& row) {
       }
     }
   } else if (row.key == "aspect_ratio") {
-    // Forza keeps 16:9 on narrower screens (bars, as on the console): no 16:10 here (forza3_widescreen).
+    // 16:10 fills the screen (Vert+, forza3_widescreen); narrower shapes keep bars (none offered here).
     e.row.label = "Picture shape";
     e.row.help = kPictureShapeHelp;
     e.row.help += row.restart ? " Applies the next time the game starts." : "";
@@ -301,7 +301,7 @@ Entry FromModel(const Row& row) {
     e.model_index.clear();
     e.row.index = 0;
     for (size_t i = 0; i < row.choices.size(); ++i) {
-      if (row.choices[i] == "16:10") {
+      if (row.choices[i] == "4:3" || row.choices[i] == "5:4") {
         continue;
       }
       if (int(i) == row.index) {
