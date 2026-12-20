@@ -37,7 +37,7 @@
       "id": "disc2",
       "role": "disc",
       "label": "Disc 2",
-      "help": "Disc 2 (Content Install Disc) of the same release: the disc image (.iso) or a folder with its files. Its car and track packs are installed into your saves folder on the first start, as the console installs them.",
+      "help": "Disc 2 (Content Install Disc) of the same release: the disc image (.iso) or a folder with its files. Optional: its car and track packs are installed into your saves folder on the first start that has it, as the console installs them, read from the disc where it is (not copied).",
       "formats": [
         {
           "type": "file",
@@ -55,11 +55,7 @@
         ],
         "xdvdfs": "Content/0000000000000000/4D53084D/00000002/4D53084D0CCF0013"
       },
-      "extract": "xdvdfs",
-      "into": "disc2",
-      "contains": [
-        "Content"
-      ]
+      "optional": true
     }
   ],
   "start": {
@@ -67,6 +63,9 @@
       "forza3.exe",
       "forza3-linux-x86_64.AppImage",
       "AppRun"
+    ],
+    "args": [
+      "--disc2_path={input:disc2}"
     ]
   },
   "config": [

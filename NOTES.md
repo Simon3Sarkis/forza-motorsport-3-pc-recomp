@@ -1500,8 +1500,10 @@ F1/F2: `config.game_path` = game_data_root; 6 launcher settings in 4 groups, eac
 game's defaults: Window (fullscreen / fullscreen_mode), Picture shape (aspect_ratio), 30 FPS scenes
 (forza3_full_rate_scenes), Keyboard prompts, Controller prompts, Language (user_language); written as flat
 keys, as forza3.user.toml is. Schema check: 6 settings, all keys are cvars. Not tried in RecompLauncher itself.
-Open:
-D4 (setup window under RecompLauncher), C6/C7 (Disc 2 extracted then installed: 3.4 GB twice), C5 (dumps),
+C6/C7: Disc 2 is optional and no longer extracted: `start.args` passes it as `--disc2_path={input:disc2}`
+(left out when not picked), read in place as an .iso or a folder; installed packs are skipped on later
+starts ("already installed"), so it is read once, not copied twice (3.4 GB).
+Open: D4 (setup window under RecompLauncher), C5 (dumps),
 H1 (`prepare`).
 
 ## Zero builds on a cold boot (2026-12-20, owner's focus 20:40 point 2)
