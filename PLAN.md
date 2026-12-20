@@ -11,6 +11,18 @@ runs on the Steam Deck: cold boot 0 builds, race ~54 FPS. RecompLauncher manifes
 (below). NOTES.md has everything, newest sections at the end: "Steam Deck, native build",
 "RecompLauncher audit 2.1", "Native Linux release".
 
+**Update 2026-12-20 13:20 (DeepSeek, later session):** the command-thread fixes landed and are default ON
+(`gpu_batch_type0_writes`, `gpu_fast_state_register_writes`, `gpu_skip_unchanged_fetch_constant_writes`,
+`vulkan_reuse_unchanged_draw_bindings`, `vulkan_reuse_transient_texture_descriptors`,
+`vulkan_push_constants_descriptors`, `gpu_command_thread_cpu=0` Linux), plus `rt_skip_overwritten_transfers`
+(copy-skip, now default ON after the venue/menu picture sweep). Final no-flags Deck run **final3**: 59.7 FPS,
+98% of race seconds at 60, command thread 13.1 ms (p90 16.1), APU 13.4 W, frames >18 ms 34 of 2750 (baseline
+964/2538). PC: **120 FPS verified** (pcz120b: 120.0 FPS, interval mean 8.34 ms, p99 10.0 ms; needs
+`--video_mode_refresh_rate=120 --frame_rate_match_display=false --frame_rate_even=false
+--forza3_full_rate_scenes=true`), VRAM baseline **1371 MB dedicated** at 60 and 120 Hz; new VRAM attribution
+cvar `debug_log_vram_budget_interval_frames` (off by default). NOTES "Deck native 60 FPS..." tail. Section 1
+below is kept for history; the remaining Deck item is the last ~0.4 ms + watts toward 10 W.
+
 **Owner's focus now: native Linux at 60 FPS and low watts on the Deck.**
 
 ### 1. Deck race at ~54 FPS: the SDK's GPU command thread (main open item)

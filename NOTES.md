@@ -1752,3 +1752,69 @@ on the Deck (A, B) and the final defaults re-checked on the PC (pcz_final).
 - Tools: work/ab_flag.sh, work/ab_fast.sh, work/ab_reus.sh, work/ab_combo1.sh, work/ab_const1.sh,
   work/ab_pin1.sh, work/ab_fp1.sh, work/ab_pin2.sh (Deck A/B wrappers, not committed); the profiling build
   lives in WSL /root/forza3/out/build/linux-perf only.
+- **PC 120 FPS (2026-12-20 13:07, 4K/120 Hz display, RTX 4090):** `--frame_rate=120` alone did NOT change the
+  rate (pcz120 stayed 60.0 FPS; the game's frame-rate row is the SDK's `video_mode_refresh_rate`). With
+  `--video_mode_refresh_rate=120 --frame_rate_match_display=false --frame_rate_even=false
+  --forza3_full_rate_scenes=true` (**pcz120b**, defaults build): **120.0 FPS** over the race, frame interval
+  median 8.49 ms, mean 8.34 ms, p95 9.52 ms, p99 10.00 ms; submit median 970 us (vs 1050 at 60); same benign
+  error set as budget 60 (44 lines, all ResolvePath/empty region/PM4 baseline); race snaps look right (HUD,
+  car, track). VRAM at 120 Hz is the same as at 60: dedicated peak 1380 MB (median 592), shared 163-199 MB,
+  working set 1884 MB, private 2935 MB. So Forza already does 120 FPS on PC; the remaining PC work is lower
+  VRAM/CPU. (The frame-rate row's "Unlocked" semantics are in pc settings; a plain `--frame_rate` cvar is not
+  what selects the rate.)
+- **PC VRAM baseline (pcz_mem, 60 Hz, 1280x720 internal, 4K output):** dedicated VRAM peaks **1371 MB**
+  (median 592), shared 159 MB, working set 1861 MB, private 2898 MB. New diagnostics (SDK, default off):
+  `debug_log_vram_budget_interval_frames=N` logs VMA heap usage / live allocation bytes (textures + render
+  targets), texture cache tracked host memory and sparse shared memory committed in device-local memory, so
+  the VRAM can be attributed and cut without guessing.
+- **VRAM attribution, pass 1 (pcz_vram1 defaults, pcz_vram2 texture cache soft 256 / hard 384 MB, both
+  2026-12-20 13:19, 4K display, RTX 4090):** `heap0(DL) use=1363 MB` in both (Windows counter peak 1380 MB).
+  **Textures (VMA, includes render targets? no - VMA is used only by the texture cache): 279-286 MB live
+  allocations in 312 MB of 64 MB blocks, 804-828 textures, tracked host memory 280-287 MB.** **Sparse shared
+  memory (guest RAM resident in device-local): 304 MB** in 68 vkAllocateMemory ranges. Capping the texture
+  cache at 256/384 MB changed nothing (285 MB; the race's working set is only ~280 MB and the run is 150 s <
+  the 300 s soft lifetime). **~750 MB is outside VMA and sparse**: host render targets (dedicated images of
+  VulkanRenderTargetCache, now counted in a new `vram targets:` log line), swapchain/presenter images, and
+  misc; a second run (pcz_vram3) measures the render target share.
+- **VRAM attribution, pass 2 (pcz_vram3, 13:28, render targets counted):** heap0(DL) 1350 MB = VMA texture
+  blocks 312 MB (280 MB live) + sparse shared 300 MB + **host render targets 479 MB in 36 images** + ~259 MB
+  other (swapchain/presenter/FXAA/misc). The 36 render targets are built up while the race loads
+  (4 at boot 60 MB -> 8 -> 17 -> 26 -> 36) and then stay at 36 (479 MB) for the race.
+- **Tried and wrong: pruning host render targets that don't own EDRAM at the end of a frame**
+  (`vulkan_rt_prune_threshold_mb=128`, run pcz_prune128, deferred destroy on the submission fence): the
+  render-target keys alternate from frame to frame (double-buffered sets: 3-8 RTs, 35-112 MB, become
+  "stale" each frame), so pruning detached and recreated them every frame: 4,455 prunes in one run, RT count
+  oscillating 17-39, heap0 **1408 MB** (worse than 1350-1363), dedicated peak 1478 MB. The 36 RTs are the
+  game's working set, not dead garbage. Prune code removed again; diagnostics kept.
+- **VRAM attribution, pass 3 (pcz_present1, 13:42; presenter image logs):** the 3840x2160 mailbox swapchain
+  has 3 images (~95 MB), the guest output mailbox 3 x 1280x720 images (~10 MB), and no FXAA source image is
+  created at defaults. So of the ~259 MB "other": ~105 MB presenter images, ~10 MB EDRAM buffer, the rest
+  (~140 MB) driver-internal / misc (command pools, pipelines, descriptor pools, etc.). Full picture of the
+  1350-1380 MB peak: **render targets 479 + guest textures 312 + sparse shared RAM 304 + swapchain/guest
+  outputs 105 + EDRAM 10 + misc/driver ~140 MB**.
+- **Sparse shared memory chunk size (pcz_sparse20, `--vulkan_sparse_host_gpu_memory_chunk_log2=20` = 1 MB
+  instead of the 4 MB default; new SDK cvar `vulkan_sparse_host_gpu_memory_chunk_log2`, default 22 = old
+  behaviour, SDK `81142a7e`):** sparse device-local 304 -> **273 MB** (68 -> 186 allocations), heap0
+  1354 -> 1319 MB, Windows dedicated peak 1380 -> **1340 MB**; static snaps identical to pcz_final
+  (pre0/pre3/pre4), errors the usual benign set. Only ~40 MB saved: kept as an optional switch, not a
+  default. Render target image pooling/pruning and texture caps are the only remaining Forza VRAM levers
+  (the texture caps are tested in the 3-restart soak pcz_soakbase / pcz_soakcap).
+- **Texture cache caps across restarts (pcz_soakbase default vs pcz_soakcap soft 512 MB / lifetime 60 s /
+  hard 1024 MB, both 3-restart soak from after_intro1, 13:49 / 13:54):** dedicated peak **1439 MB in both**;
+  default run at the end (pcz_soakcap's VRAM log, same on base): VMA live 318 MB in 376 MB blocks, 1202
+  textures, cache_host 319 MB, sparse 308 MB, targets 36 / 479 MB. The cap never triggered because the
+  3-restart working set stayed below 512 MB. Errors identical (46 benign lines each). So no texture-cap
+  change needed for this workload; SDK defaults (2048/4096) stay.
+- **Tried and neutral: `vulkan_direct_resolve_fast32=true` + `vulkan_deferred_resolve_clears=true`** (PC A/B
+  pcz_buckA defaults vs pcz_buckB flags on, 1440 race frames each, 13:57/14:00): GPU span mean **15.53 vs
+  15.56 ms** (median 15.53 vs 15.59, p90 16.42 vs 16.47), CPU interval mean 16.664 vs 16.665 ms; static snaps
+  pre0/pre3/pre4 identical; errors 34 benign lines both. buckB log: direct resolve took 1 rect-format
+  candidate and rejected 15 by narrow-case-gates (Forza has almost no eligible single-sampled 32bpp fast32
+  copies), deferred clears ran (16,384 deferred, 8,675 pass-entry, 7,708 standalone) with no frame-time gain.
+  Both stay off.
+- **`texture_skip_unchanged_reloads` on Forza (ported from topspin3 7dbbf476 with the written-during-upload
+  check / `SharedMemory::IsRangeValid`; off by default, SDK `595f21a3`):** Deck A/B `texskip1` (deck_e21,
+  defaults build with both features): A off **59.7 FPS / 98% at 60 / command thread 13.1 ms (p90 16.0) /
+  13.9 W / 1732 draws**, B on **59.7 / 98% / 13.3 ms (16.1) / 14.5 W / 1822 draws**. 60 `[texture skip]`
+  lines were logged (the debug cap), so Forza does re-upload some byte-identical textures, but the saving is
+  not measurable on the Deck: stays off by default (switch kept).
