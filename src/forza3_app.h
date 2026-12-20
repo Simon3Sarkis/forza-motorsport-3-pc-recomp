@@ -84,10 +84,10 @@ class Forza3App : public rex::ReXApp {
     // Linux: beside the program is an AppImage's usr/bin (read only when mounted, replaced by updates), so
     // without portable.txt the settings and the logs go with the saves (~/.local/share/forza3, or
     // RECOMPLAUNCHER_DATA). Windows unchanged.
-    if (!IsScriptedRun() && !std::filesystem::exists(exe_dir / "portable.txt")) {
+    if (!std::filesystem::exists(exe_dir / "portable.txt")) {
       std::error_code ec;
       std::filesystem::create_directories(paths.user_data_root, ec);
-      user_settings_path_ = paths.user_data_root / "forza3.user.toml";
+      user_settings_path_ = paths.user_data_root / "forza3.user.toml";  // scripted runs: theirs already
       if (rex::cvar::Query<std::string>("log_file").empty()) {
         std::filesystem::create_directories(paths.user_data_root / "logs", ec);
         rex::cvar::SetFlagFromCommandLine("log_file",
