@@ -1734,6 +1734,17 @@ on the Deck (A, B) and the final defaults re-checked on the PC (pcz_final).
   hot spot. Next steps for the last 0.5 ms, in order of size: fewer/cheaper deferred commands in
   DeferredCommandBuffer record (2.1 ms), texture descriptor caching by binding set (1.4 ms), sampler fast
   path for shader changes (0.5 ms).
+- **Copy-skip (`rt_skip_overwritten_transfers`, cherry-picked from topspin3: 354b4b28, 911be0ec, 52c5fee1;
+  default OFF, switch only):** Forza's GPU profile (prof2, defaults, `--vulkan_gpu_timestamp_buckets=true`):
+  span mean 15.24 ms (median 16.15, max 17.80): Main 9.1 ms, RtTransfer 4.95, CopyDump 3.70, PassEntry 3.16,
+  Copy 3.04, CopyResolveFull32 2.0, TexUpCopy 1.46, TexUpload 1.35, SMUpload 1.12. With the switch on
+  (rtskip1_b / rtprof1; 2,049 copies skipped in ~15 s): RtTransfer 4.95 -> 3.83 ms, PassEntry 3.16 -> 2.46,
+  span mean 15.24 -> 14.91 ms, median 16.15 -> 15.18, max 17.80 -> 17.78; race rtskip1 A 59.5 fps / 91% /
+  13.3 ms / 14.7 W (1802 draws) vs B 59.7 / 93% / 14.1 ms / 14.4 W (2033 draws); rtprof1 59.4 / 91% / 13.9 W
+  vs prof2 59.3 / 87% / 14.2 W. PC pcz_rtskip: static snaps pre0/pre3/pre4 pixel-identical, dynamic snaps
+  within noise; interval mean 16.663 ms (pcz_final 16.664), p99 18.16 vs 18.52, submit 975 vs 1050 us.
+  Keep OFF by default until the picture check covers every venue/mode (Forza's tours cov_m*), like Top Spin 3;
+  then it is a ~1 ms GPU work / ~0.3 W saving on the Deck and worth turning on.
 - Tools: work/ab_flag.sh, work/ab_fast.sh, work/ab_reus.sh, work/ab_combo1.sh, work/ab_const1.sh,
   work/ab_pin1.sh, work/ab_fp1.sh, work/ab_pin2.sh (Deck A/B wrappers, not committed); the profiling build
   lives in WSL /root/forza3/out/build/linux-perf only.
