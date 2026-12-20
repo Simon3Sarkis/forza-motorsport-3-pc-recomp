@@ -1,0 +1,46 @@
+# Garage picture after painting (run with -Save work\saves\after_intro1): main -> PAINT, A presses with a snap before
+# each (the in-place list, the paint screens), B back with snaps, then CARS -> MY CARS: a new picture?
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+79500 press DOWN 150
+80200 press DOWN 150
+80900 press DOWN 150
+81600 snap a_main_paint
+82100 press A 150
+86600 snap b_paint0
+87100 press A 150
+91600 snap b_paint1
+92100 press A 150
+96600 snap b_paint2
+97100 press A 150
+101600 snap b_paint3
+102100 press A 150
+106600 snap b_paint4
+107100 press A 150
+111600 snap b_paint5
+112100 press A 150
+116600 snap b_paint6
+117100 press RIGHT 150
+118600 snap b_paint_right
+119100 press A 150
+123600 snap b_paint_applied
+124100 press B 150
+128100 snap c_back0
+128600 press B 150
+132600 snap c_back1
+133100 press B 150
+137100 snap c_back2
+137600 press B 150
+141600 snap c_back3
+142100 press B 150
+146100 snap c_back4
+146600 press B 150
+149600 press UP 150
+150300 press UP 150
+151000 snap d_main_cars
+151500 press A 150
+154500 press A 150
+161500 snap e_mycars
+162000 quit

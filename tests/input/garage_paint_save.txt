@@ -1,0 +1,33 @@
+# Garage picture after painting and saving (run with -Save work\saves\after_intro1): main -> PAINT -> PAINT CAR ->
+# Paint Body, a colour, B -> "save?" A (yes), back to the main menu, CARS -> MY CARS: the picture made now.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+79500 press DOWN 150
+80200 press DOWN 150
+80900 press DOWN 150
+81600 press A 150
+84600 press A 150
+89600 press A 150
+94600 press RIGHT 150
+95400 press RIGHT 150
+96200 press A 150
+100200 snap a_painted
+100700 press B 150
+103700 snap b_save_q
+104200 press A 150
+112200 snap c_saved
+112700 press B 150
+116700 snap d_back0
+117200 press B 150
+121200 snap d_back1
+121700 press B 150
+125700 snap d_back2
+126200 press UP 150
+126900 press UP 150
+127600 snap e_main_cars
+128100 press A 150
+131100 press A 150
+138100 snap f_mycars
+138600 quit

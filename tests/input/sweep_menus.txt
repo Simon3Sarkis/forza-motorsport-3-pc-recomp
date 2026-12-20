@@ -1,0 +1,96 @@
+# Glitch sweep, career menus (run with -Save work\saves\after_intro1): main menu, then each item and one screen
+# inside it, a snap at every step; B back to the main menu (the focus stays on the item), DOWN to the next.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+79500 snap m00_main
+80000 press A 150
+86000 snap m1a_go_race
+86500 press A 150
+91500 snap m1b_go_race_in
+92000 press A 150
+96000 snap m1c_go_race_in2
+96500 press B 150
+99500 press B 150
+102500 press B 150
+106500 snap m1d_back
+107000 press DOWN 150
+108500 press A 150
+114500 snap m2a_cars
+115000 press A 150
+120000 snap m2b_cars_in
+120500 press A 150
+124500 snap m2c_cars_in2
+125000 press B 150
+128000 press B 150
+131000 press B 150
+135000 snap m2d_back
+135500 press DOWN 150
+137000 press A 150
+143000 snap m3a_upgrade
+143500 press A 150
+148500 snap m3b_upgrade_in
+149000 press A 150
+153000 snap m3c_upgrade_in2
+153500 press B 150
+156500 press B 150
+159500 press B 150
+163500 snap m3d_back
+164000 press DOWN 150
+165500 press A 150
+171500 snap m4a_paint
+172000 press A 150
+177000 snap m4b_paint_in
+177500 press A 150
+181500 snap m4c_paint_in2
+182000 press B 150
+185000 press B 150
+188000 press B 150
+192000 snap m4d_back
+192500 press DOWN 150
+194000 press A 150
+200000 snap m5a_storefront
+200500 press A 150
+205500 snap m5b_storefront_in
+206000 press A 150
+210000 snap m5c_storefront_in2
+210500 press B 150
+213500 press B 150
+216500 press B 150
+220500 snap m5d_back
+221000 press DOWN 150
+222500 press A 150
+228500 snap m6a_leaderboards
+229000 press A 150
+234000 snap m6b_leaderboards_in
+234500 press A 150
+238500 snap m6c_leaderboards_in2
+239000 press B 150
+242000 press B 150
+245000 press B 150
+249000 snap m6d_back
+249500 press DOWN 150
+251000 press A 150
+257000 snap m7a_profile
+257500 press A 150
+262500 snap m7b_profile_in
+263000 press A 150
+267000 snap m7c_profile_in2
+267500 press B 150
+270500 press B 150
+273500 press B 150
+277500 snap m7d_back
+278000 press DOWN 150
+279500 press A 150
+285500 snap m8a_difficulty
+286000 press A 150
+291000 snap m8b_difficulty_in
+291500 press A 150
+295500 snap m8c_difficulty_in2
+296000 press B 150
+299000 press B 150
+302000 press B 150
+306000 snap m8d_back
+306500 press DOWN 150
+308000 quit

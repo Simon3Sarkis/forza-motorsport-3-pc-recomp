@@ -1,0 +1,79 @@
+# Glitch sweep, career menus (run with -Save work\saves\after_intro1): main menu, then each item (its list
+# opens in place), the first screen in it and one more; B twice back to the main menu (sw_menus: three B went
+# one screen past it, the in-place list is not a screen), DOWN to the next item. A snap at every step.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+79500 snap m00_main
+80000 press A 150
+83000 snap m1a_go_race
+83500 press A 150
+89500 snap m1b_go_race_in
+90000 press A 150
+95000 snap m1c_go_race_in2
+95500 press B 150
+99000 press B 150
+103000 snap m1d_back
+103500 press DOWN 150
+105000 press A 150
+108000 snap m2a_cars
+108500 press A 150
+114500 snap m2b_cars_in
+115000 press A 150
+120000 snap m2c_cars_in2
+120500 press B 150
+124000 press B 150
+128000 snap m2d_back
+128500 press DOWN 150
+130000 press A 150
+133000 snap m3a_upgrade
+133500 press A 150
+139500 snap m3b_upgrade_in
+140000 press A 150
+145000 snap m3c_upgrade_in2
+145500 press B 150
+149000 press B 150
+153000 snap m3d_back
+153500 press DOWN 150
+155000 press A 150
+158000 snap m4a_paint
+158500 press A 150
+164500 snap m4b_paint_in
+165000 press A 150
+170000 snap m4c_paint_in2
+170500 press B 150
+174000 press B 150
+178000 snap m4d_back
+178500 press DOWN 150
+180000 press A 150
+183000 snap m5a_storefront
+183500 press A 150
+189500 snap m5b_storefront_in
+190000 press A 150
+195000 snap m5c_storefront_in2
+195500 press B 150
+199000 press B 150
+203000 snap m5d_back
+203500 press DOWN 150
+205000 press A 150
+208000 snap m6a_leaderboards
+208500 press A 150
+214500 snap m6b_leaderboards_in
+215000 press A 150
+220000 snap m6c_leaderboards_in2
+220500 press B 150
+224000 press B 150
+228000 snap m6d_back
+228500 press DOWN 150
+230000 press A 150
+233000 snap m7a_profile
+233500 press A 150
+239500 snap m7b_profile_in
+240000 press A 150
+245000 snap m7c_profile_in2
+245500 press B 150
+249000 press B 150
+253000 snap m7d_back
+253500 press DOWN 150
+255000 quit

@@ -1,0 +1,50 @@
+# Wide pictures, same spots: FREE PLAY, QUICK RACE, environment +0, layout +0 (tools/make_wide_script.py)
+0 log boot
+62000 press START 150
+68000 press A 150
+73000 press DOWN 150
+74300 press A 150
+79300 press A 150
+85300 snap a_maker
+85800 press A 150
+90300 snap a_car
+90800 press A 150
+95800 snap a_showroom
+96300 press A 150
+100300 press A 150
+105800 snap b_environment
+106300 press A 150
+110300 snap b_track
+110800 press A 150
+136800 snap c_prerace0
+138800 snap c_prerace1
+140800 snap c_prerace2
+142800 press A 150
+148800 press A 150
+155800 snap d_grid
+156300 trigger R 0.6 34000
+158800 snap e_chase0
+161300 snap e_chase1
+163800 snap e_chase2
+166300 snap e_chase3
+168800 snap e_chase4
+171300 snap e_chase5
+173800 snap e_chase6
+176300 snap e_chase7
+176800 press RB 200
+179300 snap f_bumper
+179800 press RB 200
+182300 snap g_hood
+182800 press RB 200
+184800 snap h_cockpit0
+186800 snap h_cockpit1
+188800 snap h_cockpit2
+189100 press Y 1500
+189900 snap i_back
+191400 press RB 200
+192900 press BACK 150
+195400 snap j_rewind
+198400 snap j_rewind2
+198900 press START 150
+201400 snap k_pause
+202400 quit

@@ -1405,8 +1405,10 @@ case under the time).
 final_cold1: one cold run with every setting at its default (no game options but `--fullscreen=false`,
 `--audio_volume=0` and the frame log `--debug_log_frame_timing`), an empty shader cache (work\cache_final1),
 the test save after_intro1, the Sunset same-spot script (tests/input/wide_e21.txt), both slots, RTX 4090.
-- Shader preparation: 487 shaders and 2200 pipelines from the game in 74 ms; **1 pipeline built in play**
-  (153 ms, the pre-race shot, as in ver3).
+- Shader preparation: 487 shaders and 2200 pipelines from the game in 74 ms; **1 pipeline built in play**,
+  in the frame of the pre-race shot (as in ver3). That frame is 153 ms, but 123 ms of it is no_commands (the
+  game's own work before the shot, 122-154 ms in every run, warm cache too) and its whole submit, the build
+  included, 5 ms: **no shader stutter left that a player would see.**
 - Frames ([frame cpu] intervals): menus 2255 frames, mean 16.7 ms, 1 over 25 ms (37 ms); race (grid to the
   look-back) 2046 frames, mean 16.7 ms, 1 over 25 ms (38 ms), none over 50 ms; loading 5 over 25 ms, worst
   296 ms (the loading screen's end, the game's own loading work: "What the slow frames are").
@@ -1415,6 +1417,27 @@ the test save after_intro1, the Sunset same-spot script (tests/input/wide_e21.tx
 - Slow frames and loading pauses (finish list item 4): no cheap fix found, they stay documented as the game's
   own work (Phase 4, "What the slow frames are": the game's heap lock, a compressor on its main thread, the
   loading screen's end and the pre-race shot).
+
+## Glitch sweep at defaults (2026-12-19 ~22:00, owner's focus 20:40: "not have any graphical glitches")
+
+At 16:9 and 21:9, test save after_intro1, no game options (windowed, muted), RTX 4090:
+- **Tracks:** Camino Viejo de Montserrat, New York Circuit, Sunset Peninsula (the same-spot sets above) and
+  Amalfi Coast from disc 2 (sw_amalfi, tests/input/sweep_amalfi.txt): chase, bumper, hood, cockpit, look-back,
+  rewind, pause. Nothing wrong. FM3 has no rain and no night.
+- **Career menus** (sw_menus, sw_menus2; tests/input/sweep_menus2.txt): Season Play (calendar, event), CARS,
+  the buy-car flow (manufacturer, car, showroom), PAINT (the paint editor repaints the car), the main menu at
+  both shapes. The main menu's background camera passes behind a tree trunk with flowers (m1a): the same at
+  both shapes, the game's own camera move.
+- **Found: the garage pictures were noise** (MY CARS: the large car picture and the car's tile; sw_menus2
+  m2b). The game renders the car, resolves it to 512x256 and 256x128 and reads them back to compress them
+  into the profile (ForzaProfile/Thumbnails/Thumbnail_N.xdc, LZX "cxds"); the SDK does not copy resolves
+  back by default, so the profile stored whatever the memory held. Measured: repainting and saving the car
+  wrote a new picture; with `readback_resolve=full` it shows the red car (gps_full -> gv_full), at defaults
+  noise again (gps_default -> gv_default). The resolve log (the SDK's resolve diagnostic now shows the copy
+  destination size, `dest=WxH`) has one 512x256 and one 256x128 in the second after "save: yes" and none
+  anywhere else in the run (gsl2). Fixed: `readback_resolve_force_size = '32x512,512x256,256x128'`.
+  A profile made before the fix keeps its noise pictures until the car is saved again (paint, upgrade);
+  the after_intro1 test save is one.
 
 ## Test loop
 

@@ -1,0 +1,23 @@
+# garage_paint_save.txt up to the save, with phase marks around it (resolve log run).
+# Paint Body, a colour, B -> "save?" A (yes), back to the main menu, CARS -> MY CARS: the picture made now.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+79500 press DOWN 150
+80200 press DOWN 150
+80900 press DOWN 150
+81600 press A 150
+84600 press A 150
+89600 press A 150
+94600 press RIGHT 150
+95400 press RIGHT 150
+96200 press A 150
+100200 snap a_painted
+100700 press B 150
+103700 snap b_save_q
+103900 log phase: save_yes
+104200 press A 150
+112100 log phase: saved
+112200 snap c_saved
+112800 quit

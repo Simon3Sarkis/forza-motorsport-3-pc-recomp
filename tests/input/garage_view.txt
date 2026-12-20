@@ -1,0 +1,10 @@
+# MY CARS from boot (run with -Save of a profile): main -> CARS -> MY CARS, snap the garage picture.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+79500 press DOWN 150
+81000 press A 150
+84000 press A 150
+91000 snap mycars
+91500 quit

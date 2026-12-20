@@ -1,0 +1,37 @@
+# Garage picture (run with -Save work\saves\after_intro1): CARS -> MY CARS (snap), A: the action list, "take photo of
+# car" (7th), then A presses with snaps through what it opens, B back to MY CARS (snap: the new picture?).
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+79500 press DOWN 150
+81000 press A 150
+84000 press A 150
+90000 snap a_mycars
+90500 press A 150
+93000 press DOWN 150
+93700 press DOWN 150
+94400 press DOWN 150
+95100 press DOWN 150
+95800 press DOWN 150
+96500 press DOWN 150
+97200 snap b_actions
+97700 press A 150
+103700 snap c_photo0
+104200 press A 150
+109200 snap c_photo1
+109700 press A 150
+114700 snap c_photo2
+115200 press A 150
+120200 snap c_photo3
+120700 press A 150
+125700 snap c_photo4
+126200 press B 150
+130200 snap d_back0
+130700 press B 150
+134700 snap d_back1
+135200 press B 150
+139200 snap d_back2
+139700 press B 150
+143700 snap d_back3
+144200 quit

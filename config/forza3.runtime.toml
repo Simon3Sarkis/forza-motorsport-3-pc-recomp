@@ -36,7 +36,10 @@ gpu_backend = 'vulkan'
 # (menu pictures -> bright streaks on the asphalt, or zeros -> no asphalt grain). On the console the resolve
 # lands in memory. Reading back exactly the 32x512 resolves (only these 128, all at race load) gives
 # complete strips in every run (runs rbsize1-3, rbwin1; NOTES "Road streaks").
-readback_resolve_force_size = '32x512'
+# 512x256 and 256x128: the garage pictures of a car (MY CARS, the car list), made when the car is saved after
+# a paint job, a purchase, ...; the game reads them back to compress them into the profile, so without the
+# readback the profile stored noise (gps_default). One of each per save, none in menus or races (gsl2).
+readback_resolve_force_size = '32x512,512x256,256x128'
 
 # First use of a shader: build its pipeline on the spot instead of drawing with a placeholder and holding the
 # frame back (the SDK default). On a cold cache the default held back 10-14 frames in 30 s of driving (runs
