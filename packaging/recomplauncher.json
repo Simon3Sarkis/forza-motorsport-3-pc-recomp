@@ -81,7 +81,8 @@
         {
           "path": "{install}/forza3.user.toml"
         }
-      ]
+      ],
+      "game_path": "game_data_root"
     }
   ],
   "saves": [
@@ -142,5 +143,234 @@
         ]
       }
     }
-  }
+  },
+  "groups": [
+    {
+      "id": "Display"
+    },
+    {
+      "id": "Performance"
+    },
+    {
+      "id": "Controls"
+    },
+    {
+      "id": "System"
+    }
+  ],
+  "settings": [
+    {
+      "id": "window",
+      "label": "Window",
+      "group": "Display",
+      "help": "Borderless full screen fills your screen and lets you switch apps quickly. Exclusive gives the game the screen to itself. Big Picture mode always starts full screen.",
+      "choices": [
+        {
+          "label": "Borderless full screen",
+          "set": {
+            "fullscreen": "true",
+            "fullscreen_mode": "\"borderless\""
+          }
+        },
+        {
+          "label": "Exclusive full screen",
+          "set": {
+            "fullscreen": "true",
+            "fullscreen_mode": "\"exclusive\""
+          }
+        },
+        {
+          "label": "Windowed",
+          "set": {
+            "fullscreen": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "fullscreen": "true",
+        "fullscreen_mode": "\"borderless\""
+      }
+    },
+    {
+      "id": "picture_shape",
+      "label": "Picture shape",
+      "group": "Display",
+      "help": "Wider shapes show more of the track at the sides; the menus keep 16:9. Auto takes your display's shape.",
+      "choices": [
+        {
+          "label": "16:9 (console)",
+          "set": {
+            "aspect_ratio": "\"16:9\""
+          }
+        },
+        {
+          "label": "Auto (your display)",
+          "set": {
+            "aspect_ratio": "\"auto\""
+          }
+        },
+        {
+          "label": "16:10",
+          "set": {
+            "aspect_ratio": "\"16:10\""
+          }
+        },
+        {
+          "label": "21:9 (ultrawide)",
+          "set": {
+            "aspect_ratio": "\"21:9\""
+          }
+        },
+        {
+          "label": "32:9 (super ultrawide)",
+          "set": {
+            "aspect_ratio": "\"32:9\""
+          }
+        }
+      ],
+      "defaults": {
+        "aspect_ratio": "\"16:9\""
+      }
+    },
+    {
+      "id": "full_rate_scenes",
+      "label": "30 FPS scenes",
+      "group": "Performance",
+      "help": "Full rate: the menus, pre-race shots and countdown the game draws at 30 FPS run at the full frame rate. Console: 30 FPS there.",
+      "choices": [
+        {
+          "label": "Console (30 FPS)",
+          "set": {
+            "forza3_full_rate_scenes": "false"
+          }
+        },
+        {
+          "label": "Full rate",
+          "set": {
+            "forza3_full_rate_scenes": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "forza3_full_rate_scenes": "true"
+      }
+    },
+    {
+      "id": "key_prompts",
+      "label": "Keyboard prompts",
+      "group": "Controls",
+      "help": "While the keyboard was used last, the button pictures on screen show the keys (Enter, Esc, F, Q, E...); a controller puts its buttons back.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "forza3_key_prompts": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "forza3_key_prompts": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "forza3_key_prompts": "true"
+      }
+    },
+    {
+      "id": "pad_prompts",
+      "label": "Controller prompts",
+      "group": "Controls",
+      "help": "With a PlayStation or Nintendo controller in use, the button pictures on screen show that controller's buttons.",
+      "choices": [
+        {
+          "label": "Off (Xbox buttons)",
+          "set": {
+            "forza3_pad_prompts": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "forza3_pad_prompts": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "forza3_pad_prompts": "true"
+      }
+    },
+    {
+      "id": "language",
+      "label": "Language",
+      "group": "System",
+      "help": "The game's language, as the console's language setting.",
+      "choices": [
+        {
+          "label": "English",
+          "set": {
+            "user_language": "1"
+          }
+        },
+        {
+          "label": "Japanese",
+          "set": {
+            "user_language": "2"
+          }
+        },
+        {
+          "label": "German",
+          "set": {
+            "user_language": "3"
+          }
+        },
+        {
+          "label": "French",
+          "set": {
+            "user_language": "4"
+          }
+        },
+        {
+          "label": "Spanish",
+          "set": {
+            "user_language": "5"
+          }
+        },
+        {
+          "label": "Italian",
+          "set": {
+            "user_language": "6"
+          }
+        },
+        {
+          "label": "Korean",
+          "set": {
+            "user_language": "7"
+          }
+        },
+        {
+          "label": "Chinese (traditional)",
+          "set": {
+            "user_language": "8"
+          }
+        },
+        {
+          "label": "Polish",
+          "set": {
+            "user_language": "11"
+          }
+        },
+        {
+          "label": "Russian",
+          "set": {
+            "user_language": "12"
+          }
+        }
+      ],
+      "defaults": {
+        "user_language": "1"
+      }
+    }
+  ]
 }

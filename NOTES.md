@@ -1496,7 +1496,11 @@ exist still falls back to game\ beside the exe (FindGame, as before).
 G1: `saves` = {data}/B13E07DFF9AB6772 (the profile: the SDK's default `user_profile_xuid`, 6.4 MB in a test
 save) and {data}/achievements, not all of {data} (that has 3.4 GB of Disc 2 packs in 0000000000000000 and the
 utility cache); `folders.saves` still opens {data}.
-Open: F1/F2 (launcher settings mirroring PC SETTINGS),
+F1/F2: `config.game_path` = game_data_root; 6 launcher settings in 4 groups, each a PC SETTINGS row with the
+game's defaults: Window (fullscreen / fullscreen_mode), Picture shape (aspect_ratio), 30 FPS scenes
+(forza3_full_rate_scenes), Keyboard prompts, Controller prompts, Language (user_language); written as flat
+keys, as forza3.user.toml is. Schema check: 6 settings, all keys are cvars. Not tried in RecompLauncher itself.
+Open:
 D4 (setup window under RecompLauncher), C6/C7 (Disc 2 extracted then installed: 3.4 GB twice), C5 (dumps),
 H1 (`prepare`).
 
