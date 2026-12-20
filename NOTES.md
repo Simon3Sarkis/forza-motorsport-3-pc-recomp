@@ -1400,6 +1400,22 @@ case under the time).
   unreadable. Other CJK languages use bitmap fonts (Media/UI/Fonts, *_charlist.ini); the overlay only needs
   digits and Latin letters, so face D or A is enough in every language.
 
+## Final check at defaults (2026-12-19 ~21:25, owner's finish list)
+
+final_cold1: one cold run with every setting at its default (no game options but `--fullscreen=false`,
+`--audio_volume=0` and the frame log `--debug_log_frame_timing`), an empty shader cache (work\cache_final1),
+the test save after_intro1, the Sunset same-spot script (tests/input/wide_e21.txt), both slots, RTX 4090.
+- Shader preparation: 487 shaders and 2200 pipelines from the game in 74 ms; **1 pipeline built in play**
+  (153 ms, the pre-race shot, as in ver3).
+- Frames ([frame cpu] intervals): menus 2255 frames, mean 16.7 ms, 1 over 25 ms (37 ms); race (grid to the
+  look-back) 2046 frames, mean 16.7 ms, 1 over 25 ms (38 ms), none over 50 ms; loading 5 over 25 ms, worst
+  296 ms (the loading screen's end, the game's own loading work: "What the slow frames are").
+- No access violations; the log's 43 errors are the ones every run has (Update: device not found, the empty
+  tile resolves). The pictures match the warm run wd_e21_16x9 (only the AI cars differ).
+- Slow frames and loading pauses (finish list item 4): no cheap fix found, they stay documented as the game's
+  own work (Phase 4, "What the slow frames are": the game's heap lock, a compressor on its main thread, the
+  loading screen's end and the pre-race shot).
+
 ## Test loop
 
 - `tools/iterate.ps1 [-RunSeconds N] [-SkipCodegen] [-SkipBuild]`: codegen, build, copy DLLs + config, junction

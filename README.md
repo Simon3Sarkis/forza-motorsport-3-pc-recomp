@@ -28,9 +28,13 @@ Ultimate Collection, both discs) into a native Windows program, built with a for
 - Races, menus and the cockpit view work.
 - The setup window works. It checks the discs, installs the game, prepares the shaders and makes the
   shortcuts. It redoes the shaders after a driver update.
-- Wide screens work.
+- Wide screens work: 16:10, 21:9 and 32:9, checked on three tracks.
 - PC SETTINGS applies changes without restarting. The game's language is the one exception.
-- Keyboard driving and keyboard prompts are next.
+- Keyboard driving, mouse pointing in menus, and keyboard and controller prompts work.
+- A first start with every setting at its default and no shader cache keeps 60 FPS in menus and races.
+  One shader is built during play, in the shot before the race.
+- Still open: replays haven't been checked yet (they need a race driven to the finish). A few slow frames
+  in races and the pauses at the end of loading screens are the game's own work and aren't fixed.
 
 Details are in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md) and [docs/ANALYSIS.md](docs/ANALYSIS.md).
 
