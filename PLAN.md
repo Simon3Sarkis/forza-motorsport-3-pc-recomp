@@ -239,6 +239,8 @@ exactly.** A new feature is an option, never a changed default.
 | Final check at defaults (owner's finish list, 2026-12-19) | Done: one cold run, every setting at its default, empty shader cache: 60 FPS in menus and race, 1 pipeline built in play (the pre-race shot), pictures as the warm run (NOTES "Final check at defaults"). 2026-12-20: that one prepared too, **0 built in play** on Sunset and on Amalfi (disc 2) from an empty cache (NOTES "Zero builds on a cold boot"). Slow race frames and loading pauses stay documented as the game's own work |
 | **Racing wheels with force feedback** | SDL haptics / DirectInput FFB mapped from the game's own wheel output |
 | Settings page in the game's menus, in-app updater, Linux and Steam Deck builds | As FS3 |
+| Native Linux release (2026-12-20) | Done locally: tarball + AppImage from WSL (NOTES "Native Linux release"), disc check passes; first run as a game is the Deck step (after Top Spin 3 and Knights Contract): FPS + power, cold boot with 0 builds |
+| RecompLauncher audit 2.1 (2026-12-20) | Done except D4 (setup window in place: owner's call) and C5 (disc dumps): NOTES "RecompLauncher audit 2.1"; not tried in RecompLauncher itself |
 
 ### RecompLauncher (from the first release on)
 - `packaging/recomplauncher.json` from FS3's. **The schema supports several discs and an update**: inputs with role

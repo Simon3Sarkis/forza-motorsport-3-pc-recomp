@@ -1503,8 +1503,10 @@ keys, as forza3.user.toml is. Schema check: 6 settings, all keys are cvars. Not 
 C6/C7: Disc 2 is optional and no longer extracted: `start.args` passes it as `--disc2_path={input:disc2}`
 (left out when not picked), read in place as an .iso or a folder; installed packs are skipped on later
 starts ("already installed"), so it is read once, not copied twice (3.4 GB).
-Open: D4 (setup window under RecompLauncher), C5 (dumps),
-H1 (`prepare`).
+H1 (`prepare`) not needed: the game prepares its shaders at every start (487+ shaders, 2200 pipelines in under
+0.1 s). D4: a start without a usable Disc 1 now ends with exit 2 and a message; the setup window in place
+under RecompLauncher is the owner's call.
+Open: D4 (see above), C5 (dumps: Redump size + CRC32 of both discs, from the owner or a checked lookup).
 
 ## Zero builds on a cold boot (2026-12-20, owner's focus 20:40 point 2)
 
