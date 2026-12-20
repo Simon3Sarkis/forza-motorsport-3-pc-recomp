@@ -1699,7 +1699,10 @@ on the Deck (A, B) and the final defaults re-checked on the PC (pcz_final).
 - **PIN_CP=1** (tools/deck/pin_threads.sh: GPU Commands thread on CPU 0, other threads off its SMT sibling;
   on top of the flags, pin1): off 58.9 / 80% / 16.0 ms (17.4) / 14.7 W at 2435 draws, on 59.5 / 89% /
   12.9 ms (16.1) / 13.9 W at 1756 draws - the scenes differed, but CPU work per draw above 2500 draws was
-  4.81 us off vs 4.50 us pinned; a proper A/B with the defaults is pin2 (see below).
+  4.81 us off vs 4.50 us pinned; a proper A/B with the defaults is pin2: draws 1814 vs 1800, off 59.3 fps / 87% / 13.7 ms (16.5) / 13.5 W, pinned 59.5 fps / 93% /
+  13.3 ms (16.0) / 14.4 W (small real gain ~0.4 ms CPU, +6 points at 60, power within noise). PIN_CP is the
+  test harness's taskset wrapper (tools/deck/pin_threads.sh), not shipped behaviour; the SDK has
+  gpu_command_thread_cpu for Linux pinning (not measured here).
 - **forza3_fence_wait_pause_us=50 (fp1):** off 59.3 / 83% / 13.5 ms (16.5) / 13.9 W, on 59.3 / 85% /
   13.7 ms (16.5) / 14.3 W: no measurable change with the command thread as the limit; stays -1.
 - **Final defaults run (final1, no flags, all of the above on):** 59.3 fps, 83% of seconds at 60, command
@@ -1707,6 +1710,13 @@ on the Deck (A, B) and the final defaults re-checked on the PC (pcz_final).
   16.87, p95 17.97, p99 20.74, max 35.9; over 18 ms 129 of 2733 (was 964 of 2538), over 25 ms 9 (was 18),
   over 30 ms 5 (was 4). Still slightly over the 16.67 ms vblank in the high-draw sections (>2500 draws:
   interval 17.12 ms) - ~0.4-0.5 ms of command-thread CPU short of a hard lock there.
+- **gpu_command_thread_cpu=0 (SDK Linux thread isolation, pin3 on top of the defaults):** off 59.2 fps /
+  78% at 60 / command thread 14.9 ms (16.8) / 14.0 W, on **59.4 fps / 89% / 14.0 ms (16.2) / 14.5 W** (draws
+  2122 vs 2038): the same small gain as the manual PIN_CP taskset. Made the Linux default for Forza 3 (ignored
+  on Windows and on machines with fewer than 4 CPUs). **Final defaults run final2 (no flags):** 59.4 fps, 89%
+  of seconds at 60, command thread 12.9 ms (p90 16.1), 14.3 W, GPU 96% busy at 643 MHz mean; frames median
+  16.73 ms, mean 16.83, p95 17.70, p99 19.91, >18 ms 92 of 2739 (was 129 final1 / 964 baseline), >25 ms 6,
+  >30 ms 3; only the pre-existing media.zip / empty-resolve-region log lines.
 - **PC final (pcz_final, defaults):** locked 60: interval median 16.54 ms, mean 16.66 ms, p99 18.52 ms;
   submit 1050 us a frame (was 1268-1289); static snaps pixel-identical to pcz_a; animated snaps within the
   off-vs-off spread.
