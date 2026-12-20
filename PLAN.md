@@ -109,10 +109,13 @@ d. **A pause in the render thread's fence spin.** BUILT, NOT MEASURED. Forza swi
     `vulkan_push_constants_descriptors` (existing) **on by default**: 58.8 -> 59.0 FPS, 14.1 -> 13.9 ms.
   - `gpu_command_thread_cpu = 0` (SDK Linux thread isolation) now the Linux default too (pin3: 59.4 vs 59.2
     FPS, 89% vs 78% at 60, command thread 14.0 vs 14.9 ms).
-  - All on (final2, Deck, no flags): **59.4 FPS, 89% of seconds at 60, command thread 12.9 ms (p90 16.1),
-    14.3 W; frames > 18 ms 92 of 2739 (was 964 of 2538), > 25 ms 6 (was 18), > 30 ms 3**; median frame
-    16.73 ms, mean 16.83 ms, p95 17.70 ms, p99 19.91 ms. PC (pcz_final): locked 60, interval mean 16.66 ms,
-    p99 18.52 ms, submit 1268 -> 1050 us.
+  - `rt_skip_overwritten_transfers` (cherry-picked from topspin3) **on by default** after venue/menu picture
+    sweeps (`rts_amalfi`, `rts_menus2`, `rts_upgrade`, `rts_menus`): cuts RtTransfer 4.95 -> 3.83 ms, GPU
+    span 15.24 -> 14.91 ms, 0.3 W.
+  - All on (final3, Deck, no flags): **59.7 FPS, 98% of seconds at 60, command thread 13.1 ms (p90 16.1),
+    13.4 W; frames > 18 ms 34 of 2750 (was 964 of 2538), > 25 ms 3 (was 18), > 30 ms 2**; median frame
+    16.72 ms, mean 16.76 ms, p95 17.54 ms, p99 18.23 ms. PC (pcz_final / pcz_rtskip): locked 60, interval
+    mean 16.66 ms, p99 18.5 -> 18.2 ms, submit 1268 -> 1050 -> 975 us.
   - Profile (perf-counter build, prof1): command thread 7.73 ms draw stage (tex 1.44, bind 1.23, rt 0.88,
     smp 0.53, vb 0.48...), deferred record 2.10 ms, parsing ~2.4 ms, qsubmit 0.45 ms. See NOTES.
 - **Tried, no gain (switches stay off):** `gpu_skip_unchanged_shader_constant_writes` (new, default off;

@@ -1743,8 +1743,12 @@ on the Deck (A, B) and the final defaults re-checked on the PC (pcz_final).
   13.3 ms / 14.7 W (1802 draws) vs B 59.7 / 93% / 14.1 ms / 14.4 W (2033 draws); rtprof1 59.4 / 91% / 13.9 W
   vs prof2 59.3 / 87% / 14.2 W. PC pcz_rtskip: static snaps pre0/pre3/pre4 pixel-identical, dynamic snaps
   within noise; interval mean 16.663 ms (pcz_final 16.664), p99 18.16 vs 18.52, submit 975 vs 1050 us.
-  Keep OFF by default until the picture check covers every venue/mode (Forza's tours cov_m*), like Top Spin 3;
-  then it is a ~1 ms GPU work / ~0.3 W saving on the Deck and worth turning on.
+  **Now ON by default** (after the picture sweep): `rts_amalfi` (Amalfi Coast race: chase, bumper, hood,
+  cockpit, look-back, rewind, pause; clean by eye), `rts_menus2` / `rts_upgrade` / `rts_menus` (career menus,
+  UPGRADE, main menu; static snaps pixel-identical to the before references, 0 px or max 1-3 on fade tails).
+  Final no-flags Deck run **final3** (copy-skip default on): **59.7 FPS, 98% of seconds at 60, command thread
+  13.1 ms (p90 16.1), APU 13.4 W**; frames median 16.72 ms, mean 16.76, p95 17.54, p99 18.23, >18 ms 34 of
+  2750 (baseline 964/2538, final2 92), >25 ms 3 (was 6/18), >30 ms 2; 35,841 copies skipped in the run.
 - Tools: work/ab_flag.sh, work/ab_fast.sh, work/ab_reus.sh, work/ab_combo1.sh, work/ab_const1.sh,
   work/ab_pin1.sh, work/ab_fp1.sh, work/ab_pin2.sh (Deck A/B wrappers, not committed); the profiling build
   lives in WSL /root/forza3/out/build/linux-perf only.
