@@ -747,6 +747,13 @@ bool HoldsAny(const uint8_t* p, const Slot& s) {
   return Holds(p, s, s.original) || Holds(p, s, s.keys) || Holds(p, s, s.ps) || Holds(p, s, s.nin);
 }
 
+// Whether physical [a, a + n) may be read. Linux: pages the game hasn't allocated, or has freed, are PROT_NONE in
+// the host and reading them faults (dk_cold1, the first native Deck run); Windows keeps the whole physical view
+// readable. The physical heap's page table follows every allocation, protection change and free of the views.
+bool Readable(rex::memory::VirtualHeap* heap, uint32_t a, size_t n) {
+  return n && heap->QueryRangeAccess(a, a + uint32_t(n) - 1) != rex::memory::PageAccess::kNoAccess;
+}
+
 void Loop(rex::Runtime* runtime) {
   auto* memory = runtime->memory();
   std::vector<Slot> slots(kCount);
@@ -767,6 +774,9 @@ void Loop(rex::Runtime* runtime) {
   REXLOG_INFO("forza3: keyboard prompts: {} of {} button pictures read", loaded, kCount);
   if (!loaded || !TheFont().ok) return;
   uint8_t* const phys = memory->physical_membase();
+  rex::memory::VirtualHeap* const phys_heap = memory->GetPhysicalHeap();
+  size_t max_size = 0;
+  for (const Slot& s : slots) max_size = std::max(max_size, s.original.size());
   // Looking through memory costs 25-135 ms of one host thread (kpn19a), and some pictures are never loaded at
   // all, so it backs off: 2 s, then twice as long after each look that found nothing new, up to 8 s; back to
   // 2 s when a known picture moves or another family's pictures are wanted.
@@ -796,14 +806,14 @@ void Loop(rex::Runtime* runtime) {
       const PromptTexture& t = kTextures[i];
       if (first_pass || s.nin_by_label != nin_by_label) {
         for (uint32_t a : s.found)
-          if (Holds(phys + a, s, s.nin)) WriteGuest(memory, a, s.original);
+          if (Readable(phys_heap, a, s.original.size()) && Holds(phys + a, s, s.nin)) WriteGuest(memory, a, s.original);
         s.nin = PadPicture(s.file, t, NintendoLabel(t.button));
         s.nin_by_label = nin_by_label;
       }
       const std::string label = Label(t.button);
       if (!s.keys.empty() && label == s.label) continue;
       for (uint32_t a : s.found)
-        if (Holds(phys + a, s, s.keys)) WriteGuest(memory, a, s.original);
+        if (Readable(phys_heap, a, s.original.size()) && Holds(phys + a, s, s.keys)) WriteGuest(memory, a, s.original);
       Image im;
       Decode(s.file, im);
       const Image cap = t.style == Style::kTab ? MakeTab(im, label, t.text_x0, t.text_x1) : MakeCap(im, label, t.button);
@@ -831,7 +841,9 @@ void Loop(rex::Runtime* runtime) {
     bool missing = false, moved = false;
     for (Slot& s : slots) {
       if (s.file.empty()) continue;
-      moved |= std::erase_if(s.found, [&](uint32_t a) { return !HoldsAny(phys + a, s); }) != 0;
+      moved |= std::erase_if(s.found, [&](uint32_t a) {
+                 return !Readable(phys_heap, a, s.original.size()) || !HoldsAny(phys + a, s);
+               }) != 0;
       missing |= s.found.empty();
     }
     const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -842,11 +854,28 @@ void Loop(rex::Runtime* runtime) {
       const auto scan_start = std::chrono::steady_clock::now();
       for (Slot& s : slots) s.found.clear();
       size_t hits = 0;
-      for (uint32_t a = 0; a < 0x1FFF0000u; a += 4096) {
-        if ((a & 0xFFFFFF) == 0 && a) std::this_thread::yield();  // every 16 MB: let the game's threads run
+      constexpr uint32_t kEnd = 0x1FFF0000u, kPage = 4096;
+      // Unreadable pages before each page of the current 16 MB (and the largest picture past it): read again
+      // every 16 MB, so a page freed during the look is seen within a few ms.
+      std::vector<uint32_t> bad_before;
+      uint32_t window = 0;
+      const auto readable = [&](uint32_t from, size_t n) {
+        const size_t i0 = (from - window) / kPage, i1 = (from + n - 1 - window) / kPage + 1;
+        return i1 < bad_before.size() && bad_before[i1] == bad_before[i0];
+      };
+      for (uint32_t a = 0; a < kEnd; a += kPage) {
+        if ((a & 0xFFFFFF) == 0) {
+          if (a) std::this_thread::yield();  // every 16 MB: let the game's threads run
+          window = a;
+          const uint64_t end = std::min<uint64_t>(kEnd, uint64_t(a) + 0x1000000u + max_size + kPage);
+          bad_before.assign(1, 0);
+          for (uint64_t q = a; q < end; q += kPage)
+            bad_before.push_back(bad_before.back() + !Readable(phys_heap, uint32_t(q), kPage));
+        }
+        if (!readable(a, 1)) continue;
         const uint8_t* p = phys + a;
         for (Slot& s : slots) {
-          if (s.file.empty() || a + s.original.size() > 0x1FFF0000u) continue;
+          if (s.file.empty() || a + s.original.size() > kEnd || !readable(a, s.original.size())) continue;
           if (HoldsAny(p, s)) {
             s.found.push_back(a);
             ++hits;
@@ -870,7 +899,9 @@ void Loop(rex::Runtime* runtime) {
       if (kind == 2 && !s.ps.empty()) to = &s.ps;
       if (kind == 3 && !s.nin.empty()) to = &s.nin;
       for (uint32_t a : s.found) {
-        if (std::memcmp(phys + a, to->data(), to->size()) == 0 || !HoldsAny(phys + a, s)) continue;
+        if (!Readable(phys_heap, a, to->size()) || std::memcmp(phys + a, to->data(), to->size()) == 0 ||
+            !HoldsAny(phys + a, s))
+          continue;
         if (WriteGuest(memory, a, *to)) {
           ++changed;
         } else if (REXCVAR_GET(forza3_debug_log_prompts)) {

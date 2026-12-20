@@ -1,0 +1,77 @@
+# Deck cold / FPS run to the race on Sunset Peninsula: cold_e21.txt with the intro skipped at 22 s and the rest
+# 34 s earlier (as cold_e0.txt), so the title press can't land in its attract demo (dk_cold2 did at 62 s).
+# Phase marks for the race: menus, then race from the start lights.
+0 log boot
+22000 press START 150
+27500 log phase: menus
+28000 press START 150
+34000 press A 150
+39000 press DOWN 150
+40300 press A 150
+45300 press A 150
+51300 snap a_maker
+51800 press A 150
+56300 snap a_car
+56800 press A 150
+61800 snap a_showroom
+62300 press A 150
+66300 press A 150
+70800 press RIGHT 150
+71400 press RIGHT 150
+72000 press RIGHT 150
+72600 press RIGHT 150
+73200 press RIGHT 150
+73800 press RIGHT 150
+74400 press RIGHT 150
+75000 press RIGHT 150
+75600 press RIGHT 150
+76200 press RIGHT 150
+76800 press RIGHT 150
+77400 press RIGHT 150
+78000 press RIGHT 150
+78600 press RIGHT 150
+79200 press RIGHT 150
+79800 press RIGHT 150
+80400 press RIGHT 150
+81000 press RIGHT 150
+81600 press RIGHT 150
+82200 press RIGHT 150
+82800 press RIGHT 150
+84400 snap b_environment
+84900 press A 150
+88900 snap b_track
+89400 press A 150
+115400 snap c_prerace0
+117400 snap c_prerace1
+119400 snap c_prerace2
+121400 press A 150
+127400 press A 150
+134400 snap d_grid
+134900 log phase: race
+134900 trigger R 0.6 34000
+137400 snap e_chase0
+139900 snap e_chase1
+142400 snap e_chase2
+144900 snap e_chase3
+147400 snap e_chase4
+149900 snap e_chase5
+152400 snap e_chase6
+154900 snap e_chase7
+155400 press RB 200
+157900 snap f_bumper
+158400 press RB 200
+160900 snap g_hood
+161400 press RB 200
+163400 snap h_cockpit0
+165400 snap h_cockpit1
+167400 snap h_cockpit2
+167700 press Y 1500
+168500 snap i_back
+170000 press RB 200
+171500 press BACK 150
+174000 snap j_rewind
+177000 snap j_rewind2
+177500 press START 150
+180000 snap k_pause
+181000 log phase: end
+181000 quit
