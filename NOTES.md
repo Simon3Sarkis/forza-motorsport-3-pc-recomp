@@ -1621,3 +1621,28 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
   runs looked clean several times: the stripes are random per run, so one run proves nothing - use 3+.
 - RenderDoc: captures made on the AMD iGPU lose the device on replay about half the time, can't read back MSAA
   images on AMD and won't open on NVIDIA. `tools/rd/rdrun.sh` retries; `RD_GPU=AMD` picks the replay GPU.
+
+## Steam Deck, native build (2026-12-20, ~01:00-01:50, deck.lock)
+
+Deck: SteamOS 3.9.8, TDP and settings untouched. Packages: dist/forza3-deck (Proton, Windows build) and
+dist/forza3-deck-linux (native) with tools/deck; game/ (6.8 GB), the Disc 2 packs installed on the PC (work/dlc,
+3.4 GB, as `dlc_content_root` in both packages' forza3.toml on the Deck only) and work/saves/after_intro1.
+Route: tests/input/deck_e21.txt (cold_e21.txt to the Sunset race, intro skipped, 34 s earlier).
+- **dk_cold1 crashed at 13 s** (SIGSEGV in the prompts thread, HoldsAny): it read all physical memory; on Linux
+  unallocated / freed pages are PROT_NONE. Fixed (e4ec07d): only pages the physical heap says are readable
+  (window refreshed every 16 MB). Windows title cap pixel-identical after it (tc3_16x9 vs tc2_16x9).
+- dk_cold2 reached no race: no Disc 2 content on the Deck ("INSERT DISC 2"), and the 62 s START hit the attract demo.
+- **dk_cold3, cold** (new cache, MESA_SHADER_CACHE_DISABLE): **0 pipelines built in play**, menus 58.1 FPS (worst
+  640 ms = loads), race 56.3 FPS, p99 27 ms, worst 59 ms, APU 14.4 W.
+- **Proton (A) vs native (B), warm, race (46 s from the start lights)**, FPS / APU W:
+  warm-ups Proton 52.8 / 14.2, native 55.3 / 14.2; A1 49.8 / 14.5, B1 51.4 / 14.1, A2 51.1 / 13.5, B2 54.7 / 14.5,
+  B3 54.7 / 14.2. Mean A 50.5, B 53.6: native ~+3 FPS at the same power; menus Proton 56.9 FPS p99 40 ms, native
+  58.1 p99 20 ms. 0 builds in play in every run. Neither holds 60 in the race: GPU 550-850 MHz of 1600 with the
+  CPU at ~3.2 GHz, so likely CPU-bound (not looked into). tools/deck/ab_proton_native.sh = the batch.
+  The Proton package needs runs/ before remote_run.sh (first batch lost its A runs); a Proton unit lingers minutes
+  after quit (wineserver), so its log can arrive after remote_run.sh gives up.
+- **Launcher-style test** (tools/deck/launcher_test_linux.sh, from Top Spin 3) of forza3-v0.1.0-linux-x86_64.tar.gz:
+  pass, nothing written outside {install}/recompdata (logs, cache, profile, forza3.user.toml there). Needed the
+  log fix in cfafb97 (scripted runs logged next to the binary). Run 1 stops at the game's own "install Disc 2?"
+  (fresh profile, no Disc 2), as a console.
+
