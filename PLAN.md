@@ -233,9 +233,9 @@ exactly.** A new feature is an option, never a changed default.
 | Aspect ratio 16:10 / 21:9 / 32:9, HUD at the edges | Field of view per camera; fill where the world model ends |
 | Frame rate above 60 at the real game speed | **Hardest item.** With a fixed physics tick the simulation must stay at the console rate (interpolated presentation) or every step must scale. Measure lap times vs 60 FPS; never changes the default |
 | Upscaling (FSR 1 / CAS), anti-aliasing, texture filtering | From the fork |
-| Controllers (SDL), keyboard | Step 1 done (NOTES "Keyboard and controllers"): SDL pads, keyboard driving (FH5 layout) and menus, steering smoothing, key rows in PC SETTINGS; keyboard prompts (key caps drawn into the game's button pictures, NOTES "Keyboard prompts"); mouse clicks and wheel. PlayStation / Nintendo prompts (NOTES "Controller prompts"). Next: pointing at menu rows |
+| Controllers (SDL), keyboard | Step 1 done (NOTES "Keyboard and controllers"): SDL pads, keyboard driving (FH5 layout) and menus, steering smoothing, key rows in PC SETTINGS; keyboard prompts (key caps drawn into the game's button pictures, NOTES "Keyboard prompts"); mouse clicks and wheel. PlayStation / Nintendo prompts (NOTES "Controller prompts"). Pointing at menu rows moves the focus (`forza3_mouse_rows`, NOTES "Mouse") |
 | Performance overlay (owner, 2026-12-19) | Done: SDK overlay taken on `forza3`; Forza's theme and HUD areas per screen (NOTES "Performance overlay"). Open: the game's own font |
-| Wide screens, same-spot checks (owner, 2026-12-19) | Hint line, HUD mirror and 32:9 cockpit fixed, side scenery checked on two layouts (NOTES "Same-spot checks"). Open: replays, more tracks, 16:10 fill (needs an SDK ui_squeeze_y) |
+| Wide screens, same-spot checks (owner, 2026-12-19) | Hint line, HUD mirror and 32:9 cockpit fixed; side scenery checked at 21:9 and 32:9 on Camino Viejo de Montserrat, New York Circuit and Sunset Peninsula (NOTES "Same-spot checks"); 16:10 filled, Vert+ (NOTES "16:10"; SDK ui_squeeze_y with the predicated-tiling fix). Open: replays (owner: needs a race driven to the finish) |
 | **Racing wheels with force feedback** | SDL haptics / DirectInput FFB mapped from the game's own wheel output |
 | Settings page in the game's menus, in-app updater, Linux and Steam Deck builds | As FS3 |
 

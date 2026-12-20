@@ -738,7 +738,18 @@ nothing changes. src/forza3_widescreen.cpp. The game keeps its 1280 x 720 frame,
   tools/make_wide_script.py E [T] writes tests/input/wide_eE.txt (Quick Race, one car, environment +E:
   showroom, pre-race shots, grid, 8 chase shots on fast turns, bumper, hood, cockpit, look-back, rewind,
   pause); tools/wide_compare.py OUT RUN... stacks the same snap of each run at its own shape. Runs wd_e0 and
-  wd_e3 (two Montserrat layouts) at 16:9, 21:9, 32:9 and 16:10, RTX 4090. Side scenery present in every
+  wd_e3 at 16:9, 21:9, 32:9 and 16:10, RTX 4090. **Correction (2026-12-19 ~20:50):** wd_e0, wd_e3 and wd_e6
+  all raced the same default track (Camino Viejo de Montserrat), not two layouts: with an empty user-data
+  folder the game first asks "Racing game experience" and the script's presses were one screen off
+  ("b_environment" was already the loading screen). The script now starts from the test save
+  work\saves\after_intro1 (as the coverage runs did) on the coverage route's timing, with a snap at each menu
+  step. Then (owner's finish list: one or two more tracks): **New York Circuit** (wd_e11b, E 11) and **Sunset
+  Peninsula** (wd_e21, E 21) at 16:9, 21:9 and 32:9, each route checked by its menu snaps. Sides filled in
+  every shot (New York: buildings, stands, crowd, cars; Sunset: stands, pit buildings, marshals), the HUD at
+  the edges, the hint line whole, the mirror and the cockpit right (the cockpit at 32:9 the `wide_cockpit`
+  width), rewind and help bars in the middle 16:9 as designed; no access violations in the six runs. Nothing
+  new to fix. tests/input/wide_e0/e3/e6.txt are the old (default-track) route, kept for the runs that used
+  them. Side scenery present in every
   shot (stands, crowd, buildings, rocks, trees). Found and fixed:
   - **Hint line split** ("Use [rewind] to rewind the race": "Use" at the screen's left, the rest in the
     middle, 21:9 and 32:9). The HUD's corner pieces go to the sides when their centre is past

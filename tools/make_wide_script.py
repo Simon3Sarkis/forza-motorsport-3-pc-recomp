@@ -2,7 +2,8 @@
 environment E steps right, layout T) with snaps at fixed times for same-spot comparisons between picture shapes
 (run it with --aspect_ratio=16:9 / 21:9 / 32:9 / 16:10 and compare the snaps): pre-race shots, the start, the race in
 the chase view every 2.5 s, then the hood and cockpit views, a look back, the rewind and the pause menu.
-Usage: python tools/make_wide_script.py E [T]"""
+Usage: python tools/make_wide_script.py E [T]   (E: 0 Amalfi Coast, 11 New York Circuit, 21 Sunset Peninsula; NOTES
+"Shader coverage" runs name the rest)"""
 import sys
 e = int(sys.argv[1])
 tr = int(sys.argv[2]) if len(sys.argv) > 2 else 0
@@ -15,8 +16,13 @@ at(t, 'press START 150'); t += 6000
 at(t, 'press A 150'); t += 5000
 at(t, 'press DOWN 150'); t += 1300
 at(t, 'press A 150'); t += 5000          # FREE PLAY
-at(t, 'press A 150'); t += 6500          # QUICK RACE -> manufacturer select
+# Run with -Save work\saves\after_intro1 (as the coverage runs): with an empty user-data folder the game first asks
+# "Racing game experience" and every press lands one screen off (wd_e0 / wd_e3 / wd_e6 all raced the default track,
+# "b_environment" was already the loading screen). The route and timing are make_coverage_script.py's.
+at(t, 'press A 150'); t += 5000          # QUICK RACE -> manufacturer select
+t += 1000; at(t, 'snap a_maker'); t += 500
 at(t, 'press A 150'); t += 4500          # car select
+at(t, 'snap a_car'); t += 500
 at(t, 'press A 150'); t += 5000          # showroom
 at(t, 'snap a_showroom'); t += 500
 at(t, 'press A 150'); t += 4000          # assists popup
@@ -27,6 +33,7 @@ t += 1000; at(t, 'snap b_environment'); t += 500
 at(t, 'press A 150'); t += 4000          # track select
 for _ in range(tr):
     at(t, 'press RIGHT 150'); t += 600
+at(t, 'snap b_track'); t += 500
 at(t, 'press A 150'); t += 26000         # GO RACE, loading
 for i in range(3):
     at(t, 'snap c_prerace%d' % i); t += 2000

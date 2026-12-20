@@ -14,12 +14,13 @@ Ultimate Collection, both discs) into a native Windows program, built with a for
   shaders and makes shortcuts. After that it starts like any PC game, under the game's own name and icon.
 - **No shader stutter:** every shader for every track is prepared at install, and again after a graphics
   driver update.
-- **High resolutions and wide screens:** the display's own resolution, up to 4K and beyond, plus 21:9 and
-  32:9.
+- **High resolutions and wide screens:** the display's own resolution, up to 4K and beyond, plus 16:10,
+  21:9 and 32:9, filled edge to edge.
 - **PC settings in the game's menus:** PC SETTINGS and EXIT GAME, applied without restarting.
 - **Smooth frame rates:** 60 FPS and higher. The game's 30 FPS scenes run at the full rate.
-- **Keyboard, mouse and controllers:** driving on the arrow keys or WASD and the mouse in menus. Xbox,
-  PlayStation, Switch and Steam controllers, with prompts that match the device in use.
+- **Keyboard, mouse and controllers:** driving on the arrow keys or WASD; in menus the mouse points at
+  rows, clicks and scrolls. Xbox, PlayStation, Switch and Steam controllers, with prompts that match the
+  device in use.
 - Later: the Steam Deck.
 
 ## Where it stands
