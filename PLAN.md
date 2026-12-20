@@ -1,3 +1,103 @@
+## Handoff (DeepSeek, 2026-12-20)
+
+Paused at 02:40 on 2026-12-20, when the owner's weekly Claude limit reached 98%. Read
+`F:\Xbox 360 Recomps\DEEPSEEK-HANDOFF.md` first (setup, the owner's rules, run slots, Deck lock). This block is
+Forza's part. All work is committed: main here, SDK branch `forza3` in `third_party/rexglue-sdk` (127f7f0c).
+The coordinator pushes; never push, tag, release or post without the owner's OK. No lock is held.
+
+**Where Forza stands.** Stage A (1:1) and Stage B (PC options) are done on Windows. On Windows: 60 FPS at
+defaults, 0 shaders built on a cold boot. The native Linux tarball is built (`tools/make_release_linux.sh`) and
+runs on the Steam Deck: cold boot 0 builds, race ~54 FPS. RecompLauncher manifest: audit 2.1 done except D4/C5
+(below). NOTES.md has everything, newest sections at the end: "Steam Deck, native build",
+"RecompLauncher audit 2.1", "Native Linux release".
+
+**Owner's focus now: native Linux at 60 FPS and low watts on the Deck.**
+
+### 1. Deck race at ~54 FPS: the SDK's GPU command thread (main open item)
+
+**What was found** (NOTES "Why the race holds ~54 FPS on the Deck"):
+- **The command thread is the bottleneck.** The thread ("GPU Commands") uses 16.8 ms of CPU per race frame
+  (p90 22 ms) against a 16.7 ms budget, at ~1,760 draws a frame. It waits on the GPU fence 0 ms and on the game
+  1.1 ms. The GPU reads 99-100% busy at ~800 of 1600 MHz while the APU is at its 14-16 W limit.
+- **Stack samples** (eu-stack, 39 in the race): IssueDraw 16, type-0 register writes ~13
+  (CommandProcessor::ExecutePacketType0 -> WriteRegister per value), packet parsing the rest.
+- **The render thread spins:** the game's render thread spends 31 of 39 samples in the D3D fence spin,
+  sub_824B4F78 -> sub_824AAA68, waiting for the command thread.
+
+**Baseline to beat** (t0_a1, native, every new switch off): 55.1 FPS, 52% of seconds at 60, command thread
+16.9 ms/frame (p90 20.9), 13.9 W. Older native runs: 51.4 / 54.7 / 54.7 FPS. Proton: 50.5.
+
+**Fix plan.** Each step behind a switch, off by default until a Deck A/B proves it:
+
+a. **Batch type-0 register runs.** BUILT, NOT MEASURED. SDK switch `gpu_batch_type0_writes` (default false).
+   - **Code:** `third_party/rexglue-sdk/src/graphics/command_processor.cpp`. In
+     `CommandProcessor::ExecutePacketType0`, a run (not write_one_reg, count > 1) goes through
+     `WriteRegisterRangeFromRing` -> `VulkanCommandProcessor::WriteRegistersFromMem`
+     (src/graphics/vulkan/command_processor.cpp ~2692). That function copies float / bool-loop / fetch
+     constants at once with one invalidation, and falls back to WriteRegister for other ranges.
+   - **Next:** a Deck A/B, A off and B on (the t0 batch was stopped after t0_a1). If a1/b1/a2/b2 show it
+     faster, check pictures on the PC, then 60 FPS on the PC, then make it the default and write it in
+     `_shared/SDK-FIXES.md`.
+   - **Also worth a look:** how many type-0 writes are constants versus other registers. If most are other
+     registers, the next step is skipping the unchanged ones: compare with `register_file_->values[index]`
+     before the Vulkan handler, for registers whose handler only sets dirty flags.
+b. **Cut IssueDraw's per-draw binding work.** Not started.
+   - **Where:** `VulkanCommandProcessor::IssueDraw` (src/graphics/vulkan/command_processor.cpp),
+     `UpdateBindings`, and `VulkanTextureCache::UpdateTextureBindingsImpl` (src/graphics/vulkan/texture_cache.cpp
+     ~2650-2720).
+   - **What already exists:** fast-path counters (kDrawTextureFastPathDraws, kDrawSamplerFastPathDraws).
+   - **Next:** get more eu-stack samples with deeper stacks (`eu-stack -n 0`) to see which part of IssueDraw
+     costs, then skip work when the bindings are unchanged since the last draw.
+c. **Stray team-profile debug hooks.** Done without a switch (behaviour unchanged): the draws cvar is now read
+   directly, not looked up by name, in `TextureCache::DebugIsTeamProfileBackgroundTexture`
+   (src/graphics/pipeline/texture/cache.cpp). The other call sites were already gated by a cheap cvar.
+d. **A pause in the render thread's fence spin.** BUILT, NOT MEASURED. Forza switch
+   `forza3_fence_wait_pause_us` (default -1 = stock spin; 0 = yield; N = sleep N µs).
+   - **Code:** `src/forza3_fence_wait.cpp`, a REX_HOOK_RAW on sub_824AAA68.
+   - **Goal:** less CPU power, so a higher GPU clock under the APU limit.
+   - **Next:** a Deck A/B of -1 against 0, then against 50. Watch FPS, % at 60 and W. Check the PC is still at
+     60 with it on.
+
+**How to measure on the Deck.**
+- **Lock and routine:** take `F:\Xbox 360 Recomps\_shared\locks\deck.lock` (one line: who, what, time), and
+  share the Deck with Top Spin 3 and Knights Contract. Never change the Deck's TDP or settings.
+- **Deck layout:** `~/forza3-native` (the native package), `~/forza3` (the Proton package, `game/`, `dlc/`
+  = the Disc 2 packs, `save_fresh_profile`). Both forza3.toml there have a `dlc_content_root` line; keep it
+  when updating.
+- **Update the Deck build** (after building in WSL):
+  ```bash
+  MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -u root -- bash -c 'bash "/mnt/i/Xbox 360 Recomp/Forza Motorsport 3/tools/wsl_sync.sh" >/dev/null && cd /root/forza3 && cmake --build out/build/linux-amd64-relwithdebinfo && bash tools/make_deck_package_linux.sh && cd dist && tar -czf "/mnt/i/Xbox 360 Recomp/Forza Motorsport 3/dist/forza3-deck-linux.tar.gz" forza3-deck-linux'
+  scp dist/forza3-deck-linux.tar.gz deck@192.168.1.82:
+  ssh deck@192.168.1.82 'rm -rf /tmp/f3pkg && mkdir /tmp/f3pkg && tar -C /tmp/f3pkg -xzf forza3-deck-linux.tar.gz && cp /tmp/f3pkg/forza3-deck-linux/forza3 /tmp/f3pkg/forza3-deck-linux/*.so forza3-native/ && chmod +x forza3-native/forza3'
+  ```
+- **One run**, Git Bash, about 3.5 min; the results land in work/runs/<name>.log and .mon.txt:
+  ```bash
+  SAVE=1 RUN=run_native.sh DEST=forza3-native bash tools/deck/remote_run.sh t0_b1 tests/input/deck_e21.txt --debug_log_frame_timing=100000 --gpu_batch_type0_writes=true
+  ```
+- **A/B batch:** `bash tools/deck/ab_type0.sh` (A B A B for gpu_batch_type0_writes; copy and change the flag for the
+  others), then `python tools/deck/race_stats.py t0_a1 t0_b1 t0_a2 t0_b2`.
+- **Stack samples:** start the run with `RUN_ENV=FORZA3_ALLOW_PTRACE=1 NO_MONITOR=1` and, at the same time,
+  `ssh deck@192.168.1.82 'cd forza3-native && bash tools/deck/stacksample.sh runs/X.stacks race 40 0.4'`. perf
+  doesn't work on SteamOS for users.
+
+**How to check the PC** (run slots, always):
+```powershell
+.\tools\run_locked.ps1 -What 'Forza3 ...' -MaxWaitMinutes 90 -Run { .\tools\run_script.ps1 -Script tests\input\perf_race.txt -Name pc_x -Timeout 200 -Save work\saves\after_intro1 -GameArgs '--gpu_batch_type0_writes=true','--debug_log_frame_timing=100000' }
+```
+- **Same-spot pictures:** compare work/snaps/<run> with an earlier run of the same script, switch off.
+- **Windows build:** `cmd //c '.\devenv.bat cmake --build out/build/win-amd64-relwithdebinfo > work\build.log 2>&1'`
+
+### 2. Smaller open items
+- **RecompLauncher D4:** should the launcher show the game's setup window when Disc 1 is missing? Now: exit
+  code 2 with a message. The owner's call.
+- **RecompLauncher C5:** the Redump size and CRC32 of both discs, from the owner or a checked lookup. Never
+  guess them.
+- **Linux AppImage:** waits on the owner's OK for the AppImage runtime for Forza (given for Top Spin 3 only).
+  Put it at tools/appimage/runtime-x86_64 and run `bash tools/make_release_linux.sh 0.1.0` in WSL.
+- **Photo / replay thumbnails:** not checked; the test save has no photo or replay.
+- **On the Deck, a fresh profile without Disc 2:** the game asks to install Disc 2, as a console does. The
+  Deck runs use the PC-installed packs (`dlc_content_root`).
+
 # Forza Motorsport 3 (Xbox 360) PC port: plan
 
 Written 2026-12-15. Two stages, in this order and never mixed:
