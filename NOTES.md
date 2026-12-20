@@ -1493,7 +1493,10 @@ first prompts while `input_prompts` is auto; G4: under `RECOMPLAUNCHER` an unusa
 with code 2 (manifest `exit_codes` "2"), checked: an empty folder as Disc 1 -> exit 2, "Setup: Disc 1 not usable
 under RecompLauncher: This folder has no default.xex ..." (rl_exit2c). A configured Disc 1 path that does not
 exist still falls back to game\ beside the exe (FindGame, as before).
-Open: F1/F2 (launcher settings mirroring PC SETTINGS), G1 (exact save folders, to confirm on a real {data}),
+G1: `saves` = {data}/B13E07DFF9AB6772 (the profile: the SDK's default `user_profile_xuid`, 6.4 MB in a test
+save) and {data}/achievements, not all of {data} (that has 3.4 GB of Disc 2 packs in 0000000000000000 and the
+utility cache); `folders.saves` still opens {data}.
+Open: F1/F2 (launcher settings mirroring PC SETTINGS),
 D4 (setup window under RecompLauncher), C6/C7 (Disc 2 extracted then installed: 3.4 GB twice), C5 (dumps),
 H1 (`prepare`).
 
