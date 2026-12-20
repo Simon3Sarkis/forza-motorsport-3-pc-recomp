@@ -1446,6 +1446,15 @@ At 16:9 and 21:9, test save after_intro1, no game options (windowed, muted), RTX
   A profile made before the fix keeps its noise pictures until the car is saved again (paint, upgrade);
   the after_intro1 test save is one.
 
+### Menu sweep, the rest (2026-12-20)
+
+One run per main-menu item from the main menu (tests/input/sweep_{upgrade,storefront,leaderboards,profile}.txt,
+the intro skipped at 22 s; sw3_*), 16:9, test save after_intro1: UPGRADE (the list, Quick Upgrade's class
+choice with its car pictures, the install dialog, cancelled), STOREFRONT and LEADERBOARDS ("cannot connect to
+Xbox LIVE", as a console offline), MY PROFILE (statistics, Message Center = the LIVE message, Opponents with
+their flags). Nothing wrong; 0 access violations. Not reached yet: MY PHOTOS, MY REPLAYS, MY MOVIES (their
+thumbnails are the risky kind, as the garage's were).
+
 ## Zero builds on a cold boot (2026-12-20, owner's focus 20:40 point 2)
 
 - The one pipeline final_cold1 built in play (the pre-race shot) was D3D's own depth-pass vertex shader with 7 of

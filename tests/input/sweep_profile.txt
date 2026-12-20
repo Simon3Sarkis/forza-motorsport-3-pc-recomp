@@ -1,0 +1,31 @@
+# Glitch sweep, career menu PROFILE (run with -Save work\saves\after_intro1): one run per item from the
+# main menu (sweep_menus2.txt drifted: the in-place lists made its B presses land elsewhere). Intro skipped at
+# 22 s so the first press meets the title, not its attract demo.
+0 log boot
+22000 press START 150
+28000 press START 150
+34000 press A 150
+40000 press A 150
+45500 snap m0_main
+46000 press DOWN 150
+46700 press DOWN 150
+47400 press DOWN 150
+48100 press DOWN 150
+48800 press DOWN 150
+49500 press DOWN 150
+51000 snap m1_focus
+51500 press A 150
+54500 snap m2_list
+55000 press A 150
+61000 snap m3_in
+61500 press DOWN 150
+63000 snap m4_in_down
+63500 press A 150
+69500 snap m5_in2
+70000 press DOWN 150
+71500 snap m6_in2_down
+72000 press A 150
+78000 snap m7_in3
+78500 press B 150
+81500 snap m8_back
+82500 quit
