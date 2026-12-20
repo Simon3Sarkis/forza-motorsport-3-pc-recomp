@@ -652,6 +652,13 @@ guest thread's link register every ms while no frame comes, mapped to functions)
   - One engine vertex shader (24 words, depth-only and one UI pass, 18 pipelines) is bare microcode in the
     program image, outside any container: the generator now also looks for whole shaders there. 487 of 488.
     The last one (27 words, 1 pipeline) the game assembles in memory; left (it would be game data).
+    **Corrected 2026-12-20:** not assembled. It is D3D's own vertex shader at 0x820D5E20 in the program image,
+    written into the command stream (IM_LOAD_IMMEDIATE, like D3D's other four small shaders) after D3D rewrites
+    7 of its 27 words for the draw (two vertex fetches, words 9-14; two exports, 21 and 23): one over the 25%
+    the generator allowed. The SDK's new `debug_log_shader_loads` (first load of each shader: hash, size, from
+    memory or inline) and `vulkan_log_new_pipelines` (each pipeline made at a draw: its shaders) found it
+    (cold_e21a, sl_e21a: vs 18EA40EB2F76904F, no pixel shader, the pre-race depth pass). The generator now
+    finds bare image shaders by their first 8 words and allows 30% rewritten words there: 493 of 493 shaders.
   - **Result with an empty cache (ver3, a car and track no coverage run used):** 487 shaders and 2200 pipelines
     prepared in 46 ms, 1813 created before the title in 320 ms; **1 pipeline built in the whole run** (176 ms,
     the pre-race shot); none in the race. ver1 / ver2 (before the engine shader): 16 each, none in the race.
@@ -1438,6 +1445,32 @@ At 16:9 and 21:9, test save after_intro1, no game options (windowed, muted), RTX
   anywhere else in the run (gsl2). Fixed: `readback_resolve_force_size = '32x512,512x256,256x128'`.
   A profile made before the fix keeps its noise pictures until the car is saved again (paint, upgrade);
   the after_intro1 test save is one.
+
+## Zero builds on a cold boot (2026-12-20, owner's focus 20:40 point 2)
+
+- The one pipeline final_cold1 built in play (the pre-race shot) was D3D's own depth-pass vertex shader with 7 of
+  its 27 words rewritten (see the shader preparation notes, "Corrected 2026-12-20"); now in the recipe.
+- Cold runs, every setting at its default, empty caches, test save after_intro1, RTX 4090:
+  - cold_e21b, Sunset Peninsula (tests/input/cold_e21.txt = wide_e21.txt plus two early title snaps):
+    1832 pipelines created before the title in 423 ms, **0 built in play** (`vulkan_log_new_pipelines`: none),
+    mean 16.7 ms, frames over 50 ms only at loads (320 / 173 ms), 0 access violations.
+  - cold_e0c, Amalfi Coast from disc 2 (tests/input/cold_e0.txt): **0 built in play**, mean 16.7 ms, frames
+    over 50 ms only at the track load (316 ms) and the race load (196 ms), 0 access violations.
+- Route note: sweep_amalfi.txt presses START first at 62 s, 40 s after the intro, when the title's attract demo
+  may be running; in cold_e0b the press only ended the demo and the route went one screen short (into Season
+  Play, Ladera). cold_e0.txt skips the intro at 22 s and moves the rest 34 s earlier.
+- final_cold1's `-Cache work\cache_final1` was relative and went to the build folder (the game runs there): it was
+  still an empty cache. run_script.ps1 now makes a relative -Cache the project's.
+
+## Title keycap (2026-12-20, owner's screenshot "PRESS [Enter] TO START")
+
+The Enter cap was as wide as the whole 40 px picture and drawn at the button's height, so it touched "PRESS" and
+"TO" and sat 2 px high. The game sets the words right against the picture ("PRESS" ends at its column 4, "TO"
+starts at 42) and its own A button sat 2 px from "PRESS" and 8 px from "TO", 2 px above the text's centre.
+Now (MakeCap): a cap is never wider than the picture less 14% each side, a word's cap is 80% of the button's
+height, centred on the text's height, and on the opaque menu pictures 3 px right of the picture's centre (the
+gap's centre). tc2_16x9 / tc2_21x9: 5 px on each side, centred on the text; the help bars (Enter / Esc) and the
+rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pictures (transparent) unchanged.
 
 ## Test loop
 

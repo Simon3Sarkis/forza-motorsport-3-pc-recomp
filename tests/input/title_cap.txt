@@ -1,0 +1,7 @@
+# Title screen key cap ("PRESS [Enter] TO START"): the intro skipped as in wide_tour.txt, then the title held.
+0 log boot
+22000 press START 150
+24500 snap t0
+26000 snap t1
+28000 snap t2
+30000 quit

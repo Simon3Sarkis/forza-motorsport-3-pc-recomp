@@ -518,10 +518,17 @@ Image MakeCap(const Image& orig, const std::string& label, Button button) {
     for (int y = std::max(0, by0 - pad); y <= std::min(im.h - 1, by1 + pad); ++y)
       for (int x = std::max(2, bx0 - pad); x <= std::min(im.w - 1, bx1 + pad); ++x) im.at(x, y) = bg;
   }
-  const float top = float(by0), bottom = float(by1 + 1);
-  const float h = bottom - top;
+  const float button_h = float(by1 + 1 - by0);
   const bool arrows = button >= Button::kDpad;
   const bool word = label.size() > 1 && !arrows;
+  // Centred on the text's height: the menu and title pictures (opaque background, 40 x 30) have the button 2 px
+  // (of its 26 rows) above the centre of the text beside it (title: button rows 487-512, "PRESS" 496-507; help
+  // bar: 657-682, "SELECT" 666-677, wtour169b / sw_menus2); a round button hides it, a flat key cap looked raised
+  // (owner, 2026-12-19). The in-race pictures (transparent) are centred on their text already (665-679 / 667-677).
+  // A word's cap is a little lower than the button, as a key beside the letters.
+  const float centre_y = (by0 + by1 + 1) * 0.5f + (bg.a > 0.9f ? button_h * 0.077f : 0.f);
+  const float h = word ? button_h * 0.8f : button_h;
+  const float top = centre_y - h * 0.5f, bottom = centre_y + h * 0.5f;
   const float text_px = word ? h * 0.58f : h * 0.66f;
   float want = h;  // a square key for one letter or arrows
   if (word) {
@@ -537,8 +544,16 @@ Image MakeCap(const Image& orig, const std::string& label, Button button) {
       want = std::max(h, wd + h * 0.45f);
     }
   }
-  const float wdt = std::min(want, float(im.w));
-  const float left = (im.w - wdt) * 0.5f, right = left + wdt;
+  // Never wider than the picture less an even margin: the game sets the words right against the picture's edges
+  // ("PRESS [A] TO START": the 40 px picture fills the 38 px gap), so a cap the full width touched them
+  // (owner's title screenshot). The label shrinks to fit (DrawText).
+  const float margin = std::round(im.w * 0.14f);
+  const float wdt = std::min(want, float(im.w) - 2.f * margin);
+  // Even space on both sides: the title's gap ("PRESS" ends at picture column 4, "TO" starts at 42; tc_16x9) is
+  // centred 3 px right of the picture's centre (the game's own button sat 2 px from "PRESS", 8 px from "TO"). The
+  // help bars' words follow the picture, which has room to spare on its left. Transparent (in-race) pictures: centred.
+  const float centre_x = im.w * 0.5f + (bg.a > 0.9f ? 3.f : 0.f);
+  const float left = std::max(0.f, centre_x - wdt * 0.5f), right = std::min(float(im.w), left + wdt);
   const float radius = h * 0.22f;
   auto sdf = [&](float x, float y) {  // signed distance to the rounded rectangle (negative inside)
     const float cx = (left + right) * 0.5f, cy = (top + bottom) * 0.5f;

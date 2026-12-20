@@ -31,8 +31,8 @@ Ultimate Collection, both discs) into a native Windows program, built with a for
 - Wide screens work: 16:10, 21:9 and 32:9, checked on three tracks.
 - PC SETTINGS applies changes without restarting. The game's language is the one exception.
 - Keyboard driving, mouse pointing in menus, and keyboard and controller prompts work.
-- A first start with every setting at its default and no shader cache keeps 60 FPS in menus and races.
-  One shader is built during play, in the shot before the race.
+- A first start with every setting at its default and no shader cache keeps 60 FPS in menus and races,
+  with no shader built during play (checked on Sunset Peninsula and on Amalfi Coast from disc 2).
 - Still open: replays haven't been checked yet (they need a race driven to the finish). A few slow frames
   in races and the pauses at the end of loading screens are the game's own work and aren't fixed.
 

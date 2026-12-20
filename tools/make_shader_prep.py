@@ -35,6 +35,7 @@ TITLE = '4D53084D'
 IMAGE_BASE = 0x82000000
 PIPELINE_RECORD = 68  # PipelineStoredDescription: description hash (8) + PipelineDescription (60)
 MAX_PATCHED_FRACTION = 0.25  # more rewritten words than this: not the same shader
+MAX_PATCHED_FRACTION_BARE = 0.3  # bare image shaders found by their first 8 words (see below)
 
 
 def containers(d):
@@ -136,6 +137,18 @@ def main():
             o = blobs[0].find(ucode)
             if o >= 0 and o % 4 == 0:
                 found = [(0, o, [])]
+        if not found and n >= 12:
+            # D3D's own shaders, written into the command stream (IM_LOAD_IMMEDIATE) from a copy in the image after
+            # it rewrites the vertex fetches and exports for the draw: found by their first 8 words (the header and
+            # first instructions, not rewritten). The pre-race depth pass's 27-word vertex shader has 7 rewritten
+            # words (fetches 9-14, exports 21 and 23; 0x820D5E20), just over the containers' limit.
+            o = blobs[0].find(ucode[:32])
+            while o >= 0:
+                if o % 4 == 0 and o + n * 4 <= len(blobs[0]):
+                    diff = np.nonzero(np.frombuffer(blobs[0][o:o + n * 4], dtype='>u4') != want)[0]
+                    if len(diff) <= MAX_PATCHED_FRACTION_BARE * n and (not found or len(diff) < len(found[0][2])):
+                        found = [(0, o, [(int(i), int(want[i])) for i in diff])]
+                o = blobs[0].find(ucode[:32], o + 1)
         if found:
             candidates[h] = found
 

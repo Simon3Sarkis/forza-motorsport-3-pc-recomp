@@ -26,7 +26,9 @@ $userData = Join-Path $root "work\userdata\$Name"
 if (Test-Path $userData) { throw "user data folder $userData exists; pick another -Name" }
 New-Item -ItemType Directory -Force $userData | Out-Null
 if ($Save) { Copy-Item (Join-Path (Resolve-Path $Save).Path '*') $userData -Recurse -Force; "save: $Save" }
-$cache = if ($Cache) { $Cache } else { Join-Path $root 'work\cache' }; New-Item -ItemType Directory -Force $cache | Out-Null
+# A relative -Cache is the project's (the game runs in the build folder: final_cold1's work\cache_final1 went there).
+$cache = if (-not $Cache) { Join-Path $root 'work\cache' } elseif ([IO.Path]::IsPathRooted($Cache)) { $Cache } else { Join-Path $root $Cache }
+New-Item -ItemType Directory -Force $cache | Out-Null
 
 $before = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object FullName
 # Start-Process joins arguments with spaces, so a path with spaces needs its own quotes.

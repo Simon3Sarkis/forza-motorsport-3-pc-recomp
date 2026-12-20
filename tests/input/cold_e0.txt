@@ -1,0 +1,53 @@
+# Cold run to the race on Amalfi Coast (disc 2): sweep_amalfi.txt with the intro skipped at 22 s and the rest
+# 34 s earlier, so the first menu press meets the title and not its attract demo (cold_e0b went one screen
+# short at 62 s: the demo had started and ate the press).
+0 log boot
+22000 press START 150
+28000 press START 150
+34000 press A 150
+39000 press DOWN 150
+40300 press A 150
+45300 press A 150
+51300 snap a_maker
+51800 press A 150
+56300 snap a_car
+56800 press A 150
+61800 snap a_showroom
+62300 press A 150
+66300 press A 150
+71800 snap b_environment
+72300 press A 150
+76300 snap b_track
+76800 press A 150
+102800 snap c_prerace0
+104800 snap c_prerace1
+106800 snap c_prerace2
+108800 press A 150
+114800 press A 150
+121800 snap d_grid
+122300 trigger R 0.6 34000
+124800 snap e_chase0
+127300 snap e_chase1
+129800 snap e_chase2
+132300 snap e_chase3
+134800 snap e_chase4
+137300 snap e_chase5
+139800 snap e_chase6
+142300 snap e_chase7
+142800 press RB 200
+145300 snap f_bumper
+145800 press RB 200
+148300 snap g_hood
+148800 press RB 200
+150800 snap h_cockpit0
+152800 snap h_cockpit1
+154800 snap h_cockpit2
+155100 press Y 1500
+155900 snap i_back
+157400 press RB 200
+158900 press BACK 150
+161400 snap j_rewind
+164400 snap j_rewind2
+164900 press START 150
+167400 snap k_pause
+168400 quit
