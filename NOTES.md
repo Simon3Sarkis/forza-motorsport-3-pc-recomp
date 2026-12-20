@@ -1484,6 +1484,19 @@ preset linux-amd64-relwithdebinfo, Clang 20, now `-march=x86-64-v3` (AVX2, as Wi
   `{data}/forza3.user.toml` and logs `{data}/logs` when `{install}/AppRun` exists, else `{install}/...`;
   `system.linux` glibc 2.39, Vulkan 1.1, AVX2. tools/check_manifest.py (Top Spin 3's) passes against the schema.
 
+## RecompLauncher audit 2.1 (2026-12-20, `_shared/RECOMPLAUNCHER-AUDIT.md`)
+
+Closed here: D1 (Linux programs in `start.program`), A5 (AppImage), B6 (`system.linux`), E4 on Linux
+(settings and logs in {data}; see "Native Linux release"); I2: `RECOMPLAUNCHER_MODE=bigpicture` starts full
+screen unless the command line says otherwise, `RECOMPLAUNCHER_PAD` (playstation / nintendo / xbox) sets the
+first prompts while `input_prompts` is auto; G4: under `RECOMPLAUNCHER` an unusable Disc 1 logs why and exits
+with code 2 (manifest `exit_codes` "2"), checked: an empty folder as Disc 1 -> exit 2, "Setup: Disc 1 not usable
+under RecompLauncher: This folder has no default.xex ..." (rl_exit2c). A configured Disc 1 path that does not
+exist still falls back to game\ beside the exe (FindGame, as before).
+Open: F1/F2 (launcher settings mirroring PC SETTINGS), G1 (exact save folders, to confirm on a real {data}),
+D4 (setup window under RecompLauncher), C6/C7 (Disc 2 extracted then installed: 3.4 GB twice), C5 (dumps),
+H1 (`prepare`).
+
 ## Zero builds on a cold boot (2026-12-20, owner's focus 20:40 point 2)
 
 - The one pipeline final_cold1 built in play (the pre-race shot) was D3D's own depth-pass vertex shader with 7 of

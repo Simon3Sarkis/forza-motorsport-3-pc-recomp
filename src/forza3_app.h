@@ -6,6 +6,7 @@
 #pragma once
 
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -15,6 +16,7 @@
 
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
+#include <rex/input/active_device.h>
 #include <rex/rex_app.h>
 #include <rex/ui/overlay/launcher_overlay.h>
 #include <rex/ui/window.h>
@@ -36,6 +38,11 @@
 class Forza3App : public rex::ReXApp {
  public:
   using rex::ReXApp::ReXApp;
+
+  static bool UnderRecompLauncher() {
+    const char* v = std::getenv("RECOMPLAUNCHER");
+    return v && *v && std::strcmp(v, "0") != 0;
+  }
 
   static std::unique_ptr<rex::ui::WindowedApp> Create(rex::ui::WindowedAppContext& ctx) {
     return std::unique_ptr<Forza3App>(new Forza3App(ctx, "forza3", forza3_PPCImageConfig));
@@ -90,6 +97,13 @@ class Forza3App : public rex::ReXApp {
 #endif
     paths.config_path = user_settings_path_;
     rex::cvar::LoadConfig(user_settings_path_);
+    // RecompLauncher's big-picture mode (a TV, the Deck's Game Mode): full screen, unless the command line
+    // says otherwise.
+    if (const char* mode = std::getenv("RECOMPLAUNCHER_MODE");
+        mode && std::strcmp(mode, "bigpicture") == 0 &&
+        rex::cvar::GetFlagSource("fullscreen") != rex::cvar::Source::kCommandLine) {
+      rex::cvar::SetFlagFromCommandLine("fullscreen", "true");
+    }
     // Disc 1 (forza3_launcher): game_data_root from the command line or the player's settings, else game\
     // next to the exe (the setup puts it there), else a Disc 1 .iso next to the exe.
 #if REX_PLATFORM_WIN32
@@ -128,6 +142,13 @@ class Forza3App : public rex::ReXApp {
     REXLOG_INFO("Setup: disc 2 {}", disc2.empty() ? std::string("not found") : rex::path_to_utf8(disc2));
     if (rex::cvar::Query<bool>("forza3_check_setup")) {
       std::exit(check.ok ? 0 : 2);  // the check only (tests, support): no window, no game
+    }
+    if (!check.ok && UnderRecompLauncher()) {
+      // RecompLauncher chose the discs: no setup window or picker here, so say why and end (exit code 2,
+      // explained in recomplauncher.json) instead of starting without a game.
+      REXLOG_ERROR("Setup: Disc 1 not usable under RecompLauncher: {}", check.message);
+      rex::FlushLogging();
+      std::exit(2);
     }
     if (IsScriptedRun() || (check.ok && !rex::cvar::Query<bool>("launcher")) || !imgui_drawer()) {
       return defaults;
@@ -177,6 +198,17 @@ class Forza3App : public rex::ReXApp {
       runtime()->graphics_system()->RequestContextReset();
     }
     forza3::StartStallSampler(runtime());
+    // RecompLauncher's controller hint: the prompts start as that pad's (until another device is used).
+    if (const char* pad = std::getenv("RECOMPLAUNCHER_PAD"); pad && UnderRecompLauncher() &&
+        rex::cvar::Query<std::string>("input_prompts") == "auto") {
+      if (std::strcmp(pad, "playstation") == 0) {
+        rex::input::NoteInputUsed(rex::input::InputFamily::kPlayStation);
+      } else if (std::strcmp(pad, "nintendo") == 0) {
+        rex::input::NoteInputUsed(rex::input::InputFamily::kNintendo);
+      } else if (std::strcmp(pad, "xbox") == 0) {
+        rex::input::NoteInputUsed(rex::input::InputFamily::kXbox);
+      }
+    }
     forza3::StartKeyboardLayer();
     forza3::StartKeyPrompts(runtime());
     if (!window()) {

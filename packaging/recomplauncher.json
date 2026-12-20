@@ -118,7 +118,8 @@
     }
   ],
   "exit_codes": {
-    "0": "ok"
+    "0": "ok",
+    "2": "Disc 1 was not found or could not be read. Choose the disc (an .iso or a folder) again."
   },
   "system": {
     "windows": {
