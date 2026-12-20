@@ -98,6 +98,29 @@ d. **A pause in the render thread's fence spin.** BUILT, NOT MEASURED. Forza swi
 - **On the Deck, a fresh profile without Disc 2:** the game asks to install Disc 2, as a console does. The
   Deck runs use the PC-installed packs (`dlc_content_root`).
 
+## DeepSeek session (2026-12-20 04:35-06:00): the command thread is much faster; race 55 -> 59.3 FPS, PC locked 60
+
+- **Done and pushed (main here, SDK `forza3` a215fe98 + e00ef406):**
+  - `gpu_batch_type0_writes` **on by default**: Deck race 55.1/55.5 -> 59.0/58.6 FPS, command thread
+    16.9/16.2 -> 14.1/14.2 ms, 52/54% -> 80/74% of seconds at 60. PC still locked 60, static snaps identical.
+  - `gpu_fast_state_register_writes` (new) **on by default**: +0.7 FPS, p90 17.8 -> 16.7 ms, 14.6 -> 13.8 W.
+  - `gpu_skip_unchanged_fetch_constant_writes` (existing) **on by default**: 54.4 -> 56.8 FPS, 16.6 -> 15.9 ms.
+  - `vulkan_reuse_unchanged_draw_bindings`, `vulkan_reuse_transient_texture_descriptors`,
+    `vulkan_push_constants_descriptors` (existing) **on by default**: 58.8 -> 59.0 FPS, 14.1 -> 13.9 ms.
+  - All on (final1, Deck, no flags): **59.3 FPS, 83% of seconds at 60, command thread 14.3 ms, 14.7 W;
+    frames > 18 ms 129 of 2733 (was 964 of 2538), > 25 ms 9 (was 18)**; median frame 16.73 ms, mean 16.87 ms,
+    p95 17.97 ms. PC (pcz_final): locked 60, interval mean 16.66 ms, p99 18.52 ms, submit 1268 -> 1050 us.
+  - Profile (perf-counter build, prof1): command thread 7.73 ms draw stage (tex 1.44, bind 1.23, rt 0.88,
+    smp 0.53, vb 0.48...), deferred record 2.10 ms, parsing ~2.4 ms, qsubmit 0.45 ms. See NOTES.
+- **Tried, no gain (switches stay off):** `gpu_skip_unchanged_shader_constant_writes` (new, default off;
+  59.2 vs 59.5 FPS), `forza3_fence_wait_pause_us=50` (59.3 both), `PIN_CP=1` (confounded first test; `pin2`
+  A/B with defaults running).
+- **Left for the hard 60 lock on the Deck:** the high-draw sections (>2500 draws, ~17.1 ms a frame) need
+  ~0.5 ms less command-thread CPU. Next, in order of profile size: deferred command record (2.1 ms), texture
+  descriptor caching by binding set (1.4 ms), sampler fast path across shader changes (0.5 ms). Re-check PC
+  pictures + timing after each. Other open items from the handoff block remain: RecompLauncher D4/C5, AppImage
+  runtime (owner OK), photo/replay thumbnails, Disc 2 on a fresh Deck profile.
+
 # Forza Motorsport 3 (Xbox 360) PC port: plan
 
 Written 2026-12-15. Two stages, in this order and never mixed:

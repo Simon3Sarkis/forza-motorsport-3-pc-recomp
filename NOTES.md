@@ -1666,3 +1666,64 @@ Route: tests/input/deck_e21.txt (cold_e21.txt to the Sunset race, intro skipped,
     could yield or sleep (less power, so a higher GPU clock) - a change from stock, so it needs a switch.
     tools/deck/perf_phase.sh is kept for a Deck where perf is allowed (here: "Failure to open any events").
 
+
+## Deck native 60 FPS: the command thread, cheaper register / bindings / fetch constants (2026-12-20 04:35-06:00, DeepSeek session, deck.lock)
+Deck OLED, stock power, native build in ~/forza3-native, route tests/input/deck_e21.txt (race = 46 s from the
+start lights), SAVE=1 (save_fresh_profile, Disc 2 packs via dlc_content_root). All numbers: race FPS, % of
+seconds at 60, command thread CPU ms/frame (p90), APU W. Every flag below is an SDK cvar; each change was A/B'd
+on the Deck (A, B) and the final defaults re-checked on the PC (pcz_final).
+- **Baseline (t0_a1/a2, every switch off):** 55.1 fps, 52%, 16.9 ms (20.9), 13.9 W and 55.5 fps, 54%,
+  16.2 ms (20.8), 13.8 W; median frame 17.25 ms, mean 18.17 ms, p95 22.5 ms, 964 of 2538 frames over 18 ms,
+  18 over 25 ms. Per-second frame counts vary with draws per frame (1334-2905): under 1500 draws ~60 fps
+  (~5.5 us/draw), above 2500 draws ~17-22 ms (~7 us/draw) = the command thread's 16.7 ms budget.
+- **gpu_batch_type0_writes (SDK forza3 a215fe98, now ON by default):** t0_a1 55.1 / 52% / 16.9 ms (20.9) /
+  13.9 W; t0_b1 **59.0 / 80% / 14.1 ms (17.2) / 14.4 W**; t0_a2 55.5 / 54% / 16.2 ms (20.8) / 13.8 W;
+  t0_b2 **58.6 / 74% / 14.2 ms (17.7) / 13.4 W**. PC check (pcz_a off / pcz_b on / pcz_a2 off, perf_race,
+  after_intro1): interval mean 16.75 / 16.69 / 16.80 ms, p99 18.56 / 18.11 / 18.55 ms, submit 1268 / 1180 /
+  1289 us a frame; static snaps pre0, pre3, pre4 pixel-identical (0 px differ); animated snaps differ as much
+  off-vs-off (e.g. race3 493k vs 677k vs 669k px over 24) - timing only.
+- **gpu_fast_state_register_writes (new, ON by default, e00ef406):** runs and single writes of plain state
+  registers (not shader float/bool/loop/fetch constants, not scratch, COHER or DC_LUT gamma ramp registers)
+  are stored straight into the register file, skipping CommandProcessor::WriteRegister's per-register checks.
+  On top of type0 (fast1): off 58.5 / 72% / 14.4 ms (17.8) / 14.6 W, on **59.2 / 78% / 14.3 ms (16.7) /
+  13.8 W**.
+- **gpu_skip_unchanged_fetch_constant_writes (existing, ON by default):** unchanged fetch constant dwords no
+  longer invalidate texture bindings, the fetch constant buffer and vertex residency (fetch1): off 54.4 / 50%
+  / 16.6 ms (22.3) / 14.5 W, on **56.8 / 67% / 15.9 ms (20.2) / 14.3 W**.
+- **vulkan_reuse_unchanged_draw_bindings + vulkan_reuse_transient_texture_descriptors +
+  vulkan_push_constants_descriptors (existing, ON by default):** on top of type0 + fast state (reus1): off
+  58.8 / 80% / 14.1 ms (17.2) / 14.1 W, on **59.0 / 80% / 13.9 ms (16.9) / 13.9 W**.
+- **gpu_skip_unchanged_shader_constant_writes (new, default OFF):** skips float/bool constant buffer
+  invalidation when a run sets the same values (const1): off 59.5 / 89% / 14.0 ms (16.5) / 13.8 W, on 59.2 /
+  83% / 14.2 ms (16.6) / 14.3 W: no gain (Forza's constants change between draws), stays off.
+- **PIN_CP=1** (tools/deck/pin_threads.sh: GPU Commands thread on CPU 0, other threads off its SMT sibling;
+  on top of the flags, pin1): off 58.9 / 80% / 16.0 ms (17.4) / 14.7 W at 2435 draws, on 59.5 / 89% /
+  12.9 ms (16.1) / 13.9 W at 1756 draws - the scenes differed, but CPU work per draw above 2500 draws was
+  4.81 us off vs 4.50 us pinned; a proper A/B with the defaults is pin2 (see below).
+- **forza3_fence_wait_pause_us=50 (fp1):** off 59.3 / 83% / 13.5 ms (16.5) / 13.9 W, on 59.3 / 85% /
+  13.7 ms (16.5) / 14.3 W: no measurable change with the command thread as the limit; stays -1.
+- **Final defaults run (final1, no flags, all of the above on):** 59.3 fps, 83% of seconds at 60, command
+  thread 14.3 ms (p90 16.6), 14.7 W (CPU 3253 MHz, GPU 796 MHz busy 92%). Frames: median 16.73 ms, mean
+  16.87, p95 17.97, p99 20.74, max 35.9; over 18 ms 129 of 2733 (was 964 of 2538), over 25 ms 9 (was 18),
+  over 30 ms 5 (was 4). Still slightly over the 16.67 ms vblank in the high-draw sections (>2500 draws:
+  interval 17.12 ms) - ~0.4-0.5 ms of command-thread CPU short of a hard lock there.
+- **PC final (pcz_final, defaults):** locked 60: interval median 16.54 ms, mean 16.66 ms, p99 18.52 ms;
+  submit 1050 us a frame (was 1268-1289); static snaps pixel-identical to pcz_a; animated snaps within the
+  off-vs-off spread.
+- **Where the command thread's CPU goes (profiling build REXGLUE_ENABLE_PERF_COUNTERS=ON in WSL
+  out/build/linux-perf, run prof1, same flags):** per frame 1857 draws: pm4 16.98 ms = draw stage 7.73 ms
+  (+ copy 0.29 ms in 40 calls) + swap 0.62 ms + guest_wait 3.53 ms + pm4_other 5.11 ms (of which sub_end
+  2.70 ms = record/replay 2.10 ms, qsubmit 0.45 ms, 6 submissions a frame; packet parsing and register
+  writes ~2.4 ms). Draw stages: tex (RequestTextures/UpdateTextureBindingsImpl) 1.44 ms, bind (UpdateBindings)
+  1.23 ms, rt (RenderTargetCache::Update/transfers) 0.88 ms, smp 0.53 ms, vb 0.48 ms, prim 0.36 ms, pso
+  0.32 ms, fixfn 0.21 ms, sysconst 0.17 ms, xlat 0.15 ms, subm 0.15 ms, anlz 0.12 ms; ~1.3 ms IssueDraw
+  outside the timers. Fast paths hit: samplers 1134/1857 draws, texture descriptors 698/1857.
+- **Deep stack sample (ss2, eu-stack -n 30, 45 samples in the race, flags on):** GPU Commands thread spread
+  over RequestTextures, UpdateBindings, ExecutePacket parsing, PrimitiveProcessor/SharedMemory::RequestRange,
+  PerformTransfersAndResolveClears, DeferredCommandBuffer::WriteCommand/Execute, copy_and_swap; no single new
+  hot spot. Next steps for the last 0.5 ms, in order of size: fewer/cheaper deferred commands in
+  DeferredCommandBuffer record (2.1 ms), texture descriptor caching by binding set (1.4 ms), sampler fast
+  path for shader changes (0.5 ms).
+- Tools: work/ab_flag.sh, work/ab_fast.sh, work/ab_reus.sh, work/ab_combo1.sh, work/ab_const1.sh,
+  work/ab_pin1.sh, work/ab_fp1.sh, work/ab_pin2.sh (Deck A/B wrappers, not committed); the profiling build
+  lives in WSL /root/forza3/out/build/linux-perf only.
