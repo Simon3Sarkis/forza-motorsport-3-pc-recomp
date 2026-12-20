@@ -164,3 +164,20 @@ void StartStallSampler(rex::Runtime* runtime) {
 #endif
 }
 }  // namespace forza3
+
+#ifndef _WIN32
+#include <sys/prctl.h>
+#include <cstdlib>
+namespace {
+// Profiling aid for the native Linux build (as FIFA Street 3's FS3_ALLOW_PTRACE): with FORZA3_ALLOW_PTRACE=1
+// any process of the same user may attach (SteamOS has kernel.yama.ptrace_scope = 1, which otherwise allows
+// only an ancestor, and perf is off for users), so tools/deck/stacksample.sh (eu-stack) can sample a running
+// game. Off unless the variable is set.
+struct AllowPtraceIfRequested {
+  AllowPtraceIfRequested() {
+    const char* value = std::getenv("FORZA3_ALLOW_PTRACE");
+    if (value && value[0] == '1') prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);
+  }
+} allow_ptrace_if_requested;
+}  // namespace
+#endif

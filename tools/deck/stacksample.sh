@@ -1,6 +1,6 @@
 #!/bin/bash
 # On the Deck: sample all thread stacks of the running native game with eu-stack (needs the game
-# started with FS3_ALLOW_PTRACE=1). Usage: tools/deck/stacksample.sh <out> [phase] [samples] [interval_s]
+# started with FORZA3_ALLOW_PTRACE=1). Usage: tools/deck/stacksample.sh <out> [phase] [samples] [interval_s]
 #   phase: wait until the newest game log shows "phase: <phase>" (default pause), then 3 s.
 # Each sample briefly stops the process (tens of ms). Thread names go to <out>.threads.
 OUT="$1"; PH="${2:-pause}"; N="${3:-25}"; IV="${4:-0.4}"

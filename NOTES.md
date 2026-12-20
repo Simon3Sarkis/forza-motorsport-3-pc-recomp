@@ -1645,4 +1645,24 @@ Route: tests/input/deck_e21.txt (cold_e21.txt to the Sunset race, intro skipped,
   pass, nothing written outside {install}/recompdata (logs, cache, profile, forza3.user.toml there). Needed the
   log fix in cfafb97 (scripted runs logged next to the binary). Run 1 stops at the game's own "install Disc 2?"
   (fresh profile, no Disc 2), as a console.
+- **Why the race holds ~54 FPS on the Deck (2026-12-20 ~02:00-02:40):** the SDK's **GPU command thread** is the
+  bottleneck, not the GPU and not the game's own threads.
+  - Thread monitor (dkab_b2, race): GPU Commands ~100-110 % of a core, the game's render thread ~108 %, the rest
+    under 52 %. gpu_busy_percent 99-100 % but at 266-1271 MHz (mean ~800 of 1600), APU 14-16 W.
+  - Frame log (dkab_b2, 2521 race frames): interval 18.3 ms mean; the command thread's own CPU time 16.8 ms
+    mean (p90 22.5 ms) against a 16.7 ms budget; it waits on the GPU fence 0 ms and on the game (wait_reg_mem)
+    1.1 ms. 1764 draws a frame (p90 2605), submit 2.5 ms.
+  - Stacks (dks1: eu-stack, 40 samples in the race; perf is off for users on SteamOS, so the game now has
+    FORZA3_ALLOW_PTRACE=1, as FIFA Street 3, src/forza3_stall_sampler.cpp; tools/deck/stacksample.sh):
+    command thread running in 37 of 39: IssueDraw 16 (bindings, texture binding / loads), register writes
+    ~13 (ExecutePacketType0 -> CommandProcessor::WriteRegister / VulkanCommandProcessor::WriteRegister: the game's
+    PM4 register sets, one value at a time), the rest packet parsing. The render thread (XThreadDEFFE6C0) runs in
+    39 of 39, **31 of them in the D3D fence spin (sub_824AAA68 / sub_824B4F78)**: it waits for the command thread
+    to write the fence back, spinning (power the GPU's clock then lacks under the APU limit).
+  - Also seen: SDK debug hooks from another game in the draw path (TextureCache::DebugIsTeamProfileBackgroundTexture,
+    VulkanTextureCache::DebugLogTeamProfileBackgroundGpuEvent), 1-2 samples.
+  - Ways to faster (SDK work, not done): cheaper type-0 register writes (batch a run of registers, skip unchanged
+    ones' handlers), less per-draw binding work in IssueDraw, drop the debug hooks; the render thread's fence spin
+    could yield or sleep (less power, so a higher GPU clock) - a change from stock, so it needs a switch.
+    tools/deck/perf_phase.sh is kept for a Deck where perf is allowed (here: "Failure to open any events").
 
