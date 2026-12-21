@@ -1605,7 +1605,10 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
   | 100 us (s100_3, s100_4) | 59.6 / 59.7 | 96 / 98 % | **11.0 / 11.2 W** | 19.1 / 18.5 ms | 57 / 41 |
   | 150 us (s150_3, s150_4) | 59.6 / 59.8 | 93 / 100 % | 11.3 / 11.6 W | 18.3 / 17.9 ms | 29 / 26 |
   The render thread goes from 110 % of a core to about 43 %. 150 us saves no more. Yield (0) saves nothing (yield2: 14.1 W, the thread
-  still at 109 %). The first pairs (coarser power readings) agree: 14.1 / 13.6 W stock, 13.6 / 12.1 W at 100 us.
+  still at 109 %). The first pairs don't settle anything: 14.1 / 13.6 W stock (spin1, spin2), 13.6 / 12.1 W at 100 us (s100_1, s100_2), so
+  s100_1 is no better than spin2. Whole-watt readings every 4 s, and s100_1 (race 17:07:57-17:08:43) ran soon after Odyssey's builds.
+- **Open: 100 or 150 us.** Frames over 18 ms: 57 / 41 at 100, 29 / 26 at 150, 28 / 39 stock. Too few runs to choose by; two more pairs
+  are to come. If 100 stays higher, 150 costs about 0.4 W and is the better default.
 - Thrown out: yield1, s150_1, s150_2. Mario Odyssey's game (s150_2, certain: out of graphics memory, driver hang) or its build (the other two,
   from the Deck's journal) ran at the same time. tools/deck/remote_run.sh now waits while anything else runs there and prints OVERLAP
   when something starts during a run; monitor.sh averages the power.
