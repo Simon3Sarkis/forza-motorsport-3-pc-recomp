@@ -316,12 +316,9 @@ Entry FromModel(const Row& row) {
   } else if (row.key == "frame_rate") {
     // The race clock follows real time at a 120 Hz guest vblank (spd120, NOTES "Frame rate").
     e.row.help = "60 FPS as on the console. Higher rates draw the whole game more often at its normal "
-                 "speed; Match display follows your monitor.";
+                 "speed. Match display follows your monitor. Unlocked shows every frame as soon as it "
+                 "is drawn.";
     e.row.help += row.restart ? " Applies the next time the game starts." : "";
-    // The highest rate the SDK offers works as "unlocked": the game draws as fast as it can up to it.
-    if (!e.row.choices.empty() && e.row.choices.back() == "240 FPS") {
-      e.row.choices.back() = "Unlocked (up to 240)";
-    }
   } else if (row.key == "frame_pacing") {
     e.row.help = "Smooth: a frame that is a little late is shown at once. Console: it waits for the next "
                  "refresh.";

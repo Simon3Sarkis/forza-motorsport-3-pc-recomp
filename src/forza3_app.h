@@ -11,8 +11,11 @@
 #include <functional>
 #include <memory>
 #include <optional>
-#include <thread>
-#include <chrono>
+#include <string>
+
+#if !defined(_WIN32)
+#include <SDL3/SDL_messagebox.h>
+#endif
 
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
@@ -95,6 +98,8 @@ class Forza3App : public rex::ReXApp {
       }
     }
 #endif
+    // The Frame rate row offers Unlocked (forza3_frame_pacing).
+    rex::cvar::SetFlagByName("game_frame_rate_unlocked", "true");
     paths.config_path = user_settings_path_;
     rex::cvar::LoadConfig(user_settings_path_);
     // RecompLauncher's big-picture mode (a TV, the Deck's Game Mode): full screen, unless the command line
@@ -130,11 +135,10 @@ class Forza3App : public rex::ReXApp {
   // Just the game's name: no version, build or other numbers (the owner's ask).
   std::string GetWindowTitle() const override { return "Forza Motorsport 3"; }
 
-  // The old launcher (the SDK's settings window): no longer before the game (settings live in PC SETTINGS;
-  // the setup window asks for the discs, forza3_install). Kept only where that window doesn't exist (Linux /
-  // Steam Deck) and there is no playable game, or when `launcher` is turned on.
+  // No window before the game any more (the owner's ask: settings live in PC SETTINGS; the setup
+  // window asks for the discs, forza3_install). Logs which discs it runs from.
   std::optional<rex::PathConfig> OnFinalizePaths(const rex::PathConfig& defaults,
-                                                 std::function<void(rex::PathConfig)> resume) override {
+                                                 std::function<void(rex::PathConfig)>) override {
     const auto check = forza3::CheckGame(defaults.game_data_root);
     const auto disc2 = forza3::FindDisc2(defaults.game_data_root);
     // In every log, so a report says which discs it ran from.
@@ -150,45 +154,23 @@ class Forza3App : public rex::ReXApp {
       rex::FlushLogging();
       std::exit(2);
     }
-    if (IsScriptedRun() || (check.ok && !rex::cvar::Query<bool>("launcher")) || !imgui_drawer()) {
-      return defaults;
-    }
-#if REX_PLATFORM_WIN32
-    if (!rex::cvar::Query<bool>("launcher")) {
-      return defaults;  // the setup was closed without a game: nothing to show here
+#if !REX_PLATFORM_WIN32
+    // Linux has no setup window, and the SDK's own error goes only to stderr (nothing to see in the Deck's
+    // Game Mode): say what is missing and where it goes, then end.
+    if (!check.ok) {
+      REXLOG_ERROR("Setup: no playable Disc 1: {}", check.message);
+      rex::FlushLogging();
+      if (!IsScriptedRun()) {
+        const std::string text =
+            "Forza Motorsport 3 needs your own Disc 1 (Play Disc).\n\nPut its disc image (.iso) next to this "
+            "program, or its files in a folder named \"game\" there. Disc 2 (car and track packs) goes in the "
+            "same place, as an .iso or in a folder named \"disc2\".\n\n" + check.message;
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Forza Motorsport 3", text.c_str(), nullptr);
+      }
+      std::exit(2);
     }
 #endif
-    rex::ui::LauncherDialog::Options options;
-    options.title = "Forza Motorsport 3";
-    options.subtitle = "PC port";
-    options.game_path = defaults.game_data_root;
-    options.settings_path = user_settings_path_;
-    options.defaults_path = rex::filesystem::GetExecutableFolder() / "forza3.toml";
-    options.picker_hint =
-        "Select Forza Motorsport 3 Disc 1 (Play Disc): the disc image (.iso), read as it is, or a folder "
-        "with its files. Disc 2 (car and track packs) is found by itself when its .iso is next to Disc 1's.";
-    // As in PC SETTINGS (forza3_pc_settings): no 16:10, Forza keeps 16:9 with bars there.
-    options.aspect_values = {"16:9", "auto", "16:10", "21:9", "32:9"};
-    options.aspect_label = "Picture shape";
-    options.aspect_help = forza3::kPictureShapeHelp;
-    auto play = [this, defaults, resume](const std::filesystem::path& game) {
-      rex::PathConfig paths = defaults;
-      paths.game_data_root = game;
-      // After the launcher's last frame: the runtime starts outside the UI drawer.
-      app_context().CallInUIThreadDeferred([this, paths, resume]() {
-        launcher_.reset();
-        resume(paths);
-      });
-    };
-    auto quit = [this]() {
-      app_context().CallInUIThreadDeferred([this]() {
-        launcher_.reset();
-        app_context().QuitFromUIThread();
-      });
-    };
-    launcher_ = std::make_unique<rex::ui::LauncherDialog>(imgui_drawer(), window(), std::move(options),
-                                                          forza3::CheckGame, std::move(play), std::move(quit));
-    return std::nullopt;
+    return defaults;
   }
 
   void OnPostSetup() override {
@@ -253,47 +235,9 @@ class Forza3App : public rex::ReXApp {
     });
     // GAME UPDATES (PC SETTINGS, SYSTEM): the check at start, when it's on.
     forza3::StartUpdateCheck(IsScriptedRun());
-    // Test only: the SDK's in-game settings menu over the game (forza3_test_sdk_menu_ms).
-    if (const int ms = rex::cvar::Query<int32_t>("forza3_test_sdk_menu_ms"); ms > 0 && imgui_drawer()) {
-      test_menu_thread_ = std::thread([this, ms]() {
-        std::this_thread::sleep_for(std::chrono::milliseconds(ms));
-        app_context().CallInUIThreadDeferred([this]() { OpenSdkTestMenu(); });
-      });
-    }
-  }
-
-  void OpenSdkTestMenu() {
-    if (launcher_) {
-      return;
-    }
-    rex::ui::LauncherDialog::Options options;
-    options.title = "PC SETTINGS";
-    options.subtitle = "SDK in-game menu (test)";
-    options.settings_path = user_settings_path_;
-    options.defaults_path = rex::filesystem::GetExecutableFolder() / "forza3.toml";
-    options.in_game = true;
-    options.in_game_note = "Test menu.";
-    options.reset_gpu_context = [this]() {
-      return runtime() && runtime()->graphics_system() && runtime()->graphics_system()->RequestContextReset();
-    };
-    auto close = [this]() {
-      app_context().CallInUIThreadDeferred([this]() {
-        launcher_.reset();
-        SetGuestInputBlocked(false);
-        REXLOG_INFO("Test: SDK in-game menu closed");
-      });
-    };
-    launcher_ = std::make_unique<rex::ui::LauncherDialog>(
-        imgui_drawer(), window(), std::move(options), forza3::CheckGame,
-        [close](const std::filesystem::path&) { close(); }, close);
-    SetGuestInputBlocked(true);
-    REXLOG_INFO("Test: SDK in-game menu opened");
   }
 
   ~Forza3App() override {
-    if (test_menu_thread_.joinable()) {
-      test_menu_thread_.join();
-    }
     forza3::SetPcQuit({});
     forza3::SetPcSettingsModel(nullptr, {}, {});
   }
@@ -322,7 +266,5 @@ class Forza3App : public rex::ReXApp {
   static bool IsScriptedRun() { return !rex::cvar::Query<std::string>("input_script").empty(); }
 
   std::filesystem::path user_settings_path_;
-  std::unique_ptr<rex::ui::LauncherDialog> launcher_;
   std::unique_ptr<rex::ui::SettingsModel> settings_;
-  std::thread test_menu_thread_;
 };

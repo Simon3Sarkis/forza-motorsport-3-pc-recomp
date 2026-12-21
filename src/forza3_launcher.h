@@ -1,5 +1,5 @@
 // forza3 - setup: where the game's discs are (an .iso, read in place, or an extracted folder) and the check
-// the launcher shows. See forza3_launcher.cpp.
+// the setup window shows. See forza3_launcher.cpp.
 
 #pragma once
 

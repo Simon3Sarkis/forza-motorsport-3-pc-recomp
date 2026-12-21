@@ -700,7 +700,8 @@ the snaps with tools/fps_windows.py) and tests/input/speed_check.txt (race clock
   race 98-119, clock right.
 - `smooth_frame_pacing` (Frame pacing: Smooth, default): the swap threshold becomes 100, so a frame a
   little late flips at once instead of waiting a whole refresh (as FIFA Street 3).
-- Frame rate row unlocked in PC SETTINGS; its top entry (240) reads "Unlocked (up to 240)".
+- Frame rate row unlocked in PC SETTINGS. (Its top entry read "Unlocked (up to 240)" until 2026-12-21; now 240 FPS
+  and Unlocked are two choices, see "Light round".)
 
 ## Wide screens: 21:9, 32:9 (2026-12-17)
 
@@ -840,8 +841,7 @@ broken passes is high and the console has no such mode. Smoother edges come from
   `--forza3_check_setup=true` logs them and exits (0 = playable), no window: checked on Windows and
   in the Linux release (WSL) for the Disc 1 ISO (0), the Disc 2 ISO (2), the extracted folders (0),
   nothing (2).
-- **Launcher** (replaced 2026-12-18 by the setup window, next section; `launcher` now defaults off and
-  is shown only on Linux without a game): the SDK LauncherDialog (Select ISO... / Folder..., the settings
+- **Launcher** (replaced 2026-12-18 by the setup window, next section; removed 2026-12-21, see "Light round"): the SDK LauncherDialog (Select ISO... / Folder..., the settings
   tabs), shown when there is no playable game or `launcher` is on; scripted runs skip it. Its picture shape
   row now comes from the game (new SDK Config/Options `aspect_values`, `aspect_label`,
   `aspect_help`): no 16:10, Forza's label and help. Its look is the SDK's shared theme (made for FIFA
@@ -950,7 +950,7 @@ builds the shared SDK part (ORDER.md "Round 3").
     cvars before the deferred ApplyDisplay set them; now written from the choices: pcapply1 had
     `fullscreen = false` after choosing BORDERLESS, pcapply2 `true`). Left / right on the focused row also before
     ImGui shows its focus (a first d-pad press did nothing, sdkmenu5).
-  - Test: `--forza3_test_sdk_menu_ms=30000` opens the SDK menu over Forza; `--input_backend=sdl
+  - Test (the switch and its two scripts were removed 2026-12-21): `--forza3_test_sdk_menu_ms=30000` opened the SDK menu over Forza; `--input_backend=sdl
     --hid_virtual_pad=xbox360` lets the input script drive it; `--present_capture_interval_ms=500` pictures
     include the menu. sdkmenu10 (tests/input/sdk_menu_apply.txt, focus row 5 = FPS counter): change, X, B
     (unanswered), X, A = YES -> applied, saved; change, B -> question, RIGHT + A = NO -> put back, closed, file
@@ -1536,6 +1536,104 @@ Now (MakeCap): a cap is never wider than the picture less 14% each side, a word'
 height, centred on the text's height, and on the opaque menu pictures 3 px right of the picture's centre (the
 gap's centre). tc2_16x9 / tc2_21x9: 5 px on each side, centred on the text; the help bars (Enter / Esc) and the
 rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pictures (transparent) unchanged.
+
+## Light round (2026-12-21, coordinator's order: code, reading and builds only; nothing here has been run)
+
+### The unfinished changes left in the tree
+- **Old launcher window removed: kept.** The owner's installer order asks for it. The code that went: the SDK `LauncherDialog`
+  start window, `launcher`, `forza3_test_sdk_menu_ms`. It left one gap, closed now: on Linux without a playable
+  Disc 1 the SDK only wrote to stderr, so the Deck's Game Mode showed nothing. Now a message box says what is
+  missing and where it goes, then exit code 2. **Not compiled on Linux yet, not run yet:** `~/forza3-native` with `game/` moved aside, started from
+  Game Mode and from a terminal: the box is readable, the exit code is 2; with a disc the game starts as before.
+- **Vertex buffers rewritten in place** (vulkan/command_processor.cpp): **dropped**, it had no effect. It cleared only the
+  in-sync bits, and IssueDraw then finds the same address and size, sets the bit again and skips the upload. (Copy:
+  work/dropped_vertex_insync_bits.patch.) The concern is real, though older than `gpu_skip_unchanged_fetch_constant_writes`: the
+  stock check never uploads again while address and size stay the same. Top Spin 3 fixed that (`vulkan_vertex_buffer_skip_same_range`,
+  a7732d47) by asking at every draw. Here instead: `vulkan_vertex_buffer_recheck_written` (default **off** = stock). SharedMemory
+  counts the CPU's writes to watched memory (`invalidation_generation`) and a slot is looked at again only when that
+  count has moved. **Not run yet:** deck_e21 and rts_amalfi's script with it on; the log line `[vertex buffers] N rewritten in
+  place` says whether Forza does this at all. No line: leave it off. Lines: compare the snaps and the command thread's
+  time (13.1 ms in final3), then decide the default.
+- **Storage-image texture loads** (vulkan/texture_cache.cpp): **kept**. It limits the path to tiled textures without a float
+  conversion pass (that pass reads the scratch buffer) and takes the scratch buffer only when it is used. Same condition
+  as in Top Spin 3 and Knights Contract. No effect at defaults (`vulkan_storage_image_texture_loads` is off). **Not run yet** with it on.
+
+### Frame rate above 60
+- **One setting.** `--frame_rate=` display / unlocked / 24 to 240 (SDK, read once at start) sets the four cvars the row
+  uses (`video_mode_refresh_rate`, `frame_rate_match_display`, `frame_rate_even`, `frame_rate_unlocked`). Before, `frame_rate`
+  wasn't a cvar at all, so `--frame_rate=120` did nothing (pcz120).
+- **Row:** Automatic, Match display, the fixed rates to 240 FPS, **Unlocked**. A saved 240 now reads 240 FPS.
+- **Unlocked** (`frame_rate_unlocked`; only games that set `game_frame_rate_unlocked` offer it): D3D's own immediate interval
+  (0x80000000, which Swap sub_824AEE50 turns into interval 0), so each frame flips when the GPU gets to it. Changing it at the setter keeps D3D's
+  CPU and GPU sides in agreement (the fr60a mistake was the swap interrupt alone).
+- **What limits it, from the code:** the main loop sub_821F5DE8 waits for the vblank callback's event once a frame (when option
+  +1088 is 1 and +2359 is 0). The guest vblank is 240 x 2 = 480 Hz, so at most 480 FPS, and probably 240 in the scenes that wait two
+  vblanks. VSync on shows at most the display's rate, whatever the game draws.
+- **What is wrong above 60, from the code:** the loop's time step is in whole milliseconds. 16 and 17 ms count as exactly 1/59.94 s
+  with the difference carried; every other length is used as it is. So 120 FPS steps 8, 8, 9 ms (up to 8 % off), 240 FPS
+  4, 4, 4, 4, 4, 5 (up to 20 %): the speed is right but the motion is uneven though the frames are. `forza3_even_frame_time`
+  (default **off**) gives the loop the real frame time, and close to the chosen rate exactly that rate with the
+  difference carried, as the game does at 60. At 60 it changes nothing.
+- **Not run yet**, PC, sun_compare.txt and speed_check.txt, RTX 4090, `--debug_log_frame_timing=100000 --forza3_log_frame_time=true`:
+  1. `--frame_rate=120`, `=144`, `=240`, `=display`, `=unlocked` (VSync off for the last): FPS in menus, pre-race and race;
+     no stalls when the row is changed in a race, both ways.
+  2. The race clock against real time at 240 and unlocked (spd120 only covers a 240 Hz vblank; 480 Hz has never been run).
+  3. At 120 and 144, `--forza3_even_frame_time=true` against false: the `time step` line (mean change should fall from about 0.7 ms at 120 to near 0,
+     the two sums equal), race clock 10.0 s per 10 s, and by eye. If all hold, make it the default.
+  4. At 60: the `time step` line the same with the switch on and off.
+
+### Game speed below 60: no slowdown down to 5 FPS (read from the code)
+- Main loop sub_821F5DE8: the step is the real time since the last frame (over 4 s counts as 16 ms).
+- Game update sub_821F0D98: step x time scale, limited to **0.2 s**.
+- `CPhysicsWorld` (vtable 0x820A375C +60, sub_822163A8): limited to 0.2 s, then ceil(step x 50) equal steps, so none is longer
+  than 20 ms and together they are the whole frame. Each car (sub_82203020) again takes ceil(step x 359) steps (0x82C777C0 = 359).
+- So a 20 ms frame is 1 world step of 8 car steps, 33 ms 2 of 6, 40 ms 2 of 8, 50 ms 3 of 6; at 60 it is 1 of 6. A slow frame costs more
+  physics time but **the game doesn't slow down**; only frames over 200 ms lose time. A PC or Deck that drops to 40 FPS shows
+  fewer frames at the right speed.
+- Above 60 the car steps change with the frame (120: 3 or 4 a frame, 360 to 480 a second; 240: 2, 480 a second), so handling may differ in tiny ways and physics
+  costs somewhat more.
+- Tried and wrong: 1/360 in the image is the screen's half height and angles, not a physics step.
+- **Not run yet:** speed_check.txt with `--frame_rate=30` and `=24`: the race clock should move 10.0 s per 10 s. (These set the guest vblank;
+  real GPU-bound frames of 25 to 40 ms: internal resolution 4x on the RTX 4090, same check.)
+
+### Deck power: the GPU wait
+- `forza3_fence_wait_pause_us` is still -1 (stock spin). Only 50 us has been tried, one pair (fp1: no change). Top Spin 3's own wait saved
+  2 W at 100 us (13.9 -> 11.8) and lost frames at 250.
+- **Not run yet:** `bash tools/deck/ab_fence_pause.sh` (deck.lock first; -1, 0, 100, 150 us, two rounds, about half an hour). The
+  package on the Deck already has the switch. Linux only: on Windows a short sleep takes about 0.5 ms (Top Spin 3's slowdown on
+  the RTX 4090), so Windows stays at -1 whatever the Deck says.
+
+### Pause menu map (for a design; nothing built)
+**In.** `CHud` input (sub_823650C0, vtable 8201BC44 +36) and `CTelemetryHud` (sub_823F4C38) open screen **95** through the menu manager
+(sub_827017E8, vtable +64) on START, or when the session is already paused. `CPauseMenu` (82027F64) pauses as it is set up
+(sub_823B3558): sub_82277120(session, 0), session = sub_8232E0D0(*0x82C2111C). Session +12 = paused, +13 = may be paused; both set: the world isn't stepped.
+
+**Out.** START or B in the menu (sub_823B26A0, actions 72 and 67) and RESUME: sub_82277120(session, 1), sub_82276090(session), then manager vtable +56 (close the
+screen).
+
+**Rows** (built by sub_823B29D0 into the list at +328; chosen: sub_823B4848, kind 2). Names of 0 and 2 to 7 from the race's own order on screen:
+| Item | Row | What it calls | Shown |
+|---|---|---|---|
+| 0 | RESUME | as above | always |
+| 1 | tuning (never seen on screen) | screen 168, or a question first (popup 11) | modes 17 and 18 only |
+| 2 | RESTART | sub_823B3F78: the game's question, with REWIND as an answer | not in mode 14 |
+| 3 | PHOTO MODE | screen 97 | not in mode 14, and by sub_82362F00 |
+| 4 | AUDIO | screen 13 | unless option +1040 |
+| 5 | HUD | screen 46 | unless option +1040 |
+| 6 | REWIND | screen 86 | when a rewind is possible (sub_822F30F0) |
+| 7 | QUIT RACE | sub_823B43E8: the game's question, with REWIND as an answer | always |
+| 9, 8 | PC SETTINGS, QUIT | ours (forza3_menu.cpp): screen 127, our question | always |
+
+Mode = first word of sub_82362B90's object (*0x82C37720 + 16). Modes 14, 17 and 18 have not been matched to names.
+
+**By kind of race.** Race and free play use the same screen 95; only the mode decides the rows. Split screen has its own, `CPauseSplitscreen`
+(82028104; items 0, 2, 4 = HUD screen 46, 6 = quit; same pause call), without PC SETTINGS or QUIT today. In a network game session +13 comes from the network
+component (sub_822E1F28), so START probably opens the menu while the race goes on: inferred, not seen.
+
+**For a menu of our own.** Keep the game's screen 95 open under it and send its rows' events (kind 2), so pausing, the questions, photo mode and
+rewind stay the game's. To hide while it is up: the list (+328), the title (+340), the players' list (+332), the help bar, and the HUD
+pieces that stay behind. The game's own questions and screens 13, 46, 86, 97, 168 must still show, and ours must come back when they close.
+**Still to see in a run** (`--forza3_debug_log_scenes=true`): which scenes are up in free play and split screen, and the mode numbers.
 
 ## Test loop
 

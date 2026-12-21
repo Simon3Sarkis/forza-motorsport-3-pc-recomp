@@ -11,6 +11,9 @@
 // - The game leaves the threshold at 0: a frame 0.1 ms late waits a whole vblank, which at 120+ FPS turns
 //   a steady rate into a 1-2-1 refresh pattern.
 
+#include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <cstdint>
 
 #include <rex/cvar.h>
@@ -35,6 +38,16 @@ REXCVAR_DEFINE_BOOL(smooth_frame_pacing, true, "Forza 3",
                     "(off = as on the console: a late frame waits a whole refresh)")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
+// Off until a run at 120 and 144 has compared it (NOTES "Frame rate above 60").
+REXCVAR_DEFINE_BOOL(forza3_even_frame_time, false, "Forza 3",
+                    "Above 60 FPS, the game's time step is the real frame time instead of whole "
+                    "milliseconds (8, 8, 9 ms at 120 FPS). At 60 nothing changes (off = as the game does it)")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+
+REXCVAR_DEFINE_BOOL(forza3_log_frame_time, false, "Forza 3/Debug",
+                    "Log the game's time step every 600 frames: smallest, largest, mean change from one frame "
+                    "to the next, and the sum against the real time");
+
 REXCVAR_DEFINE_BOOL(forza3_log_swap_interval, false, "Forza 3/Debug",
                     "Log each change of the swap interval and threshold the game asks for");
 
@@ -56,11 +69,20 @@ REXCVAR_DEFINE_BOOL(forza3_log_swap_interval, false, "Forza 3/Debug",
 // the game's next swap (below), so the two change together.
 namespace {
 std::atomic<bool> g_double_vblank{false};
+std::atomic<bool> g_unlocked{false};
 std::atomic<bool> g_interval_stale{false};
 std::atomic<uint32_t> g_device{0};
 std::atomic<uint32_t> g_requested_interval{1};
 
+// Unlocked (SDK frame_rate_unlocked): D3D's own "immediate" interval, which reaches the swap interrupt as 0:
+// each frame is flipped when the GPU gets to it. The guest vblank still wakes the main loop, 480 times a second
+// with full-rate scenes, so that is the most it can draw.
+constexpr uint32_t kIntervalImmediate = 0x80000000u;
+
 uint32_t HostInterval(uint32_t requested) {
+  if (g_unlocked.load() && (requested <= 1 || g_double_vblank.load())) {
+    return kIntervalImmediate;
+  }
   return g_double_vblank.load() && requested <= 1 ? 2 : requested;
 }
 
@@ -71,6 +93,67 @@ void ApplyFullRateScenes() {
     g_interval_stale = true;
   }
   REXLOG_INFO("forza3: full-rate scenes {} (guest vblank x{})", on ? "on" : "off", on ? 2 : 1);
+}
+
+void ApplyUnlocked() {
+  const bool on = rex::cvar::Query<bool>("frame_rate_unlocked");
+  if (g_unlocked.exchange(on) != on) {
+    g_interval_stale = true;
+    REXLOG_INFO("forza3: frame rate {}", on ? "unlocked" : "held");
+  }
+}
+
+// The time step for this frame, for rates where the game would use whole milliseconds. As the game does it for
+// 60 (sub_821F5DE8): a frame close to the chosen rate's length counts as exactly that long, and the difference
+// is carried until it is worth a correction, so the sum always follows the real time.
+double EvenFrameTime(double game_seconds, uint32_t game_ms) {
+  using clock = std::chrono::steady_clock;
+  static clock::time_point last{};
+  static double carry = 0.0;
+  const auto now = clock::now();
+  const double real = std::chrono::duration<double>(now - last).count();
+  last = now;
+  // 16 and 17 ms are the game's own 1/59.94 s. Far from the game's clock: the game was held (a menu, a load) or
+  // its limit applied (over 4 s counts as 16 ms).
+  if (game_ms == 16 || game_ms == 17 || std::abs(real - game_seconds) > 0.0025) {
+    carry = 0.0;
+    return game_seconds;
+  }
+  const double rate = rex::cvar::Query<double>("video_mode_refresh_rate");
+  const double period = g_unlocked.load() || rate < 24.0 ? 0.0 : 1.0 / rate;
+  const double near = period / 8.0;  // 1 ms at 120
+  carry += real - period;
+  if (std::abs(real - period) <= near && std::abs(carry) <= near) {
+    return period;
+  }
+  const double step = std::max(period + carry, 0.0001);
+  carry = 0.0;
+  return step;
+}
+
+void LogFrameTime(double step) {
+  using clock = std::chrono::steady_clock;
+  static clock::time_point start{};
+  static double low = 1.0, high = 0.0, change = 0.0, sum = 0.0, last = 0.0;
+  static uint32_t frames = 0;
+  const auto now = clock::now();
+  if (frames) {
+    low = std::min(low, step);
+    high = std::max(high, step);
+    change += std::abs(step - last);
+    sum += step;
+  } else {
+    start = now;
+  }
+  last = step;
+  if (++frames > 600) {
+    REXLOG_INFO("forza3: time step {:.3f} to {:.3f} ms, mean change {:.3f} ms, {:.3f} s counted in {:.3f} s",
+                low * 1000.0, high * 1000.0, change / 600.0 * 1000.0, sum,
+                std::chrono::duration<double>(now - start).count());
+    low = 1.0;
+    high = change = sum = 0.0;
+    frames = 0;
+  }
 }
 }  // namespace
 
@@ -85,13 +168,32 @@ namespace forza3 {
 // Before the runtime starts (Forza3App::OnPreSetup), and again whenever forza3_full_rate_scenes changes.
 void ApplyFrameRateSettings() {
   ApplyFullRateScenes();
+  ApplyUnlocked();
   static bool registered = false;
   if (!registered) {
     registered = true;
     rex::cvar::RegisterChangeCallback("forza3_full_rate_scenes", [](std::string_view, std::string_view) { ApplyFullRateScenes(); });
+    rex::cvar::RegisterChangeCallback("frame_rate_unlocked", [](std::string_view, std::string_view) { ApplyUnlocked(); });
   }
 }
 }  // namespace forza3
+
+// The main loop (sub_821F5DE8) asks this right after it has turned the frame's milliseconds (r30) into its time
+// step (f31); 0 = the normal case, where it rounds 16 and 17 ms to 1/59.94 s and uses anything else as it is.
+REX_HOOK_RAW(sub_821F6AF8) {
+  const bool frame_step = uint32_t(ctx.lr) == 0x821F6004;
+  __imp__sub_821F6AF8(ctx, base);
+  if (!frame_step || (ctx.r3.u32 & 0xFF)) {
+    return;
+  }
+  const double even = EvenFrameTime(ctx.f31.f64, ctx.r30.u32);  // always asked, so it knows the last frame
+  if (REXCVAR_GET(forza3_even_frame_time)) {
+    ctx.f31.f64 = double(float(even));
+  }
+  if (REXCVAR_GET(forza3_log_frame_time)) {
+    LogFrameTime(ctx.f31.f64);
+  }
+}
 
 REX_HOOK_RAW(sub_824AEBF0) {
   forza3::NoteSwap();

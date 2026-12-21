@@ -1,11 +1,11 @@
 // forza3 - setup: the player's discs, as a disc image (.iso, read in place, nothing extracted) or as an
 // extracted folder, whichever they have.
 //
-// Disc 1 (Play Disc) is the game; the launcher asks for it the first time and saves the choice in
-// forza3.user.toml (game_data_root). Disc 2 (Content Install Disc) is found by itself: a disc2\ folder
-// next to the exe or next to the game folder, or its .iso next to Disc 1's .iso (or next to the exe); disc2_path names it
-// otherwise. Its car and track packs are installed on the first start (forza3_disc2.cpp).
-// RecompLauncher extracts both discs into game\ and disc2\ (packaging/recomplauncher.json).
+// Disc 1 (Play Disc) is the game; the setup window (forza3_install) asks for it the first time and the
+// choice is saved in forza3.user.toml (game_data_root). Disc 2 (Content Install Disc) is found by itself:
+// a disc2\ folder next to the exe or next to the game folder, or its .iso next to Disc 1's .iso (or next
+// to the exe); disc2_path names it otherwise. Its car and track packs are installed on the first start
+// (forza3_disc2.cpp). RecompLauncher extracts both discs into game\ and disc2\ (packaging/recomplauncher.json).
 
 #include "forza3_launcher.h"
 
@@ -28,10 +28,6 @@
 #include <rex/logging.h>
 #include <rex/system/xtypes.h>
 
-REXCVAR_DEFINE_BOOL(launcher, false, "Forza 3",
-                    "Show the old launcher (game discs and settings) before the game starts. Off: the setup "
-                    "window asks for the discs on the first start and the settings are in PC SETTINGS. "
-                    "Linux / Steam Deck still show it when there is no game");
 REXCVAR_DEFINE_BOOL(forza3_check_setup, false, "Forza 3",
                     "Log which discs would be used (and the check of disc 1), then exit: 0 = playable");
 REXCVAR_DECLARE(std::string, disc2_path);
