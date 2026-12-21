@@ -1607,10 +1607,17 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
   The render thread goes from 110 % of a core to about 43 %. 150 us saves no more. Yield (0) saves nothing (yield2: 14.1 W, the thread
   still at 109 %). The first pairs don't settle anything: 14.1 / 13.6 W stock (spin1, spin2), 13.6 / 12.1 W at 100 us (s100_1, s100_2), so
   s100_1 is no better than spin2. Whole-watt readings every 4 s, and s100_1 (race 17:07:57-17:08:43) ran soon after Odyssey's builds.
-- **Open: 100 or 150 us.** Frames over 18 ms: 57 / 41 at 100, 29 / 26 at 150, 28 / 39 stock. Too few runs to choose by; two more pairs
-  are to come. If 100 stays higher, 150 costs about 0.4 W and is the better default.
-- Thrown out: yield1, s150_1, s150_2. Mario Odyssey's game (s150_2, certain: out of graphics memory, driver hang) or its build (the other two,
-  from the Deck's journal) ran at the same time. tools/deck/remote_run.sh now waits while anything else runs there and prints OVERLAP
+- **100 us stays, not 150** (two more pairs, 17:56-18:11, alone on the Deck). Averaged power, 4 runs each: 100 us 11.0 / 11.2 / 11.2 / 11.0 W (mean 11.1),
+  150 us 11.3 / 11.6 / 11.4 / 11.5 W (mean 11.4). Late frames per run of about 2750, all clean runs:
+  | Wait | Over 18 ms | Mean | Over 20 ms, mean |
+  |---|---|---|---|
+  | stock | 63 / 44 / 28 / 39 | 44 | 18 |
+  | 100 us | 22 / 48 / 57 / 41 / 59 / 19 | 41 | 11 |
+  | 150 us | 29 / 26 / 36 / 48 | 35 | 12 |
+  Runs of one setting differ by up to three times (19-59 at 100 us; the grid of cars changes from run to run), so the difference between the means
+  shows nothing; in the two new pairs alone it is 39 at 100 us and 42 at 150. Neither is worse than stock.
+- Thrown out: yield1, s150_1, s150_2. Mario Odyssey's game ran on the Deck during all three (run times from that session: 17:04:41-17:05:42,
+  17:10:44-17:11:50, 17:12:00-17:17:59; the last ran out of graphics memory and hung the driver). tools/deck/remote_run.sh now waits while anything else runs there and prints OVERLAP
   when something starts during a run; monitor.sh averages the power.
 - fp1's "no change" at 50 us was one pair with one whole-watt reading every 4 s.
 - Windows stays at -1: a short sleep there takes about 0.5 ms (Top Spin 3's slowdown on the RTX 4090).

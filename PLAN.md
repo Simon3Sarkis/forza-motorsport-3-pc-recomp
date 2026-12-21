@@ -63,7 +63,7 @@ b. **Cut IssueDraw's per-draw binding work.** Not started.
 c. **Stray team-profile debug hooks.** Done without a switch (behaviour unchanged): the draws cvar is now read
    directly, not looked up by name, in `TextureCache::DebugIsTeamProfileBackgroundTexture`
    (src/graphics/pipeline/texture/cache.cpp). The other call sites were already gated by a cheap cvar.
-d. **A pause in the render thread's fence spin.** BUILT, NOT MEASURED. Forza switch
+d. **A pause in the render thread's fence spin.** DONE 2026-12-21: 100 us on Linux, Deck race 13.5 -> 11.1 W at the same FPS (NOTES "Deck power: the GPU wait"). Forza switch
    `forza3_fence_wait_pause_us` (default -1 = stock spin; 0 = yield; N = sleep N µs).
    - **Code:** `src/forza3_fence_wait.cpp`, a REX_HOOK_RAW on sub_824AAA68.
    - **Goal:** less CPU power, so a higher GPU clock under the APU limit.
