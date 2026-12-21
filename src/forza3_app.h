@@ -25,6 +25,7 @@
 #include <rex/ui/window.h>
 #include <rex/ui/windowed_app_context.h>
 
+#include "forza3_cursor.h"
 #include "forza3_devices.h"
 #include "forza3_disc2.h"
 #include "forza3_frame_pacing.h"
@@ -198,6 +199,16 @@ class Forza3App : public rex::ReXApp {
     }
     // The icon the setup made from the game's own files (none is shipped).
     forza3::ApplyGameIcon(window()->GetNativeWindowHandle());
+    // The mouse cursor in the menus' style, up only while a menu is and the mouse was used last.
+    window()->SetMenuCursor(forza3::MakeMenuCursor());
+    forza3::SetCursorSwitch([this](bool show) {
+      app_context().CallInUIThreadDeferred([this, show]() {
+        if (auto* w = window()) {
+          w->SetCursorVisibility(show ? rex::ui::Window::CursorVisibility::kVisible
+                                      : rex::ui::Window::CursorVisibility::kHidden);
+        }
+      });
+    });
     // PC SETTINGS in the game's menus: the launcher's settings, used on the UI thread.
     rex::ui::SettingsModel::Config config;
     config.settings_path = user_settings_path_;
@@ -238,6 +249,7 @@ class Forza3App : public rex::ReXApp {
   }
 
   ~Forza3App() override {
+    forza3::SetCursorSwitch({});
     forza3::SetPcQuit({});
     forza3::SetPcSettingsModel(nullptr, {}, {});
   }

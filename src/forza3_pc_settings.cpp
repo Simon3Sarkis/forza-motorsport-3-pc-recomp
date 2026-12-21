@@ -110,6 +110,11 @@ const std::vector<CvarRow>& CvarRows() {
                  "With keyboard controls on, pointing at a row of a menu list moves the selection there; a "
                  "click picks it. Off = the mouse only clicks the selected row, scrolls and goes back.",
                  off_on, false, false, "true"});
+    r.push_back({kButtonsAndKeys, "menu_cursor", "Game cursor",
+                 "The mouse cursor in the menus is drawn in the game's style. Off = the system's arrow.", off_on,
+                 false, false, "true"});
+    r.push_back({kButtonsAndKeys, "menu_cursor_scale", "Cursor size", "The size of the game cursor.",
+                 {{"Small", "0.75"}, {"Normal", "1.0"}, {"Large", "1.5"}, {"Largest", "2.0"}}, false, false, "1.0"});
     r.push_back({kButtonsAndKeys, "mnk_mouse", "Mouse camera",
                  "With keyboard controls on, the mouse moves the right stick (free look).", off_on, false,
                  false, "false"});

@@ -14,6 +14,7 @@
 // With no menu scene drawn at all (the intro and other movies), Return / Space / Escape press START instead
 // (the movies skip on START, not A).
 // Keys it doesn't take (R = BACK, V = Y, Tab = RB, Shift = LB, X = X, ...) keep their bindings.
+// The mouse cursor is up only while a menu is and the mouse was used last (CursorState).
 // While driving, nothing is taken: every key is its binding. Nothing changes with the switch off.
 
 #include "forza3_keys.h"
@@ -23,12 +24,14 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <iterator>
 #include <mutex>
 #include <string_view>
 #include <thread>
 
 #include <rex/cvar.h>
+#include <rex/input/active_device.h>
 #include <rex/input/input.h>
 #include <rex/input/mnk/mnk_input_driver.h>
 #include <rex/logging.h>
@@ -36,6 +39,7 @@
 #include "forza3_menu_mouse.h"
 
 REXCVAR_DECLARE(bool, mnk_mode);
+REXCVAR_DECLARE(bool, mnk_mouse);
 REXCVAR_DECLARE(bool, forza3_mouse_rows);
 
 REXCVAR_DEFINE_BOOL(forza3_keyboard_menus, true, "Forza 3",
@@ -60,6 +64,10 @@ int64_t NowMs() {
       .count();
 }
 std::once_flag g_thread_once;
+std::mutex g_cursor_mutex;
+std::function<void(bool)> g_cursor_switch;
+int g_cursor_shown = -1;  // as last told to g_cursor_switch; -1 = not told yet
+
 
 struct MenuKey {
   const char* key;
@@ -79,6 +87,43 @@ constexpr MenuKey kMenuKeys[] = {
     {"LMB", X_INPUT_GAMEPAD_A},
 };
 
+// Whether the mouse cursor should be up now (SetCursorSwitch).
+class CursorState {
+ public:
+  void Update(int64_t now) {
+    float x = 0, y = 0;
+    if (mnk::PointerInWindow(&x, &y) && (std::fabs(x - x_) > 0.0005f || std::fabs(y - y_) > 0.0005f)) {
+      // The first position is where the pointer happened to be: not a move.
+      if (x_ >= 0) mouse_last_ = true;
+      x_ = x;
+      y_ = y;
+    }
+    for (const char* key : {"LMB", "RMB", "WheelUp", "WheelDown"}) {
+      if (mnk::KeyDown(key)) mouse_last_ = true;
+    }
+    for (const MenuKey& k : kMenuKeys) {
+      const std::string_view name = k.key;
+      if (name != "LMB" && name != "RMB" && !name.starts_with("Wheel") && mnk::KeyDown(k.key)) mouse_last_ = false;
+    }
+    if (IsController(LastUsedInput())) mouse_last_ = false;
+    const bool menu = !g_driving.load(std::memory_order_relaxed) &&
+                      now - g_last_scene_ms.load(std::memory_order_relaxed) <= 300;
+    // With the mouse on the camera the SDK keeps the pointer itself.
+    if (REXCVAR_GET(mnk_mouse)) return;
+    const int show = menu && mouse_last_ ? 1 : 0;
+    std::lock_guard lock(g_cursor_mutex);
+    if (g_cursor_switch && show != g_cursor_shown) {
+      g_cursor_shown = show;
+      if (REXCVAR_GET(forza3_debug_log_keys)) REXLOG_INFO("keys: mouse cursor {}", show ? "shown" : "hidden");
+      g_cursor_switch(show != 0);
+    }
+  }
+
+ private:
+  bool mouse_last_ = false;
+  float x_ = -1, y_ = -1;
+};
+
 void Loop() {
   bool menus_before = false;
   uint16_t last_held = 0;
@@ -89,6 +134,7 @@ void Loop() {
   float last_px = -1, last_py = -1;
   uint32_t last_list = 0;
   int target = -1, steps = 0, focus_at_pulse = -1, stuck = 0;
+  CursorState cursor;
   uint16_t pulse = 0;
   int64_t pulse_until = 0, next_pulse = 0, click_until = 0;
   bool click_pending = false;
@@ -102,6 +148,7 @@ void Loop() {
     }
     uint16_t held = 0;
     const int64_t now = NowMs();
+    cursor.Update(now);
     const bool pointing = menus && REXCVAR_GET(forza3_mouse_rows);
     float px = 0, py = 0, aspect = 0;
     const bool pointer = pointing && mnk::PointerInWindow(&px, &py, &aspect);
@@ -246,6 +293,12 @@ void SetDrivingOnScreen(bool driving) {
       REXCVAR_GET(forza3_debug_log_keys)) {
     REXLOG_INFO("keys: {}", driving ? "driving on screen" : "driving off screen");
   }
+}
+
+void SetCursorSwitch(std::function<void(bool)> show) {
+  std::lock_guard lock(g_cursor_mutex);
+  g_cursor_switch = std::move(show);
+  g_cursor_shown = -1;
 }
 
 bool DrivingOnScreen() { return g_driving.load(std::memory_order_relaxed); }
