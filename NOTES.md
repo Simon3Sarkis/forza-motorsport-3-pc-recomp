@@ -1597,11 +1597,21 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
   real GPU-bound frames of 25 to 40 ms: internal resolution 4x on the RTX 4090, same check.)
 
 ### Deck power: the GPU wait
-- `forza3_fence_wait_pause_us` is still -1 (stock spin). Only 50 us has been tried, one pair (fp1: no change). Top Spin 3's own wait saved
-  2 W at 100 us (13.9 -> 11.8) and lost frames at 250.
-- **Not run yet:** `bash tools/deck/ab_fence_pause.sh` (deck.lock first; -1, 0, 100, 150 us, two rounds, about half an hour). The
-  package on the Deck already has the switch. Linux only: on Windows a short sleep takes about 0.5 ms (Top Spin 3's slowdown on
-  the RTX 4090), so Windows stays at -1 whatever the Deck says.
+- **`forza3_fence_wait_pause_us`: 100 on Linux now, -1 (stock spin) on Windows.** Deck, native, deck_e21, race of 46 s, shipped
+  defaults otherwise (2026-12-21 17:30-17:55, alone on the Deck, power = mean of a reading every 0.5 s, snaps checked):
+  | Wait | FPS | Seconds at 60 | Power | Frame p99 | Frames over 18 ms |
+  |---|---|---|---|---|---|
+  | stock spin (spin3, spin4) | 59.7 / 59.6 | 98 / 96 % | **13.5 / 13.6 W** | 18.0 / 18.8 ms | 28 / 39 of 2750 |
+  | 100 us (s100_3, s100_4) | 59.6 / 59.7 | 96 / 98 % | **11.0 / 11.2 W** | 19.1 / 18.5 ms | 57 / 41 |
+  | 150 us (s150_3, s150_4) | 59.6 / 59.8 | 93 / 100 % | 11.3 / 11.6 W | 18.3 / 17.9 ms | 29 / 26 |
+  The render thread goes from 110 % of a core to about 43 %. 150 us saves no more. Yield (0) saves nothing (yield2: 14.1 W, the thread
+  still at 109 %). The first pairs (coarser power readings) agree: 14.1 / 13.6 W stock, 13.6 / 12.1 W at 100 us.
+- Thrown out: yield1, s150_1, s150_2. Mario Odyssey's game (s150_2, certain: out of graphics memory, driver hang) or its build (the other two,
+  from the Deck's journal) ran at the same time. tools/deck/remote_run.sh now waits while anything else runs there and prints OVERLAP
+  when something starts during a run; monitor.sh averages the power.
+- fp1's "no change" at 50 us was one pair with one whole-watt reading every 4 s.
+- Windows stays at -1: a short sleep there takes about 0.5 ms (Top Spin 3's slowdown on the RTX 4090).
+- **Not run yet:** the default itself (a new Linux package without the switch on the command line), and a cold first boot with it.
 
 ### Pause menu map (for a design; nothing built)
 **In.** `CHud` input (sub_823650C0, vtable 8201BC44 +36) and `CTelemetryHud` (sub_823F4C38) open screen **95** through the menu manager

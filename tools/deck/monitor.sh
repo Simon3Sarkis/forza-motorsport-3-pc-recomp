@@ -19,10 +19,16 @@ snap() {  # tid ticks cpu name
 }
 A=$(snap)
 while kill -0 "$P" 2>/dev/null; do
-  sleep "$IV"
+  # Power: the mean of a reading every half second, not one reading per interval.
+  uw=0; un=0
+  for k in $(seq 1 $((IV * 2))); do
+    sleep 0.5
+    read -r v < "$H/power1_average" 2>/dev/null && uw=$((uw + v)) && un=$((un + 1))
+  done
+  [ "$un" -gt 0 ] && W=$(awk -v s="$uw" -v n="$un" 'BEGIN{printf "%.2f", s/n/1e6}') || W=0
   B=$(snap)
   {
-    echo "t $(date +%T.%3N) cpu $(awk '/MHz/{s+=$4;n++} END{printf "%.0f", s/n}' /proc/cpuinfo) MHz gpu $(grep '\*' "$D/pp_dpm_sclk" 2>/dev/null | awk '{print $2}') busy $(cat "$D/gpu_busy_percent" 2>/dev/null)% apu $(( $(cat "$H/power1_average" 2>/dev/null || echo 0) / 1000000 )) W temp cpu $(( $(cat "$CT" 2>/dev/null || echo 0) / 1000 )) gpu $(( $(cat "$H/temp1_input" 2>/dev/null || echo 0) / 1000 )) C"
+    echo "t $(date +%T.%3N) cpu $(awk '/MHz/{s+=$4;n++} END{printf "%.0f", s/n}' /proc/cpuinfo) MHz gpu $(grep '\*' "$D/pp_dpm_sclk" 2>/dev/null | awk '{print $2}') busy $(cat "$D/gpu_busy_percent" 2>/dev/null)% apu $W W temp cpu $(( $(cat "$CT" 2>/dev/null || echo 0) / 1000 )) gpu $(( $(cat "$H/temp1_input" 2>/dev/null || echo 0) / 1000 )) C"
     awk -v hz="$HZ" -v iv="$IV" 'NR==FNR{a[$1]=$2; next} ($1 in a){p=100*($2-a[$1])/hz/iv; if (p>=4) printf "  %5.1f%% cpu%s %s\n", p, $3, $4}' <(echo "$A") <(echo "$B") | sort -rn | head -8
   } >> "$OUT"
   A="$B"
