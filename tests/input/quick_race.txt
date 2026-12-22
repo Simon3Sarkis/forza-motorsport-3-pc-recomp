@@ -1,0 +1,21 @@
+# The quick way into a race: each press waits for its screen (forza3_debug_scene) instead of a fixed time. From after_intro1, free play,
+# quick race, the first maker, car, colour, environment and track. Ends with exit code 3 if it isn't in the race.
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++800 press DOWN 100
++500 pressuntilset A 1500 forza3_debug_scene 8201BBB4 20000
++600 pressuntilset A 1500 forza3_debug_scene 8201D494 20000
++800 pressuntilset A 1500 forza3_debug_scene 8202128C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201C0DC 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201D404 20000
++500 pressuntilset A 1500 forza3_debug_scene !8201D404 20000
++1200 pressuntilset A 1500 forza3_debug_scene 8201BF0C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201CF84 20000
++0 waitset forza3_debug_scene 820294C4 90000
++1500 pressuntilset A 1500 forza3_debug_scene 8201BC44 40000
++3000 require forza3_debug_race_frames 60
++0 log in_race
++2000 snap race
++1000 quit

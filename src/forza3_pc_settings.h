@@ -7,10 +7,12 @@
 
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace rex::ui {
+class PauseMenuSettings;
 class SettingsModel;
 }
 
@@ -39,6 +41,12 @@ struct PcPage {
 void SetPcSettingsModel(rex::ui::SettingsModel* model,
                         std::function<void(std::function<void()>)> run_in_ui,
                         std::filesystem::path settings_path);
+
+// The same settings for our pause menu's page (forza3_pause_menu.cpp), without the game updates. `defaults_path`: the
+// settings file the port ships with.
+std::unique_ptr<rex::ui::PauseMenuSettings> MakePausePcSettings(rex::ui::SettingsModel* model,
+                                                                std::filesystem::path settings_path,
+                                                                std::filesystem::path defaults_path);
 
 // The MY PROFILE row that opens PC SETTINGS.
 std::string PcSettingsEntryText();

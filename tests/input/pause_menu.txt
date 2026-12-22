@@ -1,0 +1,134 @@
+# Our own pause menu (forza3_pause_menu): every row once, with a controller. Run with --forza3_pause_menu=true --hid_virtual_pad=xbox360
+# --present_capture_interval_ms=600000
+# (the script's presses then come from a real pad, so the menu sees them) from after_intro1. Pictures: the presenter's (snap has no
+# overlay): one after each "log shot_x".
+# Rows: RESUME, RESTART, PHOTO MODE, AUDIO, HUD, (REWIND), PC SETTINGS, QUIT RACE, QUIT.
+0 log boot
+22000 press START 150
+28000 press START 150
+34000 press A 150
+39000 press DOWN 150
+40300 press A 150
+45300 press A 150
+50000 press RIGHT 150
+51700 press LEFT 150
+53200 press A 150
+57300 press RIGHT 150
+59000 press LEFT 150
+60000 press A 150
+64500 press RIGHT 150
+66200 press LEFT 150
+67200 press A 150
+71700 press A 150
+77500 press RIGHT 150
+79200 press LEFT 150
+80700 press A 150
+85200 press RIGHT 150
+86900 press LEFT 150
+87900 press A 150
+117000 press A 150
+123000 press A 150
+132000 press A 150
+142000 log shot_race
+142000 set present_capture_burst 1
+# Opening: no frame of the game's own menu.
+142900 log shot_opening
+142900 set present_capture_burst 30
+143000 press START 300
+145000 log shot_open
+145000 set present_capture_burst 1
+# HUD, the game's page, and back.
+145200 press DOWN 80
+145500 press DOWN 80
+145800 press DOWN 80
+146100 press DOWN 80
+147000 log shot_hud_row
+147000 set present_capture_burst 1
+147200 press A 100
+150500 log shot_hud_page
+150500 set present_capture_burst 1
+150700 press B 100
+153500 log shot_back_from_hud
+153500 set present_capture_burst 1
+# RESTART, answered no.
+153700 press DOWN 80
+154200 press A 100
+157000 log shot_restart_question
+157000 set present_capture_burst 1
+157200 press B 100
+160000 log shot_after_no
+160000 set present_capture_burst 1
+# PC SETTINGS: every page; volume changed and discarded, then changed and applied.
+160200 press UP 80
+160500 press UP 80
+160800 press UP 80
+161800 log shot_settings_row
+161800 set present_capture_burst 1
+162000 press A 100
+163500 log shot_page_display
+163500 set present_capture_burst 1
+163700 press RB 80
+165000 log shot_page_graphics
+165000 set present_capture_burst 1
+165200 press RB 80
+166500 log shot_page_performance
+166500 set present_capture_burst 1
+166700 press RB 80
+168000 log shot_page_audio
+168000 set present_capture_burst 1
+168200 press LEFT 80
+169500 log shot_volume_changed
+169500 set present_capture_burst 1
+169700 press B 100
+171000 log shot_apply_question
+171000 set present_capture_burst 1
+171200 press RIGHT 80
+172000 log shot_apply_question_right
+172000 set present_capture_burst 1
+172200 press B 100
+173500 log shot_after_cancel
+173500 set present_capture_burst 1
+173700 press RB 80
+175000 log shot_page_controls
+175000 set present_capture_burst 1
+175200 press RB 80
+176500 log shot_page_keys
+176500 set present_capture_burst 1
+176700 press RB 80
+178000 log shot_page_system
+178000 set present_capture_burst 1
+178200 press B 100
+179500 log shot_leave
+179500 set present_capture_burst 1
+179700 press A 100
+181500 log shot_left
+181500 set present_capture_burst 1
+# QUIT, answered no.
+181700 press DOWN 80
+182000 press DOWN 80
+183000 log shot_quit_row
+183000 set present_capture_burst 1
+183200 press A 100
+184500 log shot_quit_question
+184500 set present_capture_burst 1
+184700 press A 100
+186000 log shot_quit_no
+186000 set present_capture_burst 1
+# RESUME with START, then PHOTO MODE.
+186200 press START 100
+188500 log shot_resumed
+188500 set present_capture_burst 1
+190000 press START 120
+191500 press DOWN 80
+191800 press DOWN 80
+192300 press A 100
+196500 log shot_photo
+196500 set present_capture_burst 1
+196700 press B 100
+200500 log shot_after_photo
+200500 set present_capture_burst 1
+200700 press B 100
+203000 log shot_after_photo2
+203000 set present_capture_burst 1
+# REWIND and QUIT RACE: pause_menu2.txt.
+203500 quit

@@ -22,6 +22,7 @@
 #include <rex/input/active_device.h>
 #include <rex/rex_app.h>
 #include <rex/ui/overlay/launcher_overlay.h>
+#include <rex/ui/overlay/pause_menu.h>
 #include <rex/ui/window.h>
 #include <rex/ui/windowed_app_context.h>
 
@@ -35,6 +36,8 @@
 #include "forza3_launcher.h"
 #include "forza3_widescreen.h"
 #include "forza3_stall_sampler.h"
+#include "forza3_pause_menu.h"
+#include "forza3_pause_style.h"
 #include "forza3_pc_settings.h"
 #include "forza3_shader_prep.h"
 #include "forza3_update.h"
@@ -252,9 +255,23 @@ class Forza3App : public rex::ReXApp {
         }
       });
     });
+    // Our own pause menu in a race (forza3_pause_menu; the test stand-in takes its place).
+    if (imgui_drawer() && rex::cvar::Query<std::string>("forza3_debug_pause_rows").empty()) {
+      rex::ui::PauseMenuConfig menu;
+      menu.style = pause_styles::forza3::MakePauseMenuStyle();
+      menu.texts.title = "Pause menu";
+      menu.settings = forza3::MakePausePcSettings(settings_.get(), user_settings_path_,
+                                                  rex::filesystem::GetExecutableFolder() / "forza3.toml");
+      ConnectPauseMenu(menu);
+      forza3::ConnectPauseScreen(
+          std::make_unique<rex::ui::PauseMenu>(imgui_drawer(), window(), std::move(menu)));
+    }
     // GAME UPDATES (PC SETTINGS, SYSTEM): the check at start, when it's on.
     forza3::StartUpdateCheck(IsScriptedRun());
   }
+
+  // While the window, the drawer and the settings model are still there.
+  void OnShutdown() override { forza3::DisconnectPauseScreen(); }
 
   ~Forza3App() override {
     forza3::SetCursorSwitch({});

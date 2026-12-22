@@ -13,6 +13,7 @@
 #include "forza3_menu_mouse.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -174,6 +175,10 @@ uint32_t MenuListId() {
   std::lock_guard lock(g_mutex);
   return g_list.list && NowMs() - g_list.seen_ms <= 150 ? g_list.list : 0;
 }
+
+std::atomic<int64_t> g_question_ms{-10000};
+void NoteQuestionBox() { g_question_ms.store(NowMs(), std::memory_order_relaxed); }
+bool QuestionBoxUp() { return NowMs() - g_question_ms.load(std::memory_order_relaxed) <= 150; }
 
 std::string MenuListDescription() {
   FocusedList l;

@@ -424,7 +424,24 @@ REX_HOOK_RAW(sub_823DFF78) {
 // That list's add (list, id, text, enabled; the callee keeps the text).
 REX_HOOK_RAW(sub_824226B8) {
   if (g_building_pause) {
-    forza3::NotePauseRow(ctx.r4.u32);
+    // The text: a holder of the game's string object (vtable 0x82107624, characters at +4).
+    auto load = [&](uint32_t a) { return __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + a)); };
+    std::string label;
+    const uint32_t text = ctx.r5.u32 ? load(ctx.r5.u32) : 0;
+    if (text && load(text) == 0x82107624) {
+      for (uint32_t p = load(text + 4); p && label.size() < 120; p += 2) {
+        const uint32_t c = __builtin_bswap16(*reinterpret_cast<uint16_t*>(base + p));
+        if (!c) break;
+        if (c < 0x80) {
+          label += char(c);
+        } else if (c < 0x800) {
+          label += {char(0xC0 | c >> 6), char(0x80 | (c & 63))};
+        } else {
+          label += {char(0xE0 | c >> 12), char(0x80 | (c >> 6 & 63)), char(0x80 | (c & 63))};
+        }
+      }
+    }
+    forza3::NotePauseRow(ctx.r4.u32, std::move(label));
   }
   if (g_building_title && ctx.r4.u32 == kTopMarketplaceItem) {
     g_building_title = false;

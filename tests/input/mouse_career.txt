@@ -52,4 +52,16 @@
 100300 snap mycar_actions_beside
 100600 pointer 0.500 0.385
 101400 snap mycar_actions_auction
-102000 quit
+102000 pointer 0.500 0.460
+102800 snap mycar_actions_sell
+103100 key LMB 100
+105600 snap sell_box
+105900 pointer 0.500 0.480
+106200 key LMB 100
+108200 snap sell_box_clicked
+108500 pointer 0.235 0.622
+108800 key LMB 100
+110800 snap sell_box_clicked_yes
+111100 key RMB 100
+113600 snap sell_after_right_click
+114000 quit

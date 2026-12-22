@@ -1,0 +1,76 @@
+# Our pause menu with the keyboard and mouse, sent to the window (tools/post_input.ps1 watches for the do_ snaps; a scripted `key` or
+# `pointer` doesn't reach the menu, which listens to the window). Windows, 16:9. Flags as pause_menu.txt. Ends by QUIT, YES.
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++800 press DOWN 100
++500 pressuntilset A 1500 forza3_debug_scene 8201BBB4 20000
++600 pressuntilset A 1500 forza3_debug_scene 8201D494 20000
++800 pressuntilset A 1500 forza3_debug_scene 8202128C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201C0DC 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201D404 20000
++500 pressuntilset A 1500 forza3_debug_scene !8201D404 20000
++1200 pressuntilset A 1500 forza3_debug_scene 8201BF0C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201CF84 20000
++0 waitset forza3_debug_scene 820294C4 90000
++1500 pressuntilset A 1500 forza3_debug_scene 8201BC44 40000
++3000 require forza3_debug_race_frames 60
++0 log in_race
++7000 log go
++300 snap do_01_key_Escape
++1500 log shot_open
++0 set present_capture_burst 1
++300 snap do_02_move_100_439
++1500 log shot_hover_hud
++0 set present_capture_burst 1
++300 snap do_03_move_100_330
++1500 log shot_hover_photo
++0 set present_capture_burst 1
++300 snap do_04_click_100_494
++1500 log shot_settings
++0 set present_capture_burst 1
++300 snap do_05_click_673_138
++1500 log shot_audio_tab
++0 set present_capture_burst 1
++300 snap do_06_key_Escape
++1500 log shot_left_settings
++0 set present_capture_burst 1
++300 snap do_07_click_700_930
++1500 log shot_click_beside
++0 set present_capture_burst 1
++300 snap do_08_rclick_700_500
++1500 log shot_right_click_resumes
++0 set present_capture_burst 1
++1500 log x
++300 snap do_09_key_Escape
++1500 log shot_open_again
++0 set present_capture_burst 1
++300 snap do_10_key_Down
++1500 log shot_key_down
++0 set present_capture_burst 1
++300 snap do_11_key_Return
++3000 log shot_restart_by_key
++0 set present_capture_burst 1
++300 snap do_12_rclick_700_500
++3000 log shot_restart_no
++0 set present_capture_burst 1
++300 snap do_13_click_100_439
++3500 log shot_hud_page
++0 set present_capture_burst 1
++300 snap do_14_key_Escape
++3000 log shot_back_from_hud
++0 set present_capture_burst 1
++300 snap do_15_click_100_603
++1500 log shot_quit_question
++0 set present_capture_burst 1
++300 snap do_16_click_423_556
++1500 log shot_quit_no
++0 set present_capture_burst 1
++300 snap do_17_click_100_603
++1500 log shot_quit_again
++0 set present_capture_burst 1
++300 snap do_18_click_557_556
++5000 log shot_still_running
++0 set present_capture_burst 1
++500 quit

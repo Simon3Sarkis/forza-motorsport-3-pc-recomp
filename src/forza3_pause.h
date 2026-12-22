@@ -18,8 +18,9 @@ struct PauseRow {
 
 struct PauseMenuHost {
   // Guest thread. The game has paused, or the pause screen has the focus again after one of its own questions or
-  // pages: show these rows. A chosen row calls ChoosePauseRow(item).
-  std::function<void(std::vector<PauseRow>)> open;
+  // pages: show these rows. A chosen row calls ChoosePauseRow(item). `first`: a new pause, the
+  // race ran since the last time.
+  std::function<void(std::vector<PauseRow>, bool first)> open;
   // Guest thread. The game left the pause by itself.
   std::function<void()> close;
   // Any thread. True from open until the menu has faded out.
@@ -34,8 +35,11 @@ void SetPauseMenuHost(PauseMenuHost host);
 void ChoosePauseRow(uint32_t item);
 
 // From the other hooks (guest thread).
-void NotePauseRow(uint32_t item);              // forza3_menu.cpp: the pause screen adds a row to its list
+// forza3_menu.cpp: the pause screen adds a row to its list, with this text ("" = not readable: ours is used).
+void NotePauseRow(uint32_t item, std::string label);
+// Any thread: our menu is up (until it has faded out) and takes keys, mouse and controllers itself.
+bool PauseMenuUp();
 void BeginPauseRows();                         // forza3_menu.cpp: it starts building its list
 bool HidesPauseScene(uint32_t vtable);         // forza3_ui_scenes.cpp: don't draw this scene now
-void NotePauseFrame(bool pause_scene);         // forza3_ui_scenes.cpp: a frame's scenes are known
+void NotePauseFrame(bool pause_scene, bool driving);  // forza3_ui_scenes.cpp: a frame's scenes are known
 }  // namespace forza3

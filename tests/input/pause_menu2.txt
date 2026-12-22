@@ -1,0 +1,73 @@
+# Our pause menu, second part: the row it comes back on, REWIND, QUIT RACE with yes. Flags as pause_menu.txt.
+# The quick way into a race: each press waits for its screen (forza3_debug_scene) instead of a fixed time. From after_intro1, free play,
+# quick race, the first maker, car, colour, environment and track. Ends with exit code 3 if it isn't in the race.
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++800 press DOWN 100
++500 pressuntilset A 1500 forza3_debug_scene 8201BBB4 20000
++600 pressuntilset A 1500 forza3_debug_scene 8201D494 20000
++800 pressuntilset A 1500 forza3_debug_scene 8202128C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201C0DC 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201D404 20000
++500 pressuntilset A 1500 forza3_debug_scene !8201D404 20000
++1200 pressuntilset A 1500 forza3_debug_scene 8201BF0C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201CF84 20000
++0 waitset forza3_debug_scene 820294C4 90000
++1500 pressuntilset A 1500 forza3_debug_scene 8201BC44 40000
++3000 require forza3_debug_race_frames 60
++0 log in_race
++9000 press START 300
++2000 log on
++0 log shot_open
++0 set present_capture_burst 1
++200 press DOWN 80
++300 press DOWN 80
++300 press DOWN 80
++300 press DOWN 80
++500 press A 100
++3500 press B 100
++2500 log back
++0 log shot_back_on_hud
++0 set present_capture_burst 1
++300 press START 300
++2500 log resumed
++0 log shot_resumed
++0 set present_capture_burst 1
++25000 press START 300
++1500 log again
++0 log shot_new_pause_on_resume
++0 set present_capture_burst 1
++200 press DOWN 80
++300 press DOWN 80
++300 press DOWN 80
++300 press DOWN 80
++300 press DOWN 80
++600 log rewind
++0 log shot_rewind_row
++0 set present_capture_burst 1
++200 press A 100
++0 waitset forza3_debug_scene 82026FFC 5000
++1500 log r
++0 log shot_rewinding
++0 set present_capture_burst 1
++500 pressuntilset A 1500 forza3_debug_scene 8201BC44 20000
++2500 log r2
++0 log shot_after_rewind
++0 set present_capture_burst 1
++500 press START 300
++1500 press UP 80
++300 press UP 80
++600 log q
++0 log shot_quitrace_row
++0 set present_capture_burst 1
++200 press A 100
++2500 log q2
++0 log shot_quitrace_question
++0 set present_capture_burst 1
++200 press A 100
++12000 log q3
++0 log shot_after_quitrace
++0 set present_capture_burst 1
++1000 quit

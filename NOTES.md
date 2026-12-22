@@ -1232,7 +1232,10 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
     maker and action screens. The picture after START RACE was still black (fade): the grid itself wasn't seen.
   - Rows the list code doesn't know (ItemBox) take no pointing and no clicks: the event list and the full car list are not measured yet. ASSISTS &
     DIFFICULTY was such a page: its points were first read while it was still opening (480, 218 instead of 536, 224).
-  - The game's message boxes (CPopupMsgBox, CPopupGeneralMsgBox) have no items, only buttons: a click anywhere is still A (YES).
+  - **Message boxes: a left click never answers one** (it was A = YES anywhere, also on boxes that sell, delete or quit). The boxes are known by their scene's
+    class (kQuestions in forza3_ui_scenes.cpp). Enter / A answers, Escape / B or a right click goes back. msgbox1 (PC, tests/input/mouse_msgbox.txt, the title's
+    QUIT question): clicks on its text, beside it and on YES left it open. The career's SELL question is in mouse_career.txt, not run yet (mcar3).
+    Clicks on the prompts themselves: later; B and X move with the length of the texts, so their places have to come from the game.
   - PC SETTINGS keeps 12 rows for 7 shown; presses stop when one moves the focus away (a wrap) or twice not
     nearer, so a hidden row is not chased.
   - A new list under a resting pointer keeps its focus: only a move after it appears points (mr3's pause menu
@@ -1726,6 +1729,25 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
   877 (+96). Each alone hides it from the first picture (0.25 s) on; 877 also stops its updates, so 876 is used. The race's HUD and hint line go the
   same way and come back after RESUME.
 - Not tried: PHOTO MODE, REWIND, QUIT RACE and QUIT through the hooks, split screen (keeps its own), and a real menu on top.
+
+### Our pause menu
+`forza3_pause_menu` (**off**): the SDK's shared pause menu (rex/ui/overlay/pause_menu.h) in Forza's style on the game's own pause screen, which stays open and
+hidden under it. forza3_pause.cpp = the game's side, forza3_pause_menu.cpp = the rows, MakePausePcSettings (forza3_pc_settings.cpp) = PC SETTINGS in it.
+- The rows are the ones the game's screen adds, with its texts (so in its language); our own words and PC SETTINGS are English.
+- RESTART and QUIT RACE ask the game's own questions (they offer REWIND too); QUIT asks in ours. After a page of the game's the menu comes back on the row it was
+  left on. The game builds its screen anew then, so "the race ran in between" tells a new pause from that, not the building.
+- While it is up the keyboard layer presses nothing (PauseMenuUp in forza3_keys.cpp): the menu reads keys, mouse and controllers from the window.
+- **Run** (2026-12-22): Deck 1920 x 1080 output (dpm1, dpm3) and PC 2560 x 1440 (pm1), virtual controller: every row, all seven settings pages, Discard not
+  pressed (B, cancel, was), Apply (volume 90 in the settings file), QUIT with No, photo mode and back, REWIND, QUIT RACE to the post-race screen. 30 frames in a
+  row at the opening: none of the game's menu.
+- **Not run yet:** mouse and keyboard on it (pmouse1 queued), QUIT with Yes, other languages, split screen (keeps the game's), 16:10 and wide pictures, cost while
+  paused.
+- **What it lacks:** the game's pause screen shows the race's standings beside its rows; ours doesn't. To decide before it goes on by default.
+
+### Quick way into a race (tests)
+tests/input/quick_race.txt: in the race 48 s after the start on the Deck (dpm2, dpm3), 123 s with fixed times. Each press waits for its screen: SDK script commands
+`waitset` / `pressuntilset` on `forza3_debug_scene` (the scenes on screen, set only while an input script runs), and `require forza3_debug_race_frames 60` ends
+a run that isn't in a race with exit code 3. Same menus as a player's, nothing skipped; the first car and track. 17 s of the 48 are the start movies, 13 the track.
 
 ### Pause menu map
 **In.** `CHud` input (sub_823650C0, vtable 8201BC44 +36) and `CTelemetryHud` (sub_823F4C38) open screen **95** through the menu manager

@@ -20,6 +20,7 @@
 #include <rex/input/active_device.h>
 #include <rex/logging.h>
 #include <rex/ui/overlay/launcher_overlay.h>
+#include <rex/ui/overlay/pause_menu.h>
 
 #include "forza3_update.h"
 
@@ -498,6 +499,97 @@ void SetPcSettingsModel(rex::ui::SettingsModel* model,
   g_model = model;
   g_run_in_ui = std::move(run_in_ui);
   g_settings_path = std::move(settings_path);
+}
+
+namespace {
+const char* PausePage(int category) {
+  static constexpr const char* kPages[] = {"Display", "Graphics", "Performance", "Audio", "Controls", "Keys", "System"};
+  static_assert(std::size(kPages) == std::size(kCategories));
+  return kPages[category];
+}
+
+// The SDK's page over the settings model, with Forza's texts and choices for the model's rows (FromModel).
+class PauseSettings : public rex::ui::PauseMenuSettings {
+ public:
+  explicit PauseSettings(std::unique_ptr<rex::ui::PauseMenuSettings> inner) : inner_(std::move(inner)) {}
+
+  std::vector<Row> Rows() override {
+    std::vector<Row> rows = inner_->Rows();
+    choices_.clear();
+    for (Row& row : rows) {
+      const auto page = std::find_if(std::begin(kCategories), std::end(kCategories),
+                                     [&](const Category& c) { return *c.model_page && row.page == c.model_page; });
+      // The port's own rows already have their texts; only their page can have the model's name.
+      const bool own = std::any_of(CvarRows().begin(), CvarRows().end(),
+                                   [&](const CvarRow& c) { return row.key == c.cvar; });
+      if (page != std::end(kCategories)) row.page = PausePage(int(page - std::begin(kCategories)));
+      if (own) continue;
+      rex::ui::SettingsModel::Row from;
+      from.key = row.key;
+      from.label = row.label;
+      from.help = row.help;
+      from.choices = row.choices;
+      from.index = row.index;
+      const Entry e = FromModel(from);
+      row.label = e.row.label;
+      row.help = e.row.help;
+      row.choices = e.row.choices;
+      row.index = e.row.index;
+      choices_[row.key] = e.model_index;
+    }
+    return rows;
+  }
+  void Choose(std::string_view key, int index) override {
+    if (const auto it = choices_.find(std::string(key)); it != choices_.end()) {
+      if (index < 0 || index >= int(it->second.size())) return;
+      index = it->second[size_t(index)];
+    }
+    inner_->Choose(key, index);
+  }
+  void Hold(bool hold) override { inner_->Hold(hold); }
+  void ChooseKey(std::string_view key, std::string_view bind) override { inner_->ChooseKey(key, bind); }
+  bool HasPendingChanges() override { return inner_->HasPendingChanges(); }
+  void Apply() override { inner_->Apply(); }
+  void Revert() override { inner_->Revert(); }
+  bool HasDefaults() override { return inner_->HasDefaults(); }
+  void RestoreDefaults() override { inner_->RestoreDefaults(); }
+
+ private:
+  std::unique_ptr<rex::ui::PauseMenuSettings> inner_;
+  std::map<std::string, std::vector<int>> choices_;  // a model row's key: shown choice -> the model's
+};
+}  // namespace
+
+std::unique_ptr<rex::ui::PauseMenuSettings> MakePausePcSettings(rex::ui::SettingsModel* model,
+                                                                std::filesystem::path settings_path,
+                                                                std::filesystem::path defaults_path) {
+  rex::ui::PauseMenuExtras extras;
+  extras.hide = {"new_shaders", "hd_haptics"};  // as in Entries
+  extras.keys_page = PausePage(kButtonsAndKeys);
+  extras.settings_path = std::move(settings_path);
+  extras.defaults_path = std::move(defaults_path);
+  for (const CvarRow& c : CvarRows()) {
+    if (c.locked || !rex::cvar::GetFlagInfo(c.cvar) ||
+        (std::string_view(c.cvar) == "update_check" && !UpdateCheckOffered())) {
+      continue;
+    }
+    if (c.choices.empty()) {
+      extras.keys.push_back({c.label, c.cvar});
+      continue;
+    }
+    rex::ui::PauseMenuExtras::CvarRow row;
+    row.cvar = c.cvar;
+    row.page = PausePage(c.category);
+    row.label = c.label;
+    row.help = c.help;
+    row.restart = c.restart;
+    for (const auto& [shown, value] : c.choices) {
+      row.choices.push_back(shown);
+      row.values.push_back(value);
+    }
+    extras.rows.push_back(std::move(row));
+  }
+  return std::make_unique<PauseSettings>(rex::ui::MakePauseMenuSettings(model, std::move(extras)));
 }
 
 std::string PcSettingsEntryText() { return "PC SETTINGS"; }

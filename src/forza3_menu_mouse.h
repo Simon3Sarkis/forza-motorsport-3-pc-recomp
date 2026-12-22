@@ -29,6 +29,10 @@ void MenuUnits(float x, float y, float aspect, double* mx, double* my);
 int MenuListFocus();
 // The focused list seen in the last 150 ms (0 = none): a new one means a new menu or page.
 uint32_t MenuListId();
+// A message box or another question answered with A is up (forza3_ui_scenes.cpp notes it every frame): a left click
+// must not answer it.
+void NoteQuestionBox();
+bool QuestionBoxUp();
 // The noted list, for the key log.
 std::string MenuListDescription();
 }  // namespace forza3

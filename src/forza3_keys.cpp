@@ -37,6 +37,7 @@
 #include <rex/logging.h>
 
 #include "forza3_menu_mouse.h"
+#include "forza3_pause.h"
 
 REXCVAR_DECLARE(bool, mnk_mode);
 REXCVAR_DECLARE(bool, mnk_mouse);
@@ -154,7 +155,8 @@ void Loop() {
   bool click_pending = false;
   while (true) {
     const bool on = REXCVAR_GET(forza3_keyboard_menus) && REXCVAR_GET(mnk_mode);
-    const bool menus = on && !g_driving.load(std::memory_order_relaxed);
+    // Our own pause menu reads keys and mouse from the window itself: nothing is pressed for the game then.
+    const bool menus = on && !g_driving.load(std::memory_order_relaxed) && !PauseMenuUp();
     const bool switched = menus != menus_before;
     menus_before = menus;
     if (switched && REXCVAR_GET(forza3_debug_log_keys)) {
@@ -215,7 +217,11 @@ void Loop() {
       if (down && !pressed[i] && !ignore[i] && lmb) {
         float cx = 0, cy = 0, ca = 0;
         down = mnk::PointerInWindow(&cx, &cy, &ca);
-        if (down && pointing) {
+        if (down && menus && QuestionBoxUp()) {
+          // Its answers are Enter / A and Escape / B (a right click too), never a click just anywhere.
+          if (REXCVAR_GET(forza3_debug_log_keys)) REXLOG_INFO("keys: click on a message box, not an answer");
+          ignore[i] = true;  // until it is let go
+        } else if (down && pointing) {
           // On another item than the focused one: go there first, then pick it. On none of a menu's items: nothing.
           // On a screen without a list ("press START") a click goes on.
           const PointedItem p = MenuItemUnderPointer(cx, cy, ca);

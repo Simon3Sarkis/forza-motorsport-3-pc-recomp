@@ -1,0 +1,29 @@
+# Message boxes and the mouse: a left click must never answer one. Title QUIT question (CPopupMsgBox): clicks on the text, beside the
+# box and on its YES leave it open, a right click is NO, then Enter still answers (the game ends itself: exit before "still_running").
+# after_intro1; a 16:9 picture.
+0 log boot
+22000 press START 150
+28000 press START 150
+34000 press A 150
+38500 pointer 0.450 0.655
+39300 snap title_p_quit
+39500 key LMB 100
+41500 snap box
+41800 pointer 0.500 0.480
+42100 key LMB 100
+43600 snap box_click_text
+43900 pointer 0.900 0.900
+44200 key LMB 100
+45700 snap box_click_beside
+46000 pointer 0.235 0.622
+46300 key LMB 100
+47800 snap box_click_yes
+48100 key RMB 100
+50100 snap after_right_click
+50400 pointer 0.450 0.500
+51000 pointer 0.450 0.655
+51800 key LMB 100
+53800 snap box_again
+54100 key Return 100
+58000 snap still_running
+58500 quit

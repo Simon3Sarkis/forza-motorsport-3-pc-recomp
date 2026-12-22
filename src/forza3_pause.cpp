@@ -17,6 +17,7 @@
 #include <chrono>
 #include <mutex>
 #include <string>
+#include <utility>
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
@@ -26,7 +27,7 @@
 #include "generated/default/forza3_init.h"
 
 REXCVAR_DEFINE_BOOL(forza3_pause_menu, false, "Forza 3",
-                    "A pause menu of our own over the game's, with the PC settings in it (off = the game's)")
+                    "Our own pause menu in place of the game's, with the PC settings in it (off = the game's)")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
 REXCVAR_DEFINE_STRING(forza3_debug_pause_rows, "", "Forza 3/Debug",
@@ -51,8 +52,10 @@ std::atomic<bool> g_has_host{false};
 std::atomic<uint32_t> g_chosen{kNoRow};
 
 // Guest thread only.
-std::vector<uint32_t> g_rows;  // the list's items, in its order
+std::vector<uint32_t> g_rows;      // the list's items, in its order
+std::vector<std::string> g_labels;  // and their texts
 bool g_first_open = false;     // the screen was just set up: open at once
+bool g_raced = true;           // the race ran since the menu was last opened (a page of the game's rebuilds the screen too)
 bool g_leaving = false;        // RESUME was sent: don't open again
 uint32_t g_focus_frames = 0;
 uint32_t g_gone_frames = 0;
@@ -87,13 +90,14 @@ const char* Label(uint32_t item) {
 std::vector<forza3::PauseRow> Rows() {
   using Place = forza3::PauseRow::Place;
   std::vector<forza3::PauseRow> rows;
-  for (uint32_t item : g_rows) {
+  for (size_t i = 0; i < g_rows.size(); ++i) {
+    const uint32_t item = g_rows[i];
     if (item == kPcSettingsItem) continue;  // our menu has the settings in it
     const Place place = item == kResumeItem  ? Place::kResume
                         : item == kLeaveItem ? Place::kLeave
                         : item == kQuitItem  ? Place::kQuit
                                              : Place::kGame;
-    rows.push_back({item, Label(item), place});
+    rows.push_back({item, g_labels[i].empty() ? Label(item) : g_labels[i], place});
   }
   return rows;
 }
@@ -112,7 +116,7 @@ void StartTestHost() {
   g_test.rows = REXCVAR_GET(forza3_debug_pause_rows);
   if (g_test.rows.empty()) return;
   forza3::PauseMenuHost host;
-  host.open = [](std::vector<forza3::PauseRow> rows) {
+  host.open = [](std::vector<forza3::PauseRow> rows, bool) {
     std::string list;
     for (const auto& row : rows) list += " " + std::to_string(row.item) + "=" + row.label;
     REXLOG_INFO("pause test: open{}", list);
@@ -150,13 +154,19 @@ void BeginPauseRows() {
   static std::once_flag test_once;
   std::call_once(test_once, StartTestHost);
   g_rows.clear();
+  g_labels.clear();
   g_first_open = true;
   g_leaving = false;
   g_focus_frames = 0;
   g_chosen.store(kNoRow);
 }
 
-void NotePauseRow(uint32_t item) { g_rows.push_back(item); }
+void NotePauseRow(uint32_t item, std::string label) {
+  g_rows.push_back(item);
+  g_labels.push_back(std::move(label));
+}
+
+bool PauseMenuUp() { return On() && HostUp(); }
 
 bool HidesPauseScene(uint32_t vtable) {
   if (!On()) return false;
@@ -164,7 +174,8 @@ bool HidesPauseScene(uint32_t vtable) {
   return (vtable == kHudScene || vtable == kHintScene) && HostUp();
 }
 
-void NotePauseFrame(bool pause_scene) {
+void NotePauseFrame(bool pause_scene, bool driving) {
+  g_raced = g_raced || driving;
   if (!g_has_host.load(std::memory_order_acquire)) return;
   const auto host = Host();
   if (host.run) host.run();
@@ -205,8 +216,9 @@ REX_HOOK_RAW(sub_823B26A0) {
   }
   if (g_leaving) return;
   if ((g_first_open || ++g_focus_frames >= kFocusFrames) && !HostUp()) {
+    const bool first = std::exchange(g_raced, false);
     g_first_open = false;
     g_focus_frames = 0;
-    if (const auto host = Host(); host.open) host.open(Rows());
+    if (const auto host = Host(); host.open) host.open(Rows(), first);
   }
 }

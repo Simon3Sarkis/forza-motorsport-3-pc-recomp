@@ -28,6 +28,7 @@
 #include "generated/default/forza3_init.h"
 #include "forza3_frame_pacing.h"
 #include "forza3_keys.h"
+#include "forza3_menu_mouse.h"
 #include "forza3_pause.h"
 #include "forza3_perf_overlay.h"
 #include "forza3_widescreen.h"
@@ -38,6 +39,13 @@ REXCVAR_DEFINE_INT32(forza3_debug_pause_hide, 1, "Forza 3/Debug",
 
 REXCVAR_DEFINE_BOOL(forza3_debug_log_scenes, false, "Forza 3/Debug",
                     "Log the set of UI scenes drawn (vtables) whenever it changes");
+
+REXCVAR_DEFINE_STRING(forza3_debug_scene, "", "Forza 3/Debug",
+                      "Set by the game while an input script runs, never read by it: the UI scenes on screen (vtables, a space "
+                      "before and after each). For the script's waitset / pressuntilset");
+REXCVAR_DEFINE_INT32(forza3_debug_race_frames, 0, "Forza 3/Debug",
+                     "Set by the game while an input script runs, never read by it: guest frames with the race HUD up and "
+                     "nothing over it, since it last came up. For the script's require");
 
 namespace {
 // Scenes of a race (hudsc1 log, tests/input/hud_map.txt; NOTES "HUD map"):
@@ -53,6 +61,19 @@ constexpr uint32_t kPhoto = 0x820282E4;      // photo mode
 constexpr uint32_t kPreRace = 0x820294C4;    // CPreRace
 // Scenes that are a HUD over the race (with the hint line).
 constexpr uint32_t kHudScenes[] = {kHud, kReplayHud, kRaceHints};
+
+// Questions that A answers, some of which sell, delete, overwrite, quit or upload. A left click anywhere used to be
+// their YES; now only Enter / A is (forza3_keys.cpp).
+constexpr uint32_t kQuestions[] = {
+    0x8201BD74,  // CPopupMsgBox
+    0x8201BDFC,  // CPopupCalendarMsgBox
+    0x8201AD94,  // CPopupGeneralMsgBox
+    0x8202E8C4,  // UpgradeCar::CConfirm
+    0x8202904C, 0x8201CC14, 0x8201CB8C,  // CPopupSaveData, ...Full, ...Small
+    0x8201B62C,  // CPopupMaxFile
+    0x8201B494, 0x8201D09C,  // CPopupUploadWMVConfirm, CPopupUploadWMV
+    0x8201CA74, 0x8201C9EC, 0x8201C7CC, 0x8201C854, 0x8201C964,  // layer group, livery, photo, replay, tuning upload
+};
 
 std::mutex g_mutex;
 std::set<uint32_t> g_frame;  // vtables of the scenes drawn so far this frame
@@ -83,6 +104,21 @@ void EndFrame() {
     }
     REXLOG_INFO("scenes drawn:{}{}", list, hud_only ? " (HUD only)" : "");
   }
+  // Test runs: where the game is.
+  static const bool scripted = !rex::cvar::Query<std::string>("input_script").empty();
+  if (scripted) {
+    static int race_frames = 0;
+    if (g_frame != g_last) {
+      std::string list = " ";
+      for (uint32_t v : g_frame) list += fmt::format("{:08X} ", v);
+      rex::cvar::SetFlagByName("forza3_debug_scene", list);
+    }
+    const int before = race_frames;
+    race_frames = driving ? race_frames + 1 : 0;
+    if (race_frames % 30 == 1 || (before && !race_frames)) {
+      rex::cvar::SetFlagByName("forza3_debug_race_frames", std::to_string(race_frames));
+    }
+  }
   // Driving: the race HUD or telemetry, with nothing but 0x820217E4 (not the replay HUD: menu keys).
   forza3::SetDrivingOnScreen(driving);
   // Menus: any scene that isn't part of the running race (a race with its HUD off still draws the hint line).
@@ -91,7 +127,7 @@ void EndFrame() {
     menus = menus || !(IsHud(v) || v == kTelemetry || v == kRewind);
   }
   forza3::SetMenusOnScreen(menus);
-  forza3::NotePauseFrame(g_frame.count(kPause) != 0);
+  forza3::NotePauseFrame(g_frame.count(kPause) != 0, driving);
   // The screen kind, for the performance overlay's HUD areas (the most specific scene wins).
   using forza3::OverlayScreen;
   OverlayScreen kind = OverlayScreen::kMenus;
@@ -138,6 +174,9 @@ REX_HOOK_RAW(sub_826FF8B0) {
       EndFrame();  // a scene drawn again: the next frame
     }
     g_frame.insert(vtable);
+    for (uint32_t v : kQuestions) {
+      if (v == vtable) forza3::NoteQuestionBox();
+    }
     hidden = forza3::HidesPauseScene(vtable);  // a pause menu of ours is up instead
   }
   if (const uint32_t scene = ctx.r3.u32) SetSceneHidden(base, scene, hidden);
