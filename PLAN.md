@@ -1,3 +1,26 @@
+## Resume here (paused 2026-12-22 05:50, on the owner's word as passed on by the coordinator)
+
+Twisted Metal goes first; no runs, builds or Deck connections until the coordinator writes that the pause is over. Nothing of ours is waiting or running.
+
+**Where the work is.** `main` = built and run. Local branch **`wip-pause`** (here and in `third_party/rexglue-sdk`) = written, NEVER COMPILED:
+standings table in the shared pause menu and Forza's data for it, rows in the game's language, clicks on a question's prompts (all or nothing),
+event list and car list by mouse, M = START in menus. First: `git -C third_party/rexglue-sdk checkout wip-pause`, then `git checkout wip-pause`.
+
+**Then, in this order** (scripts in `work/`, git-ignored, on this disk):
+1. `bash work/after_quiet2.sh`: Windows and Linux builds, copy to the Deck, runs mmsg2, mprm1, mevt1, dplang2 (German), dplang3 (Russian).
+   Check from mmsg2 / mprm1 where a prompt's point sits in its height.
+2. The shared menu's own checks and pictures: `third_party/rexglue-sdk/tests/pause_menu` (its CMakeLists says how); new: CheckTable, scene "table".
+3. `bash work/after_quiet3.sh`: mflt1 (wrong prompt places: a click must do nothing), mplg3 / mplg12 (prompts in German / Russian), dstand1 and dstand21
+   (standings, 16:9 and 21:9), kpnt1 (M = SAVE when painting), daudio2.
+4. Deck, needs no new build: `bash work/deck_menus1.sh dname1 designs_name --hid_virtual_pad=xbox360 --present_capture_interval_ms=600000 --log_level=debug`
+   with `RUN_ENV=SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x045e/0x028e` (copy tests/input/designs_name.txt over first): can a controller work the name dialog?
+5. PC: pmouse1, our pause menu by mouse and keys, through `_shared/game_run.ps1 -Share`:
+   `work\pause_run.ps1 -Name pmouse1 -Script pause_mouse -Bin work\bin_pause2 -Post`.
+6. What works goes to `main` in pieces (SDK first); the shared table and `PauseMenuRow::focus` also to a local `pause-menu` branch; SDK-FIXES.md; tell the coordinator.
+
+**Open before our pause menu goes on by default:** standings, languages, mouse and keyboard, a 21:9 picture (all above). AUDIO is done; split screen keeps the
+game's menu (by reading). **Never seen:** the boxes for selling a car (the test save has one car and 2,420 CR), deleting, saving over (need a named design: 4).
+
 ## Handoff (DeepSeek, 2026-12-20)
 
 Paused at 02:40 on 2026-12-20, when the owner's weekly Claude limit reached 98%. Read

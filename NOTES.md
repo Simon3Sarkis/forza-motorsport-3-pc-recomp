@@ -1179,7 +1179,8 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
 - **Menus** (src/forza3_keys.cpp, switch `forza3_keyboard_menus`, default on): the driving layout is wrong in the
   menus (W is the gas, E is B = back, Escape is START). While anything but the race HUD / telemetry is drawn
   (src/forza3_ui_scenes.cpp), arrows / WASD press the d-pad, Return / Space A, Escape / Backspace / right click B,
-  Q / PageUp LB, E / PageDown RB, F X (APPLY on PC SETTINGS pages), wheel up / down the d-pad; with no scene at
+  Q / PageUp LB, E / PageDown RB, F X (APPLY on PC SETTINGS pages), M START (since 2026-12-22, NOT BUILT; before, no key pressed START in a menu, so
+  PAINT's SAVE was out of reach and its prompt said Esc), wheel up / down the d-pad; with no scene at
   all (movies) Return / Space / Escape press START (the intro skips on START only). A key keeps the button it
   started with until let go, and a key held across a switch (Escape opening the pause menu) does nothing until
   let go. Uses the SDK's TakeKey / KeyDown / HoldButtons.
@@ -1251,6 +1252,8 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
     prompts' texts (56-byte entries from (+32)+12, the button's number at +44: 0 A, 1 B, 2 X, 3 Y; sub_8242FC30 adds one) and the controls that show them, laid
     out from left to right with 30 between two by sub_8242F9D0 (52-byte entries from +118; width +100 - +FC + +104, sub_8242F500). To measure in the first run:
     where a prompt's point sits in its height.
+    All or nothing: if a prompt can't be read, lies off the screen, over or left of the one before, not on its line, or a button comes twice, there are no
+    prompts and a click does nothing (the key log says why). `forza3_debug_prompt_fault` 1 to 7 makes the places wrong for the test (mouse_prompt_faults.txt).
   - PC SETTINGS keeps 12 rows for 7 shown; presses stop when one moves the focus away (a wrap) or twice not
     nearer, so a hidden row is not chased.
   - A new list under a resting pointer keeps its focus: only a move after it appears points (mr3's pause menu
@@ -1763,9 +1766,29 @@ hidden under it. forza3_pause.cpp = the game's side, forza3_pause_menu.cpp = the
   as after a run ended another way (dpcost2), and a start from that save went into a race (dquitsave1). 21:9 and 16:10 pictures on a 16:9 screen: the menu covers the whole screen, the game keeps its bars.
 - Cost while paused, Deck, both menus in turn in one start (dpcost2, tests/input/pause_cost.txt, tools/deck/phase_stats.py): 59.9 FPS with both; command thread
   13.7 and 14.5 ms with ours, 15.8 and 15.7 with the game's; APU 9.7 and 11.8 W against 12.4 and 12.4. One run: no extra cost, not proof of a saving.
-- **Not run yet:** mouse and keyboard on it (pmouse1 queued), the language fix, split screen (keeps the game's), a real wide screen.
+- **AUDIO** (daudio1, daudio1b, Deck, tests/input/pause_audio.txt): the game's page opens, a moved slider brings its "unsaved changes" question on B, NO brings ours
+  back on AUDIO, a second visit too, and the race goes on after RESUME.
+- **Not run yet:** mouse and keyboard on it (pmouse1 queued), the language fix, split screen, a real wide screen.
 - `set aspect_ratio` in a script changes nothing by itself (the settings page applies it); give it as a start flag.
-- **What it lacks:** the game's pause screen shows the race's standings beside its rows; ours doesn't. To decide before it goes on by default.
+- **Standings** (written 2026-12-22, NOT BUILT, NOT RUN; all by reading): a table in the shared menu (`PauseMenuTable`), shown while the focused row has no page of
+  its own, the row's note as one line below. Columns as the game's: place, driver, class (its badge's letter and colour, with the performance index), car, best
+  lap, total; the player's line marked. From the game's own data (ReadPauseStandings, forza3_menu.cpp):
+  - The screen's list (+14C, COMPONENT_STANDING_LIST) has its data source at +150: a vector at +2C / +30 of one `CPrePostCarListDataItem` (82034448) per car.
+    sub_8245A530 fills an item from the race, as the list's rows make it do (sub_82437380): holders of texts at +4 place, +8 driver, +C car, +10 best lap, +14 total;
+    +18 performance index (float; shown number = sub_827BC9F0(*82C78A80, index)), +1C class, +29 the player, +2A which of the race's cars. The place as a
+    number: the car's byte +6C (sub_823023C0).
+  - Titles from the string tables: PauseMenu 21629, 54778, 155; CarFlow 56392; Main 59849; InGame 11410. English where the menu's font lacks the letters.
+  - Race mode 5 has no list on the game's screen (it sends HIDELIST, sub_823B3558), so ours has none there either.
+  - **Tried and wrong:** the leaderboards' classes (CScoreboardDataItem, CScoreboardListItemCtrl) are not the pause screen's.
+- **Split screen keeps the game's own menu**, by reading: our hook sub_823B26A0 stands in CPauseMenu's table only, and only that scene (82027F64) is hidden.
+
+**Not built** in this file = on the local branch `wip-pause`, not on main (2026-12-22).
+
+### Saving a paint design (open)
+PAINT > PAINT CAR > START: "save to current car" / "save to design catalog" (dsgn2, Deck, controller). In the catalog A on "new file..." shows nothing in `snap`
+and no file comes of it; each A logs a failed open of `LivCatalog:\1213\`. Probably the game asks for a name (XamShowKeyboardUI) and the SDK's dialog is up:
+`snap` takes the game's picture only, and the dialog's code reads keyboard and mouse, no controller. Not confirmed: designs_name.txt takes whole-screen
+pictures (written, not run). MY DESIGNS says "No save files found." until then.
 
 ### Quick way into a race (tests)
 tests/input/quick_race.txt: in the race 48 s after the start on the Deck (dpm2, dpm3), 123 s with fixed times. Each press waits for its screen: SDK script commands
