@@ -1,0 +1,43 @@
+# Our pause menu in another language (--user_language=3) (and --aspect_ratio=16:10 or 21:9), then QUIT with YES: the run must end by itself.
+# Flags as pause_menu.txt.
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++800 press DOWN 100
++500 pressuntilset A 1500 forza3_debug_scene 8201BBB4 20000
++600 pressuntilset A 1500 forza3_debug_scene 8201D494 20000
++800 pressuntilset A 1500 forza3_debug_scene 8202128C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201C0DC 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201D404 20000
++500 pressuntilset A 1500 forza3_debug_scene !8201D404 20000
++1200 pressuntilset A 1500 forza3_debug_scene 8201BF0C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201CF84 20000
++0 waitset forza3_debug_scene 820294C4 90000
++1500 pressuntilset A 1500 forza3_debug_scene 8201BC44 40000
++3000 require forza3_debug_race_frames 60
++0 log in_race
++6000 pressuntilset START 1500 forza3_debug_scene 82027F64 15000
++2500 log a
++0 log shot_de_169
++0 set present_capture_burst 1
++500 log a
++1500 press DOWN 80
++500 press A 100
++2500 log a
++0 log shot_de_restart_question
++0 set present_capture_burst 1
++500 press B 100
++3000 press UP 80
++400 press UP 80
++500 log a
++0 log shot_de_quit_row
++0 set present_capture_burst 1
++300 press A 100
++1200 press RIGHT 80
++500 log a
++0 log shot_de_quit_yes
++0 set present_capture_burst 1
++500 press A 100
++9000 snap still_running
++500 quit

@@ -1738,15 +1738,22 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
 ### Our pause menu
 `forza3_pause_menu` (**off**): the SDK's shared pause menu (rex/ui/overlay/pause_menu.h) in Forza's style on the game's own pause screen, which stays open and
 hidden under it. forza3_pause.cpp = the game's side, forza3_pause_menu.cpp = the rows, MakePausePcSettings (forza3_pc_settings.cpp) = PC SETTINGS in it.
-- The rows are the ones the game's screen adds, with its texts (so in its language); our own words and PC SETTINGS are English.
+- The rows are the ones the game's screen adds. Their texts: **wrong until the fix below is built**, always English (dplang1, German: the game asks "NEU STARTEN",
+  our row says RESTART). The rows hold a place in the string table (text class 0x82107660), not letters (0x82107624), and the hook read only the
+  second kind, falling back to a built-in English list without a word in the log. Both kinds give their characters by vtable +20. The fix is written, NOT BUILT
+  (2026-12-22, the PC is reserved until 14:30). The menu's font has U+0020-00FF only, so Polish, Russian, Japanese, Korean and Chinese rows stay English; our own
+  words are English everywhere.
 - RESTART and QUIT RACE ask the game's own questions (they offer REWIND too); QUIT asks in ours. After a page of the game's the menu comes back on the row it was
   left on. The game builds its screen anew then, so "the race ran in between" tells a new pause from that, not the building.
 - While it is up the keyboard layer presses nothing (PauseMenuUp in forza3_keys.cpp): the menu reads keys, mouse and controllers from the window.
 - **Run** (2026-12-22): Deck 1920 x 1080 output (dpm1, dpm3) and PC 2560 x 1440 (pm1), virtual controller: every row, all seven settings pages, Discard not
   pressed (B, cancel, was), Apply (volume 90 in the settings file), QUIT with No, photo mode and back, REWIND, QUIT RACE to the post-race screen. 30 frames in a
   row at the opening: none of the game's menu.
-- **Not run yet:** mouse and keyboard on it (pmouse1 queued), QUIT with Yes, other languages, split screen (keeps the game's), 16:10 and wide pictures, cost while
-  paused.
+- QUIT with Yes ends the program (dplang1, dpwide1, dptall1). 21:9 and 16:10 pictures on a 16:9 screen: the menu covers the whole screen, the game keeps its bars.
+- Cost while paused, Deck, both menus in turn in one start (dpcost2, tests/input/pause_cost.txt, tools/deck/phase_stats.py): 59.9 FPS with both; command thread
+  13.7 and 14.5 ms with ours, 15.8 and 15.7 with the game's; APU 9.7 and 11.8 W against 12.4 and 12.4. One run: no extra cost, not proof of a saving.
+- **Not run yet:** mouse and keyboard on it (pmouse1 queued), the language fix, split screen (keeps the game's), a real wide screen.
+- `set aspect_ratio` in a script changes nothing by itself (the settings page applies it); give it as a start flag.
 - **What it lacks:** the game's pause screen shows the race's standings beside its rows; ours doesn't. To decide before it goes on by default.
 
 ### Quick way into a race (tests)
