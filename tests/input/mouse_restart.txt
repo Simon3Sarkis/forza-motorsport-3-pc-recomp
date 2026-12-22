@@ -1,0 +1,32 @@
+# The race's RESTART question (CPopupGeneralMsgBox, two answers or more) with the mouse: clicks leave it open, a right click goes back.
+# With the game's own pause menu.
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++800 press DOWN 100
++500 pressuntilset A 1500 forza3_debug_scene 8201BBB4 20000
++600 pressuntilset A 1500 forza3_debug_scene 8201D494 20000
++800 pressuntilset A 1500 forza3_debug_scene 8202128C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201C0DC 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201D404 20000
++500 pressuntilset A 1500 forza3_debug_scene !8201D404 20000
++1200 pressuntilset A 1500 forza3_debug_scene 8201BF0C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201CF84 20000
++0 waitset forza3_debug_scene 820294C4 90000
++1500 pressuntilset A 1500 forza3_debug_scene 8201BC44 40000
++3000 require forza3_debug_race_frames 60
++0 log in_race
++6000 pressuntilset START 1500 forza3_debug_scene 82027F64 15000
++1500 press DOWN 80
++700 pressuntilset A 1500 forza3_debug_scene 8201AD94 5000
++2500 snap question
++300 pointer 0.500 0.480
++300 key LMB 100
++2000 snap clicked_text
++300 pointer 0.900 0.900
++300 key LMB 100
++2000 snap clicked_beside
++300 key RMB 100
++2500 snap right_click
++500 quit

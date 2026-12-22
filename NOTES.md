@@ -1232,9 +1232,14 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
     maker and action screens. The picture after START RACE was still black (fade): the grid itself wasn't seen.
   - Rows the list code doesn't know (ItemBox) take no pointing and no clicks: the event list and the full car list are not measured yet. ASSISTS &
     DIFFICULTY was such a page: its points were first read while it was still opening (480, 218 instead of 536, 224).
-  - **Message boxes: a left click never answers one** (it was A = YES anywhere, also on boxes that sell, delete or quit). The boxes are known by their scene's
-    class (kQuestions in forza3_ui_scenes.cpp). Enter / A answers, Escape / B or a right click goes back. msgbox1 (PC, tests/input/mouse_msgbox.txt, the title's
-    QUIT question): clicks on its text, beside it and on YES left it open. The career's SELL question is in mouse_career.txt, not run yet (mcar3).
+  - **Message boxes: a left click never answers a question** (it was A = YES anywhere, also on boxes that sell, delete or quit). The boxes are known by their
+    scene's class (kQuestions in forza3_ui_scenes.cpp). Enter / A answers, Escape / B or a right click goes back.
+    **A box with OK as its only answer is closed by a click anywhere**: B and a right click do nothing on it, so without that the mouse alone couldn't get past it.
+    The boxes keep their answers: CPopupMsgBox {button, answer} pairs at +352, their number at +384; CPopupGeneralMsgBox its message's list (+184 -> +36 / +40,
+    44 bytes each, the button first). The other classes in the list always count as a question.
+    Run on the Deck, 2026-12-22: the title's QUIT (YES / CANCEL / NO, mmsg1d) and the race's RESTART (YES / NO, mrst2d) stay open after clicks on the text and
+    beside it, QUIT also on YES, a right click goes back; "You can't sell the car you are in" (OK, mcar4d) closes. PC: QUIT (msgbox1). Not run: selling another
+    car, deleting, saving over, uploads.
     Clicks on the prompts themselves: later; B and X move with the length of the texts, so their places have to come from the game.
   - PC SETTINGS keeps 12 rows for 7 shown; presses stop when one moves the focus away (a wrap) or twice not
     nearer, so a hidden row is not chased.

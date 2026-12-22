@@ -63,7 +63,7 @@ constexpr uint32_t kPreRace = 0x820294C4;    // CPreRace
 constexpr uint32_t kHudScenes[] = {kHud, kReplayHud, kRaceHints};
 
 // Questions that A answers, some of which sell, delete, overwrite, quit or upload. A left click anywhere used to be
-// their YES; now only Enter / A is (forza3_keys.cpp).
+// their YES; now only Enter / A is (forza3_keys.cpp). A box with one answer isn't a question: a click closes it.
 constexpr uint32_t kQuestions[] = {
     0x8201BD74,  // CPopupMsgBox
     0x8201BDFC,  // CPopupCalendarMsgBox
@@ -74,6 +74,26 @@ constexpr uint32_t kQuestions[] = {
     0x8201B494, 0x8201D09C,  // CPopupUploadWMVConfirm, CPopupUploadWMV
     0x8201CA74, 0x8201C9EC, 0x8201C7CC, 0x8201C854, 0x8201C964,  // layer group, livery, photo, replay, tuning upload
 };
+
+uint32_t Load32(const uint8_t* base, uint32_t a) {
+  return __builtin_bswap32(*reinterpret_cast<const uint32_t*>(base + a));
+}
+
+// A message box with A (OK) as its only answer. The answers: CPopupMsgBox and its calendar version keep {button, answer}
+// pairs at +352 and their number at +384 (sub_823CBE28); CPopupGeneralMsgBox reads its message's list (scene +184: first
+// +36, end +40, 44 bytes each, the button first, 0 = A; sub_823BDBC8). The other classes: always a question.
+bool OnlyOk(const uint8_t* base, uint32_t scene, uint32_t vtable) {
+  if (vtable == 0x8201BD74 || vtable == 0x8201BDFC) {
+    return Load32(base, scene + 384) == 1 && Load32(base, scene + 352) == 0x40;  // the game's code for A
+  }
+  if (vtable == 0x8201AD94) {
+    const uint32_t message = Load32(base, scene + 184);
+    if (!message) return false;
+    const uint32_t first = Load32(base, message + 36), end = Load32(base, message + 40);
+    return first && end - first == 44 && Load32(base, first) == 0;
+  }
+  return false;
+}
 
 std::mutex g_mutex;
 std::set<uint32_t> g_frame;  // vtables of the scenes drawn so far this frame
@@ -175,7 +195,7 @@ REX_HOOK_RAW(sub_826FF8B0) {
     }
     g_frame.insert(vtable);
     for (uint32_t v : kQuestions) {
-      if (v == vtable) forza3::NoteQuestionBox();
+      if (v == vtable && !OnlyOk(base, scene, vtable)) forza3::NoteQuestionBox();
     }
     hidden = forza3::HidesPauseScene(vtable);  // a pause menu of ours is up instead
   }
