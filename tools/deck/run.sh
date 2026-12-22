@@ -37,7 +37,10 @@ echo "run $NAME: $(date +%T)"
 rm -f "runs/$NAME.mon.txt"
 # NO_MONITOR=1: skip the thread monitor (its /proc reads every few s can stall the game).
 [ -z "${NO_MONITOR:-}" ] && bash tools/deck/monitor.sh "runs/$NAME.mon.txt" 4 &
-"$PROTON" run "$PKG/forza3.exe" "${ARGS[@]}" "$@" > "runs/$NAME.proton.txt" 2>&1
+# No vibration in any test run on the Deck (owner, ORDER.md 2026-12-21). Last on the command line, so that nothing before
+# it turns it on again. The game's default and the player's setting are not touched: a normal start doesn't come here.
+QUIET=(--hid_rumble_enabled=false --hid_trigger_effect=off)
+"$PROTON" run "$PKG/forza3.exe" "${ARGS[@]}" "$@" "${QUIET[@]}" > "runs/$NAME.proton.txt" 2>&1
 echo "exit $? at $(date +%T)"
 LOG=$(ls -1t logs/*.log 2>/dev/null | head -1)
 [ -n "$LOG" ] && cp "$LOG" "runs/$NAME.log" && echo "log: runs/$NAME.log"

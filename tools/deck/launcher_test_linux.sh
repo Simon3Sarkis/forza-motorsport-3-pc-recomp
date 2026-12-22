@@ -24,11 +24,11 @@ S
 cd /tmp
 env -u APPIMAGE DISPLAY="${DISPLAY:-:0}" RECOMPLAUNCHER=1 RECOMPLAUNCHER_DATA="$I/recompdata" RECOMPLAUNCHER_MODE=desktop \
   "$I/AppRun" --game_data_root="$GAME" --input_script="$T/boot.txt" \
-  --input_script_snap_dir="$I/recompdata/snaps" > "$T/run1.out" 2>&1
+  --input_script_snap_dir="$I/recompdata/snaps" --hid_rumble_enabled=false > "$T/run1.out" 2>&1
 echo "run 1 exit $?"
 printf "game_data_root = '%s'\n" "$GAME" > "$I/recompdata/forza3.user.toml"
 env -u APPIMAGE DISPLAY="${DISPLAY:-:0}" RECOMPLAUNCHER=1 RECOMPLAUNCHER_DATA="$I/recompdata" RECOMPLAUNCHER_MODE=desktop \
-  "$I/AppRun" > "$T/run2.out" 2>&1 &
+  "$I/AppRun" --hid_rumble_enabled=false > "$T/run2.out" 2>&1 &
 P=$!; sleep "$SECS"
 G=$(pgrep -P "$P" -x forza3 || echo "$P"); kill "$G" "$P" 2>/dev/null; sleep 3; kill -9 "$G" "$P" 2>/dev/null
 echo "run 2 stopped (pid $G)"

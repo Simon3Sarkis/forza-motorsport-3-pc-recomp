@@ -32,8 +32,11 @@ rm -f "runs/$NAME.mon.txt"
 [ -z "${NO_MONITOR:-}" ] && bash tools/deck/monitor.sh "runs/$NAME.mon.txt" 4 &
 # PIN_CP=1: give the GPU command thread a core of its own once the race starts.
 [ -n "${PIN_CP:-}" ] && bash tools/deck/pin_threads.sh race > "runs/$NAME.pin.txt" 2>&1 &
+# No vibration in any test run on the Deck (owner, ORDER.md 2026-12-21). Last on the command line, so that nothing before
+# it turns it on again. The game's default and the player's setting are not touched: a normal start doesn't come here.
+QUIET=(--hid_rumble_enabled=false --hid_trigger_effect=off)
 START=$(date +%s)
-"$PKG/forza3" "${ARGS[@]}" "$@" > "runs/$NAME.stdout.txt" 2>&1
+"$PKG/forza3" "${ARGS[@]}" "$@" "${QUIET[@]}" > "runs/$NAME.stdout.txt" 2>&1
 echo "exit $? at $(date +%T)"
 LOG=$(find "$PKG" "$PKG/userdata-$NAME" -maxdepth 2 -name "*.log" -newermt "@$START" 2>/dev/null | grep -v "/runs/" | head -1)
 [ -n "$LOG" ] && cp "$LOG" "runs/$NAME.log" && echo "log: runs/$NAME.log ($LOG)"
