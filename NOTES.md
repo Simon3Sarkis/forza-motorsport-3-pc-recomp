@@ -1624,6 +1624,7 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
   360 is 0.03 s from the shipped 60 and 0.08 s (0.4 %) from the console. Even steps at 60 were nearer the console in two runs and the same as shipped
   in the third: not shown to be better, so 60 stays as shipped.
   FPS at 720p: 179 / 233 with 360, 223 / 212 with 480. The runs differ too much for a fine comparison; no sign that 360 costs frames.
+- **The hold in menus** (mcap, tests/input/menu_cap.txt, title menu, 720p): 180 FPS held, 360 with `forza3_unlocked_menus`, 179 held again.
 - **Why 480 is slower is open.** Guess: the car steps. ceil(step x 359) gives 6 steps of 2.78 ms at the console's 60 and one of 2.78 ms at 360,
   shorter ones at 480. But 120 FPS had the right speed with shorter steps too (17 December), so that isn't the whole of it.
 - h_60s (60 FPS, one update a frame, even steps) lost 0.4 % of the race clock: the 16 / 17 ms path drops the carry. Not a shipped combination.
@@ -1685,7 +1686,7 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
 - Windows stays at -1: a short sleep there takes about 0.5 ms (Top Spin 3's slowdown on the RTX 4090).
 - **Not run yet:** the default itself (a new Linux package without the switch on the command line), and a cold first boot with it.
 
-### Submission thread (SDK 613f693b, `vulkan_submit_thread`; on for Linux since 2026-12-22, off on Windows)
+### Submission thread (SDK 613f693b, `vulkan_submit_thread`; on since 2026-12-22)
 - Recording the Vulkan command buffer and vkQueueSubmit move from the command thread to "GPU Submit". Deck, native, deck_e21, 2026-12-21 18:21-19:30:
   | Race | FPS | Command thread | Power | Frames over 18 ms | p99 |
   |---|---|---|---|---|---|
@@ -1700,7 +1701,9 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
 - Windows, 4K: no gain without the texture switch. With it on, off / on / off / on in one race: 119 / 195 / 194 / 210 (sw4k) and 162 / 219 / 193 /
   145 FPS (sw4k2): what is in view moves the number more than the switch does.
 - **Windows, 4K, the same picture every frame** (sp4k, tests/input/submit_paused.txt, 3140 draws a frame, texture switch on), off / on four times over:
-  125 / 153, 120 / 136, 111 / 143, 116 / 150 FPS: +23 % on average, p99 shorter in every pair. So "no gain at 4K" above was the test's fault. 720p: queued.
+  125 / 153, 120 / 136, 111 / 143, 116 / 150 FPS: +23 % on average, p99 shorter in every pair. So "no gain at 4K" above was the test's fault. At 720p (sp720):
+  159 / 183, 158 / 181, 154 / 187, 147 / 181 FPS: +19 %, p99 shorter in every pair.
+  Pictures, off / on (mouse_e, mouse_f: title to the race start, 26 pictures): the same but for the moment of a fade or a camera move, by eye.
 - Both cold runs missed the script's title presses and raced at Ladera instead of Sunset Peninsula: compare them with each other only.
 - **Not run yet:** Windows; a race with split screen; a settings change that rebuilds the GPU context while it is on.
 - These runs also confirm the fence pause's default without the switch on the command line, warm and cold.

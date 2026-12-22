@@ -182,14 +182,12 @@ class Forza3App : public rex::ReXApp {
     if (forza3::ApplyWideScreenSettings() && runtime() && runtime()->graphics_system()) {
       runtime()->graphics_system()->RequestContextReset();
     }
-#if REX_PLATFORM_LINUX
     // Recording and submitting on a thread of its own: Deck command thread 13.8 -> 12.5 ms, 11.0 -> 10.6 W, fewer late
-    // frames (NOTES "Submission thread"). Windows: not decided. A value set here outranks the player's settings, so only
-    // if neither they nor the command line said anything.
+    // frames; RTX 4090, one paused picture: 154 -> 183 FPS at 720p, 118 -> 146 at 4K (NOTES "Submission thread"). A value
+    // set here outranks the player's settings, so only if neither they nor the command line said anything.
     if (rex::cvar::GetFlagSource("vulkan_submit_thread") == rex::cvar::Source::kDefault) {
       rex::cvar::SetFlagByName("vulkan_submit_thread", "true");
     }
-#endif
     forza3::StartStallSampler(runtime());
     // RecompLauncher's controller hint: the prompts start as that pad's (until another device is used).
     if (const char* pad = std::getenv("RECOMPLAUNCHER_PAD"); pad && UnderRecompLauncher() &&
