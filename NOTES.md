@@ -1623,6 +1623,20 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
 - Windows stays at -1: a short sleep there takes about 0.5 ms (Top Spin 3's slowdown on the RTX 4090).
 - **Not run yet:** the default itself (a new Linux package without the switch on the command line), and a cold first boot with it.
 
+### Submission thread (SDK 613f693b, `vulkan_submit_thread`, off)
+- Recording the Vulkan command buffer and vkQueueSubmit move from the command thread to "GPU Submit". Deck, native, deck_e21, 2026-12-21 18:21-19:30:
+  | Race | FPS | Command thread | Power | Frames over 18 ms | p99 |
+  |---|---|---|---|---|---|
+  | off (sub_def1-3) | 59.7 / 59.6 / 59.6 | 14.0 / 13.7 / 13.8 ms | 11.2 / 10.9 / 11.0 W | 19 / 52 / 60 | 17.8 / 19.3 / 19.1 ms |
+  | on (sub_on1-3) | 59.8 / 59.8 / 59.7 | 12.9 / 12.2 / 12.3 ms | 11.1 / 10.3 / 10.3 W | 10 / 13 / 25 | 17.7 / 17.8 / 17.9 ms |
+  | cold, off (sub_cold_def) | 59.6 | 13.9 ms | 10.6 W | 42 | 19.1 ms |
+  | cold, on (sub_cold_on) | 59.7 | 12.3 ms | 9.7 W | 36 | 18.6 ms |
+- Pictures: menus the same but for up to 0.7 % of the pixels in the animated ones (as between two runs with it off); race and
+  cold boot by eye: no fault. The same warnings in the log. Cold: 0 pipelines built in the race, both ways.
+- Both cold runs missed the script's title presses and raced at Ladera instead of Sunset Peninsula: compare them with each other only.
+- **Not run yet:** Windows; a race with split screen; a settings change that rebuilds the GPU context while it is on.
+- These runs also confirm the fence pause's default without the switch on the command line, warm and cold.
+
 ### Pause menu map (for a design; nothing built)
 **In.** `CHud` input (sub_823650C0, vtable 8201BC44 +36) and `CTelemetryHud` (sub_823F4C38) open screen **95** through the menu manager
 (sub_827017E8, vtable +64) on START, or when the session is already paused. `CPauseMenu` (82027F64) pauses as it is set up

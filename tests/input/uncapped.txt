@@ -12,10 +12,13 @@
 110000 press A 150
 116000 press A 150
 124000 trigger R 0.3 40000
+# The frame log starts here (uncapped menus draw thousands of frames a second and would use it up).
+126500 set debug_log_frame_timing 100000
 127000 log phase: race
 129000 snap clk0
 139000 snap clk1
 149000 snap clk2
 159000 snap clk3
 160000 log phase: end
+160000 set debug_log_frame_timing 0
 161000 quit

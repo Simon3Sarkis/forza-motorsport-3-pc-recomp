@@ -15,7 +15,9 @@ $bin = Join-Path $root 'out\build\win-amd64-relwithdebinfo'
 $scriptPath = (Resolve-Path $Script).Path
 if (-not $Name) { $Name = [IO.Path]::GetFileNameWithoutExtension($scriptPath) + '_' + (Get-Date -Format 'HHmmss') }
 
-if (Get-Process forza3 -ErrorAction SilentlyContinue) { throw 'forza3 is already running' }
+# A game that has just quit can stay in the list for some seconds while Windows takes it down.
+for ($i = 0; $i -lt 30 -and (Get-Process forza3 -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
+if (Get-Process forza3 -ErrorAction SilentlyContinue | Where-Object { -not $_.HasExited }) { throw 'forza3 is already running' }
 # Same staging as iterate.ps1: runtime DLLs, config, game junction.
 Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | Copy-Item -Destination $bin -Force
 Copy-Item (Join-Path $root 'config\forza3.runtime.toml') (Join-Path $bin 'forza3.toml') -Force

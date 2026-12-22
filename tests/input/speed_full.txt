@@ -1,0 +1,31 @@
+# Same acceleration at every frame rate? From the owner's save, full gas on the straight, a snap every second:
+# compare speed (MPH), race clock and place between runs at 60 and at other rates.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+123500 log phase: race
+124000 trigger R 1.0 14000
+124000 snap s00
+125000 snap s01
+126000 snap s02
+127000 snap s03
+128000 snap s04
+129000 snap s05
+130000 snap s06
+131000 snap s07
+132000 snap s08
+133000 snap s09
+134000 snap s10
+135000 snap s11
+136000 snap s12
+137000 snap s13
+138500 log phase: end
+139500 quit

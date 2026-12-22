@@ -64,11 +64,10 @@ c. **Stray team-profile debug hooks.** Done without a switch (behaviour unchange
    directly, not looked up by name, in `TextureCache::DebugIsTeamProfileBackgroundTexture`
    (src/graphics/pipeline/texture/cache.cpp). The other call sites were already gated by a cheap cvar.
 d. **A pause in the render thread's fence spin.** DONE 2026-12-21: 100 us on Linux, Deck race 13.5 -> 11.1 W at the same FPS (NOTES "Deck power: the GPU wait"). Forza switch
-   `forza3_fence_wait_pause_us` (default -1 = stock spin; 0 = yield; N = sleep N µs).
+   `forza3_fence_wait_pause_us` (-1 = stock spin, the Windows default; 0 = yield; N = sleep N µs; Linux default 100).
    - **Code:** `src/forza3_fence_wait.cpp`, a REX_HOOK_RAW on sub_824AAA68.
    - **Goal:** less CPU power, so a higher GPU clock under the APU limit.
-   - **Next:** a Deck A/B of -1 against 0, then against 50. Watch FPS, % at 60 and W. Check the PC is still at
-     60 with it on.
+   - **Next:** the new Linux package without the switch on the command line, and a cold first boot with it.
 
 **How to measure on the Deck.**
 - **Lock and routine:** take `F:\Xbox 360 Recomps\_shared\locks\deck.lock` (one line: who, what, time), and

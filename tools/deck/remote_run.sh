@@ -16,14 +16,14 @@ EXTRA=$(printf ' %q' "$@")
 SAVE_ENV=""
 [ "${SAVE:-}" = "1" ] && SAVE_ENV="-E SAVE=\$HOME/forza3/save_fresh_profile"
 # Before every run: nobody else's game or build on the Deck, and no forza3 either (it may be the owner's). Two games
-# at once ran it out of graphics memory (2026-12-21). Waits up to 30 minutes, then gives up (75). The [x] keeps pgrep
-# from finding this very command.
-BUSY='[S]uperOdyssey|[f]ifastreet|[f]orza3( |$)|[t]opspin|[k]nights|[g]raw|[c]lang|[c]c1plus'
+# at once ran it out of graphics memory (2026-12-21). Waits up to 30 minutes, then gives up (75). By program name
+# (15 characters at most), not by command line: a helper script that only mentions a game isn't one.
+BUSY='^(SuperOdyssey|fifastreet|forza3(\.exe)?$|topspin|knights|graw|clang|cc1plus|ld\.lld)'
 for i in $(seq 1 121); do
-  other=$(ssh "$DECK" "pgrep -af '$BUSY'" || [ $? -eq 1 ])
+  other=$(ssh "$DECK" 'ps -eo comm= ' | grep -E "$BUSY" | sort -u | tr '\n' ' ')
   [ -z "$other" ] && break
   [ "$i" -eq 121 ] && { echo "the Deck is busy: $other"; exit 75; }
-  [ "$i" -eq 1 ] && echo "waiting for the Deck: $(echo "$other" | head -1 | cut -c1-120)"
+  [ "$i" -eq 1 ] && echo "waiting for the Deck: $other"
   sleep 15
 done
 # Leftover wineserver/winedevice/xalia from the previous run in our own prefix keep ~50% of a core busy
@@ -34,7 +34,7 @@ ssh "$DECK" "cd ~/$DEST && rm -rf userdata-$NAME snaps/$NAME && \
     -E DISPLAY=:0 -E XDG_RUNTIME_DIR=/run/user/\$(id -u) $SAVE_ENV ${CACHE_ROOT:+-E CACHE_ROOT=$CACHE_ROOT} ${RUN_ENV:+-E $RUN_ENV} \
     bash -c 'tools/deck/${RUN:-run.sh} $NAME $SCRIPT$EXTRA > runs/$NAME.out 2>&1' >/dev/null && \
   for i in \$(seq 1 200); do systemctl --user is-active -q fs3-$NAME || break; \
-    o=\$(pgrep -af '[S]uperOdyssey|[f]ifastreet|[t]opspin|[k]nights|[g]raw|[c]lang|[c]c1plus' | head -1 | cut -c1-100); \
+    o=\$(ps -eo comm= | grep -E '^(SuperOdyssey|fifastreet|topspin|knights|graw|clang|cc1plus|ld.lld)' | sort -u | tr '\\n' ' '); \
     [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; sleep 3; done; \
   cat runs/$NAME.out"
 mkdir -p work/runs "work/snaps/$NAME"
