@@ -1,0 +1,23 @@
+# Keyboard only: PAINT CAR, a colour, M (START) = SAVE; its prompt shows M. after_intro1 (a copy).
+# Flags: --forza3_debug_log_keys=true --forza3_debug_log_scenes=true
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++1200 key Return 120
++0 waitset forza3_debug_scene 8201D24C 30000
++4000 key Down 100
++500 key Down 100
++500 key Down 100
++500 key Return 120
++3000 key Return 120
++5000 key Return 120
++4500 key Right 100
++700 key Right 100
++700 key Return 120
++4000 snap painted
++300 key M 120
++4000 snap save_menu
++300 key Escape 120
++2500 snap back
++500 quit

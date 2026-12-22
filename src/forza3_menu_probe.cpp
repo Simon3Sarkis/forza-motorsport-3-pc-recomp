@@ -265,6 +265,7 @@ void MenuProbeNote(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t obj)
   Note(ctx, base, fn, obj);
   NoteLayout(ctx, base, obj);
 }
+void GridProbeNote(PPCContext& ctx, uint8_t* base, uint32_t grid) { NoteLayout(ctx, base, grid); }
 }  // namespace forza3
 
 #define FORZA3_PROBE(fn)                     \
@@ -295,11 +296,7 @@ FORZA3_PROBE(sub_82435CB8)
 FORZA3_PROBE(sub_82435430)
 FORZA3_PROBE(sub_82434BF8)
 
-// The grid's and the spinner's input calls (vt+28, as sub_82423880 is the list's).
-REX_HOOK_RAW(sub_8242E050) {
-  NoteLayout(ctx, base, ctx.r3.u32);
-  __imp__sub_8242E050(ctx, base);
-}
+// The spinner's input call (vt+28, as sub_82423880 is the list's; the grid's is hooked in forza3_menu_mouse.cpp too).
 REX_HOOK_RAW(sub_8243CDE0) {
   NoteLayout(ctx, base, ctx.r3.u32);
   __imp__sub_8243CDE0(ctx, base);

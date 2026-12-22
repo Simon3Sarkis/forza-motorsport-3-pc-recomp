@@ -8,7 +8,7 @@
 // bindings and presses the menu buttons itself:
 //   arrows / WASD -> d-pad, Return / Space -> A, Escape / Backspace / right click -> B,
 //   Q / PageUp -> LB, E / PageDown -> RB (the game's page tabs), F -> X (APPLY on PC SETTINGS pages, as
-//   the SDK's settings menu), wheel -> d-pad up / down, left click -> A. Pointing at a row of a menu list
+//   the SDK's settings menu), M -> START (SAVE when painting; Escape, its driving key, goes back here), wheel -> d-pad up / down, left click -> A. Pointing at a row of a menu list
 //   moves the focus there with d-pad presses (forza3_menu_mouse.cpp, switch forza3_mouse_rows); a click on
 //   another row waits for the focus to get there, then picks it.
 // With no menu scene drawn at all (the intro and other movies), Return / Space / Escape press START instead
@@ -85,6 +85,7 @@ constexpr MenuKey kMenuKeys[] = {
     {"PageUp", X_INPUT_GAMEPAD_LEFT_SHOULDER}, {"E", X_INPUT_GAMEPAD_RIGHT_SHOULDER},
     {"PageDown", X_INPUT_GAMEPAD_RIGHT_SHOULDER}, {"WheelUp", X_INPUT_GAMEPAD_DPAD_UP},
     {"WheelDown", X_INPUT_GAMEPAD_DPAD_DOWN}, {"F", X_INPUT_GAMEPAD_X},
+    {"M", X_INPUT_GAMEPAD_START},
     {"LMB", X_INPUT_GAMEPAD_A},
 };
 
@@ -135,23 +136,25 @@ void Loop() {
   float last_px = -1, last_py = -1;
   uint32_t last_list = 0;
   int target = -1, steps = 0, focus_at_pulse = -1, stuck = 0;
-  bool sideways = false;
+  bool sideways = false, direct = false;
   // In a list whose items slide under the pointer, the item pointed at has moved to the middle: the pointer means
   // that one until it has itself moved half an item on.
   bool anchored = false, anchor_reached = false;
   double anchor_x = 0, anchor_y = 0;
+  uint16_t pulse = 0;
+  int64_t pulse_until = 0, next_pulse = 0, click_until = 0;
   auto go_to = [&](const PointedItem& p, float x, float y, float a) {
     target = p.index;
     steps = 0;
     stuck = 0;
     sideways = p.sideways;
+    direct = p.direct;
+    if (direct) next_pulse = 0;
     anchored = p.slides;
     anchor_reached = true;
     MenuUnits(x, y, a, &anchor_x, &anchor_y);
   };
   CursorState cursor;
-  uint16_t pulse = 0;
-  int64_t pulse_until = 0, next_pulse = 0, click_until = 0;
   bool click_pending = false;
   while (true) {
     const bool on = REXCVAR_GET(forza3_keyboard_menus) && REXCVAR_GET(mnk_mode);
@@ -218,9 +221,12 @@ void Loop() {
         float cx = 0, cy = 0, ca = 0;
         down = mnk::PointerInWindow(&cx, &cy, &ca);
         if (down && menus && QuestionBoxUp()) {
-          // Its answers are Enter / A and Escape / B (a right click too), never a click just anywhere.
-          if (REXCVAR_GET(forza3_debug_log_keys)) REXLOG_INFO("keys: click on a message box, not an answer");
-          ignore[i] = true;  // until it is let go
+          // A click on one of its prompts presses that button, a click anywhere else nothing.
+          pressed[i] = pointing ? PromptUnderPointer(cx, cy, ca) : uint16_t(0);
+          if (REXCVAR_GET(forza3_debug_log_keys)) {
+            REXLOG_INFO("keys: click on a message box, button {:04X} (prompts{})", pressed[i], PromptsDescription());
+          }
+          if (!pressed[i]) ignore[i] = true;  // until it is let go
         } else if (down && pointing) {
           // On another item than the focused one: go there first, then pick it. On none of a menu's items: nothing.
           // On a screen without a list ("press START") a click goes on.
@@ -297,9 +303,14 @@ void Loop() {
       }
       if (target >= 0 && now >= next_pulse) {
         focus_at_pulse = focus;
-        pulse = target > focus ? (sideways ? X_INPUT_GAMEPAD_DPAD_RIGHT : X_INPUT_GAMEPAD_DPAD_DOWN)
-                               : (sideways ? X_INPUT_GAMEPAD_DPAD_LEFT : X_INPUT_GAMEPAD_DPAD_UP);
-        pulse_until = now + 40;
+        if (direct) {
+          RequestFocus(list, target);  // a grid goes there at once; asked again until it has
+          stuck = 0;
+        } else {
+          pulse = target > focus ? (sideways ? X_INPUT_GAMEPAD_DPAD_RIGHT : X_INPUT_GAMEPAD_DPAD_DOWN)
+                                 : (sideways ? X_INPUT_GAMEPAD_DPAD_LEFT : X_INPUT_GAMEPAD_DPAD_UP);
+          pulse_until = now + 40;
+        }
         next_pulse = now + 100;
         ++steps;
       }

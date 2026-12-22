@@ -92,7 +92,7 @@ const std::vector<CvarRow>& CvarRows() {
                  {{"Console", "false"}, {"Full rate", "true"}}});
     r.push_back({kButtonsAndKeys, "mnk_mode", "Keyboard controls",
                  "Drive with the keyboard (the keys below), next to any controller. In the menus the arrows "
-                 "or WASD move, Return or Space picks, Escape or Backspace goes back and Q / E change pages.",
+                 "or WASD move, Return or Space picks, Escape or Backspace goes back, Q / E change pages, M is START.",
                  off_on, false, false, "true"});
     r.push_back({kButtonsAndKeys, "mnk_steer_ramp_ms", "Keyboard steering",
                  "How the steering keys turn the wheel: at once (full lock while a key is down), or over a "

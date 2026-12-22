@@ -17,17 +17,25 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <map>
 #include <mutex>
+#include <string>
+#include <vector>
 
 #include <fmt/format.h>
 #include <rex/cvar.h>
 #include <rex/hook.h>
+#include <rex/input/input.h>
 #include <rex/logging.h>
 #include <rex/ppc/func.h>
 #include <rex/runtime.h>
 
 #include "generated/default/forza3_init.h"
 
+REXCVAR_DEFINE_INT32(forza3_debug_prompt_fault, 0, "Forza 3/Debug",
+                     "Makes the places read for a question's prompts wrong, to see that a click then does nothing: 1 = one can't be "
+                     "read, 2 = off the screen, 3 = over each other, 4 = not on one line, 5 = the same button twice, 6 = from right "
+                     "to left, 7 = one missing");
 REXCVAR_DEFINE_BOOL(forza3_mouse_rows, true, "Forza 3",
                     "With keyboard controls on, pointing at a row of a menu list moves the focus there (the "
                     "game's own up / down); off = the mouse only clicks, scrolls and goes back")
@@ -35,11 +43,13 @@ REXCVAR_DEFINE_BOOL(forza3_mouse_rows, true, "Forza 3",
 
 namespace forza3 {
 void MenuProbeNote(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t obj);  // forza3_menu_probe.cpp
+void GridProbeNote(PPCContext& ctx, uint8_t* base, uint32_t grid);
 
 namespace {
 constexpr uint32_t kListVt = 0x8202F4AC;
 constexpr uint32_t kTextItem = 0x820199E4, kSpinnerItem = 0x820330D4;
 constexpr int kMaxItems = 32;
+constexpr uint32_t kEventCell = 0x8201A37C;  // CEventGridItem
 
 struct Item {
   int index = -1;  // in the whole list, as the list's focus
@@ -55,6 +65,29 @@ struct FocusedList {
 };
 std::mutex g_mutex;
 FocusedList g_list;
+
+// The event list (CGridControl, vtable 820308DC): cells in lines of +120 (there: columns of 10, numbered downwards), the first one's
+// item at +118, the focus at +110, the cells' controls in the vector at +28C. A cell's point is its middle; the groups of columns lie
+// further apart, so each place is read. Guest thread, but for the copy under g_mutex.
+struct Grid {
+  uint32_t grid = 0;
+  int focus = -1, total = 0;
+  double half_w = 0, half_h = 0;
+  std::vector<Item> items;
+  int64_t seen_ms = 0, read_ms = 0;
+};
+Grid g_grid;
+uint32_t g_go_grid = 0;  // RequestFocus
+int g_go_item = -1;
+
+// A question's prompts: the help bar's (below).
+struct Prompt {
+  double left = 0, top = 0, right = 0, bottom = 0;
+  uint16_t button = 0;
+};
+std::vector<Prompt> g_prompts;
+const char* g_no_prompts = "";  // why there are none
+std::map<uint32_t, std::pair<uint32_t, uint32_t>> g_bars;  // scene -> its help bar and that one's vtable
 
 // Where an item's box lies around its node's point, from the focus bars in snaps (ml_free, mp7, pr1). False for a
 // layout not measured: nothing there is pointed at.
@@ -83,6 +116,10 @@ bool ItemBox(uint32_t vt, bool sideways, double list_x, double x, double y, doub
   }
   if (vt == kSpinnerItem) {  // ASSISTS & DIFFICULTY: 143..863 x 209..239 for 536, 224 once it has opened (mouse_d)
     *box = {box->index, x - 393.0, y - pitch / 2.0, x + 327.0, y + pitch / 2.0};
+    return true;
+  }
+  if (std::fabs(list_x - 708.0) < 3.0) {  // CAR LIST (MY CARS, X): 170..1051 x 282..312 for 725, 296 once it has opened (clist1)
+    *box = {box->index, x - 555.0, y - pitch / 2.0, x + 326.0, y + pitch / 2.0};
     return true;
   }
   if (std::fabs(list_x - 606.0) < 3.0) {  // SELECT AN ACTION (MY CARS): 267..951 x 228..258 for 606 and y 242 (mcar1)
@@ -148,6 +185,21 @@ void MenuUnits(float x, float y, float aspect, double* mx, double* my) {
 PointedItem MenuItemUnderPointer(float x, float y, float aspect) {
   PointedItem p;
   std::lock_guard lock(g_mutex);
+  if (g_grid.grid && NowMs() - g_grid.seen_ms <= 150) {
+    p.hit = PointedItem::Hit::kNoItem;
+    p.focus = g_grid.focus;
+    p.direct = true;
+    double gx, gy;
+    MenuUnits(x, y, aspect, &gx, &gy);
+    for (const Item& b : g_grid.items) {
+      if (gx >= b.left && gx < b.right && gy >= b.top && gy < b.bottom) {
+        p.hit = PointedItem::Hit::kItem;
+        p.index = b.index;
+        break;
+      }
+    }
+    return p;
+  }
   const FocusedList& l = g_list;
   if (!l.list || NowMs() - l.seen_ms > 150) return p;
   p.hit = PointedItem::Hit::kNoItem;
@@ -169,21 +221,134 @@ PointedItem MenuItemUnderPointer(float x, float y, float aspect) {
 
 int MenuListFocus() {
   std::lock_guard lock(g_mutex);
+  if (g_grid.grid && NowMs() - g_grid.seen_ms <= 150) return g_grid.focus;
   return g_list.list && NowMs() - g_list.seen_ms <= 150 ? g_list.focus : -1;
 }
 uint32_t MenuListId() {
   std::lock_guard lock(g_mutex);
+  if (g_grid.grid && NowMs() - g_grid.seen_ms <= 150) return g_grid.grid;
   return g_list.list && NowMs() - g_list.seen_ms <= 150 ? g_list.list : 0;
 }
 
+void RequestFocus(uint32_t list, int item) {
+  std::lock_guard lock(g_mutex);
+  g_go_grid = list;
+  g_go_item = item;
+}
+
+// A wrong place could turn a click into the wrong answer, YES at worst. So all of them must be read and look like a line of prompts
+// (ProblemWith), or there are none and a click does nothing; `problem` says why.
+static const char* ProblemWith(const std::vector<Prompt>& prompts) {
+  unsigned seen = 0;
+  for (size_t i = 0; i < prompts.size(); ++i) {
+    const Prompt& p = prompts[i];
+    if (!(p.left >= 0.0 && p.right <= 1280.0 && p.top >= 0.0 && p.bottom <= 720.0)) return "off the screen";
+    if (seen & p.button) return "a button twice";
+    seen |= p.button;
+    if (i == 0) continue;
+    if (std::fabs(p.top - prompts[i - 1].top) > 2.0) return "not on one line";
+    if (p.left < prompts[i - 1].right) return "over each other";
+  }
+  return prompts.empty() ? "no prompts" : nullptr;
+}
+
+// The prompts of a scene's help bar ("A YES  B NO"). The bar (sub_82331AB0 gives it to its scene, hooked below) keeps the prompts'
+// texts in a choice widget (+124: 56-byte entries from (+32)+12, the button's number at +44: A, B, X, Y) and lays them out from left
+// to right (sub_8242F9D0) as controls in 52-byte entries from +118; a control's width is +100 - +FC + +104 (sub_8242F500).
+static std::vector<Prompt> ReadPrompts(PPCContext& ctx, uint8_t* base, uint32_t scene, const char** problem) {
+  constexpr uint16_t kButtons[] = {rex::input::X_INPUT_GAMEPAD_A, rex::input::X_INPUT_GAMEPAD_B, rex::input::X_INPUT_GAMEPAD_X,
+                                   rex::input::X_INPUT_GAMEPAD_Y};
+  std::vector<Prompt> prompts;
+  uint32_t bar = 0;
+  *problem = "no help bar";
+  {
+    std::lock_guard lock(g_mutex);
+    const auto it = g_bars.find(scene);
+    if (it == g_bars.end()) return prompts;
+    bar = it->second.first;
+    if (Load(base, bar) != it->second.second) return prompts;
+  }
+  const uint32_t widget = Load(base, bar + 0x124), first = Load(base, bar + 0x118), last = Load(base, bar + 0x11C);
+  *problem = "the help bar's lists";
+  if (!widget || !first || last <= first || (last - first) % 52 != 0 || last - first > 52 * 16) return prompts;
+  const uint32_t text = Load(base, widget + 44), text_end = Load(base, widget + 48);
+  if (!text || text_end <= text || (text_end - text) % 56 != 0) return prompts;
+  const uint32_t count = (text_end - text) / 56;
+  *problem = "fewer places than prompts";
+  if (count > (last - first) / 52) return prompts;
+  const int fault = REXCVAR_GET(forza3_debug_prompt_fault);
+  *problem = "a prompt can't be read";
+  auto f32 = [&](uint32_t a) {
+    const uint32_t v = Load(base, a);
+    float f;
+    std::memcpy(&f, &v, 4);
+    return double(f);
+  };
+  ReadNodeRect(ctx, base, bar);  // the first read of a call is a fallback
+  for (uint32_t i = 0; i < count; ++i) {
+    const uint32_t control = Load(base, first + 52 * i), number = Load(base, text + 56 * i + 44);
+    if (!control || number >= std::size(kButtons) || (fault == 1 && i + 1 == count)) return {};
+    const NodeRectangle r = ReadNodeRect(ctx, base, control);
+    const double width = f32(control + 0x100) - f32(control + 0xFC) + f32(control + 0x104);
+    if (!Valid(r.left) || !Valid(r.top) || !(width > 0.0 && width < 1000.0)) return {};
+    const double x = 640.0 + r.left, y = 360.0 - r.top;
+    prompts.push_back({x - 8.0, y - 18.0, x + width + 8.0, y + 18.0, kButtons[number]});  // 30 lie between two prompts
+  }
+  for (size_t i = 0; fault > 1 && i < prompts.size(); ++i) {
+    Prompt& p = prompts[i];
+    const double w = p.right - p.left;
+    if (fault == 2) p.left += 1100.0;
+    if (fault == 3 && i > 0) p.left = prompts[0].left + 10.0 * double(i);
+    if (fault == 4 && i > 0) p.top += 40.0, p.bottom += 40.0;
+    if (fault == 5) p.button = prompts[0].button;
+    if (fault == 6) p.left = 1280.0 - p.right;
+    p.right = p.left + w;
+  }
+  if (fault == 7) prompts.pop_back();
+  *problem = prompts.size() != count ? "a prompt is missing" : ProblemWith(prompts);
+  if (*problem) prompts.clear();
+  return prompts;
+}
+
 std::atomic<int64_t> g_question_ms{-10000};
-void NoteQuestionBox() { g_question_ms.store(NowMs(), std::memory_order_relaxed); }
+void NoteQuestionBox(PPCContext& ctx, uint8_t* base, uint32_t scene) {
+  std::vector<Prompt> prompts;
+  const char* problem = "forza3_mouse_rows is off";
+  if (REXCVAR_GET(forza3_mouse_rows)) prompts = ReadPrompts(ctx, base, scene, &problem);
+  g_question_ms.store(NowMs(), std::memory_order_relaxed);
+  std::lock_guard lock(g_mutex);
+  g_prompts = std::move(prompts);
+  g_no_prompts = problem ? problem : "";
+}
+
+uint16_t PromptUnderPointer(float x, float y, float aspect) {
+  double mx, my;
+  MenuUnits(x, y, aspect, &mx, &my);
+  std::lock_guard lock(g_mutex);
+  for (const Prompt& p : g_prompts) {
+    if (mx >= p.left && mx < p.right && my >= p.top && my < p.bottom) return p.button;
+  }
+  return 0;
+}
+
+std::string PromptsDescription() {
+  std::lock_guard lock(g_mutex);
+  std::string s;
+  for (const Prompt& p : g_prompts) {
+    s += fmt::format(" [{:04X} {:.0f}..{:.0f} x {:.0f}..{:.0f}]", p.button, p.left, p.right, p.top, p.bottom);
+  }
+  return s.empty() ? fmt::format(" none: {}", g_no_prompts) : s;
+}
 bool QuestionBoxUp() { return NowMs() - g_question_ms.load(std::memory_order_relaxed) <= 150; }
 
 std::string MenuListDescription() {
   FocusedList l;
   {
     std::lock_guard lock(g_mutex);
+    if (g_grid.grid && NowMs() - g_grid.seen_ms <= 150) {
+      return fmt::format("grid {:08X}, {} of {} items known, focus {}, cells {:.1f} x {:.1f}", g_grid.grid, g_grid.items.size(),
+                         g_grid.total, g_grid.focus, g_grid.half_w * 2, g_grid.half_h * 2);
+    }
     l = g_list;
   }
   return fmt::format("list {:08X} at {:.0f} {:.0f}, {} of {} items known, focus {}, {}{}, first at {:.0f} {:.0f}, {} ms ago",
@@ -271,6 +436,118 @@ REX_HOOK_RAW(sub_82423880) {
   MenuProbeNote(ctx, base, "sub_82423880", list);
   NoteList(ctx, base, list);
   __imp__sub_82423880(ctx, base);
+}
+
+namespace {
+// Notes a grid of event cells, and takes its focus to the item asked for (RequestFocus).
+void NoteGrid(PPCContext& ctx, uint8_t* base, uint32_t grid) {
+  if (!REXCVAR_GET(forza3_mouse_rows) || !grid) return;
+  const uint32_t begin = Load(base, grid + 0x28C), end = Load(base, grid + 0x290);
+  if (!begin || end <= begin || end - begin > 4 * 512) return;
+  const uint32_t cell = Load(base, begin);
+  if (!cell || Load(base, cell) != kEventCell) return;  // other grids: not measured
+  const int count = int((end - begin) / 4), line = int32_t(Load(base, grid + 0x120)), first = int32_t(Load(base, grid + 0x118));
+  if (line <= 0 || first < 0) return;
+  int total = 0;
+  if (const uint32_t source = Load(base, grid + 0x40)) {
+    PPCContext c = ctx;
+    c.r1.u64 = (ctx.r1.u32 - 0x100) & ~0xFu;
+    c.r3.u64 = source;
+    c.r4.u64 = 0;
+    c.lr = 0;
+    rex::runtime::ResolveIndirectFunction(Load(base, Load(base, source) + 4))(c, base);
+    total = c.r3.s32;
+  }
+  int go = -1;
+  {
+    std::lock_guard lock(g_mutex);
+    if (g_go_grid == grid) go = g_go_item;
+    g_go_grid = 0;
+  }
+  if (go >= first && go - first < count && go < total && go != int32_t(Load(base, grid + 0x110))) {
+    // As the grid's own moves do (sub_8242D5A0 ...): the old cell's highlight off, the new one's on, the screen told. No scrolling.
+    PPCContext c = ctx;
+    c.r1.u64 = (ctx.r1.u32 - 0x100) & ~0xFu;
+    c.r3.u64 = grid;
+    c.r4.u64 = uint32_t(go);
+    c.r5.u64 = 0;
+    c.lr = 0;
+    sub_8242D408(c, base);
+  }
+  // The cells stay where they are; their places are read again every quarter of a second (each read is a handful of calls).
+  const int64_t now = NowMs();
+  std::vector<Item> items;
+  double half_w = 0, half_h = 0;
+  const bool read = g_grid.grid != grid || now - g_grid.read_ms > 250 || now - g_grid.seen_ms > 150;
+  if (read) {
+    ReadNodeRect(ctx, base, grid);  // the first read of a call is a fallback
+    std::vector<Item> points;
+    for (int i = 0; i < count && first + i < total; ++i) {
+      const uint32_t item = Load(base, begin + 4 * i);
+      if (!item) continue;
+      const NodeRectangle r = ReadNodeRect(ctx, base, item);
+      if (!Valid(r.left) || !Valid(r.top)) continue;
+      Item p;
+      p.index = first + i;
+      p.left = 640.0 + r.left;
+      p.top = 360.0 - r.top;
+      points.push_back(p);
+    }
+    // A cell's size: the smallest step to another one, across and down.
+    double step_x = 0, step_y = 0;
+    for (size_t i = 0; i < points.size(); ++i) {
+      for (size_t k : {i + 1, i + size_t(line)}) {
+        if (k >= points.size()) continue;
+        const double dx = std::fabs(points[k].left - points[i].left), dy = std::fabs(points[k].top - points[i].top);
+        if (dx > 4.0 && dy < 1.0 && (step_x == 0 || dx < step_x)) step_x = dx;
+        if (dy > 4.0 && dx < 1.0 && (step_y == 0 || dy < step_y)) step_y = dy;
+      }
+    }
+    if (step_x > 0 && step_y > 0) {
+      half_w = step_x / 2.0;
+      half_h = step_y / 2.0;
+      for (Item& p : points) {
+        const double x = p.left, y = p.top;
+        p.left = x - half_w;
+        p.right = x + half_w;
+        p.top = y - half_h;
+        p.bottom = y + half_h;
+      }
+      items = std::move(points);
+    }
+  }
+  std::lock_guard lock(g_mutex);
+  if (read) {
+    g_grid.items = std::move(items);
+    g_grid.half_w = half_w;
+    g_grid.half_h = half_h;
+    g_grid.read_ms = now;
+  }
+  g_grid.grid = grid;
+  g_grid.focus = int32_t(Load(base, grid + 0x110));
+  g_grid.total = total;
+  g_grid.seen_ms = now;
+}
+}  // namespace
+
+// The grid's input call, every frame while it has the focus.
+REX_HOOK_RAW(sub_8242E050) {
+  const uint32_t grid = ctx.r3.u32;
+  GridProbeNote(ctx, base, grid);
+  NoteGrid(ctx, base, grid);
+  __imp__sub_8242E050(ctx, base);
+}
+// A scene fetches its help bar (scene, name): the bar.
+REX_HOOK_RAW(sub_82331AB0) {
+  const uint32_t scene = ctx.r3.u32;
+  __imp__sub_82331AB0(ctx, base);
+  const uint32_t bar = ctx.r3.u32;
+  std::lock_guard lock(g_mutex);
+  if (bar) {
+    g_bars[scene] = {bar, Load(base, bar)};
+  } else {
+    g_bars.erase(scene);
+  }
 }
 
 // Screens that read their input themselves and move their list from there.

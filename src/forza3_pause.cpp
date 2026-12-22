@@ -13,11 +13,13 @@
 
 #include "forza3_pause.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <mutex>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
@@ -87,6 +89,15 @@ const char* Label(uint32_t item) {
   }
 }
 
+// The menu's font has the letters of western Europe (up to U+00FF); a row in Polish, Russian, Japanese, Korean or Chinese
+// would show empty boxes and stays English.
+bool CanDraw(const std::string& utf8) {
+  for (const char c : utf8) {
+    if (uint8_t(c) > 0xC3) return false;
+  }
+  return !utf8.empty();
+}
+
 std::vector<forza3::PauseRow> Rows() {
   using Place = forza3::PauseRow::Place;
   std::vector<forza3::PauseRow> rows;
@@ -97,9 +108,23 @@ std::vector<forza3::PauseRow> Rows() {
                         : item == kLeaveItem ? Place::kLeave
                         : item == kQuitItem  ? Place::kQuit
                                              : Place::kGame;
-    rows.push_back({item, g_labels[i].empty() ? Label(item) : g_labels[i], place});
+    rows.push_back({item, CanDraw(g_labels[i]) ? g_labels[i] : Label(item), place});
   }
   return rows;
+}
+
+forza3::PauseStandings Standings(PPCContext& ctx, uint8_t* base, uint32_t screen) {
+  static constexpr const char* kTitles[] = {"pl", "driver", "class", "car", "best lap", "total"};
+  auto standings = forza3::ReadPauseStandings(ctx, base, screen);
+  for (size_t i = 0; i < standings.titles.size(); ++i) {
+    if (!CanDraw(standings.titles[i])) standings.titles[i] = kTitles[i];
+  }
+  std::stable_sort(standings.rows.begin(), standings.rows.end(),
+                   [](const auto& a, const auto& b) { return a.place_number < b.place_number; });
+  for (auto& row : standings.rows) {
+    if (!CanDraw(row.place)) row.place = std::to_string(row.place_number);  // Korean, Chinese
+  }
+  return standings;
 }
 }  // namespace
 
@@ -116,7 +141,7 @@ void StartTestHost() {
   g_test.rows = REXCVAR_GET(forza3_debug_pause_rows);
   if (g_test.rows.empty()) return;
   forza3::PauseMenuHost host;
-  host.open = [](std::vector<forza3::PauseRow> rows, bool) {
+  host.open = [](std::vector<forza3::PauseRow> rows, forza3::PauseStandings, bool) {
     std::string list;
     for (const auto& row : rows) list += " " + std::to_string(row.item) + "=" + row.label;
     REXLOG_INFO("pause test: open{}", list);
@@ -219,6 +244,6 @@ REX_HOOK_RAW(sub_823B26A0) {
     const bool first = std::exchange(g_raced, false);
     g_first_open = false;
     g_focus_frames = 0;
-    if (const auto host = Host(); host.open) host.open(Rows(), first);
+    if (const auto host = Host(); host.open) host.open(Rows(), Standings(ctx, base, screen), first);
   }
 }

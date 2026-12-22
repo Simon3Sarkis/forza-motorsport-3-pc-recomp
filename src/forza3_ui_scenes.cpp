@@ -186,7 +186,7 @@ void SetSceneHidden(uint8_t* base, uint32_t scene, bool hidden) {
 }  // namespace
 
 REX_HOOK_RAW(sub_826FF8B0) {
-  bool hidden = false;
+  bool hidden = false, question = false;
   if (const uint32_t scene = ctx.r3.u32) {
     const uint32_t vtable = __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + scene));
     std::lock_guard lock(g_mutex);
@@ -195,10 +195,11 @@ REX_HOOK_RAW(sub_826FF8B0) {
     }
     g_frame.insert(vtable);
     for (uint32_t v : kQuestions) {
-      if (v == vtable && !OnlyOk(base, scene, vtable)) forza3::NoteQuestionBox();
+      if (v == vtable && !OnlyOk(base, scene, vtable)) question = true;
     }
     hidden = forza3::HidesPauseScene(vtable);  // a pause menu of ours is up instead
   }
+  if (question) forza3::NoteQuestionBox(ctx, base, ctx.r3.u32);
   if (const uint32_t scene = ctx.r3.u32) SetSceneHidden(base, scene, hidden);
   __imp__sub_826FF8B0(ctx, base);
 }

@@ -1,0 +1,60 @@
+# Exploring: PAINT > MY DESIGNS (save to the design catalog, save over, delete), with the pad. after_intro1 (a copy).
+# Pictures with the overlay (the SDK's name dialog) by bursts. Flags: --present_capture_interval_ms=600000 --log_level=debug --forza3_debug_log_scenes=true --hid_virtual_pad=xbox360
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++1200 snap title
++100 pressuntilset A 2500 forza3_debug_scene 8201D24C 30000
++4000 snap main
++200 press DOWN 100
++500 press DOWN 100
++500 press DOWN 100
++500 snap main_paint
++200 press A 120
++3000 snap paint
++200 press A 120
++5000 snap paint_car
++200 press A 120
++4500 press RIGHT 100
++700 press RIGHT 100
++700 press A 120
++4000 snap painted
++300 press START 120
++4000 snap save1
++300 press DOWN 100
++800 snap save1_down
++300 press A 120
++3000 log catalog
++300 press A 120
++3500 log dialog
++0 log shot_dialog
++0 set present_capture_burst 1
++300 press A 120
++3500 log after_a
++0 log shot_after_a
++0 set present_capture_burst 1
++1500 press DOWN 120
++3500 log after_down
++0 log shot_after_down
++0 set present_capture_burst 1
++300 press A 120
++3500 log after_a2
++0 log shot_after_a2
++0 set present_capture_burst 1
++300 press B 120
++3500 log after_b
++0 log shot_after_b
++0 set present_capture_burst 1
++300 press START 120
++3500 log after_start
++0 log shot_after_start
++0 set present_capture_burst 1
++300 key Return 120
++3500 log after_return
++0 log shot_after_return
++0 set present_capture_burst 1
++300 press A 120
++4000 log end
++0 set present_capture_burst 1
++1000 quit

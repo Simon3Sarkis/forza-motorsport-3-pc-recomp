@@ -1,9 +1,12 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
+
+#include <rex/ppc/context.h>
 
 // The game's side of a pause menu of our own (forza3_pause.cpp). The menu itself is the SDK's (branch pause-menu),
 // connected through PauseMenuHost; without a host, or with forza3_pause_menu off, the game's pause screen is as it was.
@@ -16,11 +19,26 @@ struct PauseRow {
   Place place;
 };
 
+// The race's standings, as the game's own pause screen shows them beside its rows.
+struct PauseStandings {
+  struct Row {
+    int place_number = 0;
+    std::string place, driver, car, best_lap, total;  // the game's texts, UTF-8
+    int car_class = 0;                                // CarClasses.Id: 0 F ... 6 S, 7 R3, 8 R2, 9 R1, 10 X
+    int performance = 0;
+    bool player = false;
+  };
+  std::array<std::string, 6> titles;  // place, driver, class, car, best lap, total
+  std::vector<Row> rows;              // empty: this race has none
+};
+// Guest thread, with the pause screen (forza3_menu.cpp).
+PauseStandings ReadPauseStandings(PPCContext& ctx, uint8_t* base, uint32_t screen);
+
 struct PauseMenuHost {
   // Guest thread. The game has paused, or the pause screen has the focus again after one of its own questions or
   // pages: show these rows. A chosen row calls ChoosePauseRow(item). `first`: a new pause, the
   // race ran since the last time.
-  std::function<void(std::vector<PauseRow>, bool first)> open;
+  std::function<void(std::vector<PauseRow>, PauseStandings, bool first)> open;
   // Guest thread. The game left the pause by itself.
   std::function<void()> close;
   // Any thread. True from open until the menu has faded out.

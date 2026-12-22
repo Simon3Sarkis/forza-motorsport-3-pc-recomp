@@ -1,0 +1,25 @@
+# The places of a question's prompts in another language (--user_language=3 German, 12 Russian): a click on the text logs them, the picture
+# shows where they are drawn. A right click goes back; then a click on the first prompt (YES) must close the game before "still_running".
+# after_intro1. Flags: --forza3_debug_log_keys=true --hid_virtual_pad=xbox360
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++1500 pointer 0.450 0.500
++600 pointer 0.450 0.655
++800 key LMB 100
++0 waitset forza3_debug_scene 8201BD74 5000
++2500 snap box
++300 pointer 0.500 0.480
++300 key LMB 100
++1500 waitset forza3_debug_scene 8201BD74 200
++300 key RMB 100
++0 waitset forza3_debug_scene !8201BD74 4000
++1500 pointer 0.450 0.500
++600 pointer 0.450 0.655
++800 key LMB 100
++0 waitset forza3_debug_scene 8201BD74 5000
++2500 pointer 0.243 0.622
++300 key LMB 100
++6000 snap still_running
++500 quit

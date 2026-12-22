@@ -21,6 +21,7 @@ struct PointedItem {
   int focus = -1;
   bool sideways = false;  // left / right move the focus
   bool slides = false;    // the focused item stays in place, the others move under the pointer
+  bool direct = false;    // a grid: RequestFocus takes the focus there, no d-pad presses
 };
 PointedItem MenuItemUnderPointer(float x, float y, float aspect);
 // The pointer in the menus' units, 1280 x 720 from the top left.
@@ -31,8 +32,13 @@ int MenuListFocus();
 uint32_t MenuListId();
 // A message box or another question answered with A is up (forza3_ui_scenes.cpp notes it every frame): a left click
 // must not answer it.
-void NoteQuestionBox();
+void NoteQuestionBox(PPCContext& ctx, uint8_t* base, uint32_t scene);
 bool QuestionBoxUp();
+// The button of the question's prompt under the pointer (X_INPUT_GAMEPAD_A ... _Y), 0 = on none.
+uint16_t PromptUnderPointer(float x, float y, float aspect);
+// Takes the focus of grid `list` to `item` in the game's next input frame.
+void RequestFocus(uint32_t list, int item);
 // The noted list, for the key log.
 std::string MenuListDescription();
+std::string PromptsDescription();
 }  // namespace forza3

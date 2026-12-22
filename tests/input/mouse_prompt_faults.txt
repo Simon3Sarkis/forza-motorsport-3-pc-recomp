@@ -1,0 +1,54 @@
+# The title's QUIT question with the places of its prompts made wrong in seven ways (forza3_debug_prompt_fault): a click where YES is must do
+# nothing each time. Then with the right places a click on NO closes the box. A wait that says "TIMED OUT" in the log = failed.
+# after_intro1. Flags: --forza3_debug_log_keys=true --hid_virtual_pad=xbox360
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++1500 pointer 0.450 0.500
++600 pointer 0.450 0.655
++800 key LMB 100
++0 waitset forza3_debug_scene 8201BD74 5000
++2500 snap box
++100 set forza3_debug_prompt_fault 1
++500 pointer 0.500 0.480
++200 pointer 0.243 0.622
++300 key LMB 100
++1500 waitset forza3_debug_scene 8201BD74 200
++100 set forza3_debug_prompt_fault 2
++500 pointer 0.500 0.480
++200 pointer 0.243 0.622
++300 key LMB 100
++1500 waitset forza3_debug_scene 8201BD74 200
++100 set forza3_debug_prompt_fault 3
++500 pointer 0.500 0.480
++200 pointer 0.243 0.622
++300 key LMB 100
++1500 waitset forza3_debug_scene 8201BD74 200
++100 set forza3_debug_prompt_fault 4
++500 pointer 0.500 0.480
++200 pointer 0.243 0.622
++300 key LMB 100
++1500 waitset forza3_debug_scene 8201BD74 200
++100 set forza3_debug_prompt_fault 5
++500 pointer 0.500 0.480
++200 pointer 0.243 0.622
++300 key LMB 100
++1500 waitset forza3_debug_scene 8201BD74 200
++100 set forza3_debug_prompt_fault 6
++500 pointer 0.500 0.480
++200 pointer 0.243 0.622
++300 key LMB 100
++1500 waitset forza3_debug_scene 8201BD74 200
++100 set forza3_debug_prompt_fault 7
++500 pointer 0.500 0.480
++200 pointer 0.243 0.622
++300 key LMB 100
++1500 waitset forza3_debug_scene 8201BD74 200
++0 snap still_there
++100 set forza3_debug_prompt_fault 0
++500 pointer 0.415 0.622
++300 key LMB 100
++0 waitset forza3_debug_scene !8201BD74 4000
++1000 snap closed_by_no
++500 quit

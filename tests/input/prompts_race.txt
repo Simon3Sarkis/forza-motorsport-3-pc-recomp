@@ -1,0 +1,38 @@
+# The race's RESTART question by its prompts: a click beside them nothing, on NO back to the menu, on YES the race starts again.
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++800 press DOWN 100
++500 pressuntilset A 1500 forza3_debug_scene 8201BBB4 20000
++600 pressuntilset A 1500 forza3_debug_scene 8201D494 20000
++800 pressuntilset A 1500 forza3_debug_scene 8202128C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201C0DC 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201D404 20000
++500 pressuntilset A 1500 forza3_debug_scene !8201D404 20000
++1200 pressuntilset A 1500 forza3_debug_scene 8201BF0C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201CF84 20000
++0 waitset forza3_debug_scene 820294C4 90000
++1500 pressuntilset A 1500 forza3_debug_scene 8201BC44 40000
++3000 require forza3_debug_race_frames 60
++0 log in_race
++6000 pressuntilset START 1500 forza3_debug_scene 82027F64 15000
++1500 press DOWN 80
++700 pressuntilset A 1500 forza3_debug_scene 8201AD94 5000
++2500 snap question
++300 pointer 0.273 0.619
++300 key LMB 100
++2500 snap between
++300 pointer 0.500 0.480
++300 key LMB 100
++2500 snap text
++300 pointer 0.308 0.619
++300 key LMB 100
++2500 snap no
++0 waitset forza3_debug_scene !8201AD94 3000
++700 pressuntilset A 1500 forza3_debug_scene 8201AD94 5000
++2500 snap question2
++300 pointer 0.236 0.619
++300 key LMB 100
++9000 snap yes
++500 quit

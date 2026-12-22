@@ -47,6 +47,9 @@ inline rex::ui::PauseMenuStyle MakePauseMenuStyle() {
   s.value_focused = {18, 0xFFFFFFFF};
   s.restart = {12, 0xD03010FF};
   s.restart_focused = {12, 0xFFFFFFE0};
+  s.table_head = {15, 0x5C5C5CFF};
+  s.table_cell = {16, kInk};
+  s.table_marked = {16, 0xD8300CFF};
   s.box_title = {26, kInk};
   s.box_text = {19, 0x3A3A3AFF};
   s.button = {20, kInk};
@@ -98,6 +101,12 @@ inline rex::ui::PauseMenuStyle MakePauseMenuStyle() {
   s.settings_help = {
       Fill({}, Flat(0xE8E8E6FF)),
       Fill({Near(0), Near(0), Near(6), Far(0)}, Flat(kHeader)),
+  };
+  // The standings; the player's line in the focus's colour on grey, not a second focus bar.
+  s.table_marked_part = {
+      Fill({}, Flat(0xE8E8E6FF)),
+      Fill({Near(0), Near(0), Near(6), Far(0)}, Flat(0xF03010FF)),
+      Fill({Near(0), Far(0), Far(0), Far(1)}, Flat(kLine)),
   };
   s.button_part = {Fill({}, Flat(0xE2E2E0FF)), Outline({}, Flat(kLine), 1)};
   s.button_focused_part = {Fill({}, focus)};

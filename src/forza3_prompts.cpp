@@ -8,7 +8,7 @@
 // 4 KB boundary). Swapping their texels in place makes the GPU emulation reload them (the pages are watched), so
 // every screen that shows a prompt shows the key, at the game's own place and size.
 // The labels are what the key does on the screen: in the menus (forza3_keyboard_menus) A = Enter, B = Esc, X = F,
-// LB / RB = Q / E, the d-pad = the arrows; Y, BACK and START are their bindings (V, R, Esc by default).
+// START = M, LB / RB = Q / E, the d-pad = the arrows; Y and BACK are their bindings (V, R by default).
 // Off, or with a controller in use, the pictures are the game's own.
 // Controllers (forza3_pad_prompts): a PlayStation pad shows its own marks in the same pictures (cross, circle,
 // square, triangle; L1 / R1; Create / Options), a Nintendo pad its letters (by position: the game's A is the
@@ -639,7 +639,7 @@ std::string Label(Button b) {
     case Button::kX: return menus ? "F" : FirstKey(REXCVAR_GET(keybind_x), "X");
     case Button::kY: return FirstKey(REXCVAR_GET(keybind_y), "Y");
     case Button::kBack: return FirstKey(REXCVAR_GET(keybind_back), "Back");
-    case Button::kStart: return FirstKey(REXCVAR_GET(keybind_start), "Start");
+    case Button::kStart: return menus ? "M" : FirstKey(REXCVAR_GET(keybind_start), "Start");
     case Button::kLB: return menus ? "Q" : FirstKey(REXCVAR_GET(keybind_left_shoulder), "LB");
     case Button::kRB: return menus ? "E" : FirstKey(REXCVAR_GET(keybind_right_shoulder), "RB");
     default: return "";

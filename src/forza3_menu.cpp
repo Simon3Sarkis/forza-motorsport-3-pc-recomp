@@ -147,6 +147,24 @@ class Guest {
   }
   void SetF1(double v) { ctx_.f1.f64 = v; }
 
+  // The letters of one of the game's text objects, UTF-8: the string itself or its place in the string table of the
+  // game's language (vtables 0x82107624, 0x82107660). Both give their characters (UTF-16) by vtable +20.
+  std::string Text(uint32_t object) {
+    std::string out;
+    for (uint32_t p = object ? Virtual(object, 20) : 0; p && out.size() < 120; p += 2) {
+      const uint32_t c = Load16(p);
+      if (!c) break;
+      if (c < 0x80) {
+        out += char(c);
+      } else if (c < 0x800) {
+        out += {char(0xC0 | c >> 6), char(0x80 | (c & 63))};
+      } else {
+        out += {char(0xE0 | c >> 12), char(0x80 | (c >> 6 & 63)), char(0x80 | (c & 63))};
+      }
+    }
+    return out;
+  }
+
   uint32_t New(uint32_t bytes) { return Call(sub_827800D0, bytes); }
 
   // A text object holding `text` (refcount 0). The characters are copied into it, so their scratch
@@ -424,23 +442,12 @@ REX_HOOK_RAW(sub_823DFF78) {
 // That list's add (list, id, text, enabled; the callee keeps the text).
 REX_HOOK_RAW(sub_824226B8) {
   if (g_building_pause) {
-    // The text: a holder of the game's string object (vtable 0x82107624, characters at +4).
-    auto load = [&](uint32_t a) { return __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + a)); };
-    std::string label;
-    const uint32_t text = ctx.r5.u32 ? load(ctx.r5.u32) : 0;
-    if (text && load(text) == 0x82107624) {
-      for (uint32_t p = load(text + 4); p && label.size() < 120; p += 2) {
-        const uint32_t c = __builtin_bswap16(*reinterpret_cast<uint16_t*>(base + p));
-        if (!c) break;
-        if (c < 0x80) {
-          label += char(c);
-        } else if (c < 0x800) {
-          label += {char(0xC0 | c >> 6), char(0x80 | (c & 63))};
-        } else {
-          label += {char(0xE0 | c >> 12), char(0x80 | (c >> 6 & 63)), char(0x80 | (c & 63))};
-        }
-      }
+    std::string label;  // the text comes in a holder
+    {
+      Guest g(ctx, base);
+      label = g.Text(ctx.r5.u32 ? g.Load(ctx.r5.u32) : 0);
     }
+    if (label.empty()) REXLOG_WARN("pause menu: no text for item {}", ctx.r4.u32);
     forza3::NotePauseRow(ctx.r4.u32, std::move(label));
   }
   if (g_building_title && ctx.r4.u32 == kTopMarketplaceItem) {
@@ -994,3 +1001,56 @@ REX_HOOK_RAW(sub_823235E8) {
   }
   __imp__sub_823235E8(ctx, base);
 }
+
+namespace forza3 {
+// The pause screen's list (COMPONENT_STANDING_LIST): its data source (screen +150) holds one CPrePostCarListDataItem per
+// car (vector at +2C). sub_8245A530 fills an item from the race, as the list's own rows ask it to (sub_82437380): holders of
+// texts for the place (+4), driver (+8), car (+C), best lap (+10) and total (+14), then the performance index (+18), the car
+// class (+1C), the player's own car (+29) and which car it is (+2A). Race mode 5 has no list (HIDELIST, sub_823B3558).
+PauseStandings ReadPauseStandings(PPCContext& ctx, uint8_t* base, uint32_t screen) {
+  constexpr uint32_t kRace = 0x82C21100, kMode = 0x82C37720, kIndexScale = 0x82C78A80, kTexts = 0x82C7AF30;
+  constexpr uint32_t kPauseMenu = 0x82026F9C, kInGame = 0x82006CDC, kCarFlow = 0x820201E0, kMain = 0x82007B60;  // tables' names
+  PauseStandings out;
+  Guest g(ctx, base);
+  const uint32_t mode = g.Load(kMode), race = g.Load(kRace), source = g.Load(screen + 0x150);
+  if (!mode || g.Load(mode + 0x10) == 5 || !race || !source) return out;
+  const uint32_t cars = g.Call(sub_8288FB28, race);
+  const uint32_t first_car = g.Load(cars + 0xC), car_count = (g.Load(cars + 0x10) - first_car) / 4;
+  const uint32_t begin = g.Load(source + 0x2C), end = g.Load(source + 0x30);
+  if (!first_car || !begin || end < begin || end - begin > 4 * 64) return out;
+  for (uint32_t p = begin; p < end; p += 4) {
+    const uint32_t item = g.Load(p);
+    if (!item || g.Load8(item + 0x2A) >= car_count) continue;
+    g.Call(sub_8245A530, item);
+    PauseStandings::Row row;
+    row.place_number = int(g.Call(sub_823023C0, g.Load(first_car + 4 * g.Load8(item + 0x2A))) & 0xFF);
+    row.place = g.Text(g.Load(item + 0x4));
+    row.driver = g.Text(g.Load(item + 0x8));
+    row.car = g.Text(g.Load(item + 0xC));
+    row.best_lap = g.Text(g.Load(item + 0x10));
+    row.total = g.Text(g.Load(item + 0x14));
+    row.car_class = int(g.Load(item + 0x1C));
+    float index;
+    const uint32_t bits = g.Load(item + 0x18);
+    std::memcpy(&index, &bits, 4);
+    g.SetF1(index);
+    row.performance = int(g.Call(sub_827BC9F0, g.Load(kIndexScale)));  // as the class badge (sub_824292E8)
+    row.player = g.Load8(item + 0x29) != 0;
+    out.rows.push_back(std::move(row));
+  }
+  // The columns' titles in the game's language; one from a table that isn't there stays empty.
+  constexpr struct {
+    uint32_t table, id;
+  } kTitles[] = {{kPauseMenu, 21629}, {kPauseMenu, 54778}, {kCarFlow, 56392},
+                 {kMain, 59849},      {kPauseMenu, 155},   {kInGame, 11410}};
+  const uint32_t texts = g.Load(kTexts);
+  for (size_t i = 0; i < out.titles.size(); ++i) {
+    const uint32_t slot = g.GameText(kTitles[i].table, kTitles[i].id);
+    const uint32_t text = g.Load(slot);
+    const uint32_t table = text ? g.Load8(text + 4) : 0xFF;
+    if (texts && table != 0xFF && g.Load(texts + (table + 0x20) * 4)) out.titles[i] = g.Text(text);
+    g.Release(slot);
+  }
+  return out;
+}
+}  // namespace forza3

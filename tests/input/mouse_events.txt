@@ -1,0 +1,62 @@
+# The event list by mouse: pointing takes the highlight to the cell at once, a click opens it, a click between the groups nothing. Then
+# the EVENT LOCKED box by its prompts, and the full car list. 1280 x 720 places: NOTES.md, "Mouse".
+0 log boot
+22000 press START 150
+28000 press START 150
+34000 press A 150
+38800 pointer 0.450 0.535
+39500 key LMB 100
+45500 snap main
++300 pointer 0.140 0.300
++800 key LMB 100
++2500 pointer 0.160 0.395
++1000 snap gorace
++100 key LMB 100
++0 waitset forza3_debug_scene 820204D4 8000
++4000 snap ev0
++300 pointer 0.0930 0.3319
++900 snap p_col0_row2
++300 pointer 0.6602 0.5264
++900 snap p_last
++300 pointer 0.3273 0.4153
++900 snap p_middle
++300 pointer 0.1094 0.4153
++900 snap p_gap
++300 key LMB 100
++2000 snap c_gap
++300 pointer 0.5391 0.2764
++900 snap p_tier5
++300 key LMB 100
++0 waitset forza3_debug_scene 8201BD74 4000
++2500 snap locked
++300 pointer 0.500 0.480
++300 key LMB 100
++2500 snap locked_text
++300 pointer 0.243 0.623
++300 key LMB 100
++2500 snap locked_ok
++300 pointer 0.0930 0.3319
++900 snap p_open
++300 key LMB 100
++6000 snap event_open
++300 press B 120
++4000 snap event_back
++300 pressuntilset B 3000 forza3_debug_scene 8201D24C 12000
++2500 press B 120
++2500 snap main_again
++300 pointer 0.140 0.347
++900 key LMB 100
++2800 pointer 0.160 0.347
++800 key LMB 100
++0 waitset forza3_debug_scene 820272E4 8000
++5000 snap mycars
++300 press X 120
++0 waitset forza3_debug_scene 82020BC4 8000
++4000 snap cl0
++300 pointer 0.500 0.600
++300 key LMB 100
++2500 snap cl_empty
++300 pointer 0.500 0.412
++300 key LMB 100
++4000 snap cl_row
++500 quit
