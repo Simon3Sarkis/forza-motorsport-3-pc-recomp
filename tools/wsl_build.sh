@@ -6,7 +6,7 @@
 cd "$(dirname "$0")/.." || exit 2
 L="/f/Xbox 360 Recomps/_shared/locks"; B="$L/build.lock"; T0=$(date +%s)
 busy() {
-  ls "$L"/quiet-*.lock >/dev/null 2>&1 && return 0
+  bash "/f/Xbox 360 Recomps/_shared/quiet.sh" "Forza Motorsport 3" && return 0  # as light_build.sh: a quiet lock, but for a build window
   [ -e "$L/timing.lock" ] && return 0
   [ $(( $(date +%s) - T0 )) -gt 1800 ] && return 1
   tasklist //FO CSV //NH 2>/dev/null | grep -i -q -E '"(SuperOdysseyRecomp|fifastreet3)[^"]*\.exe"' &&
@@ -14,7 +14,7 @@ busy() {
 }
 while :; do
   if ! busy && ( set -o noclobber; echo "Forza3 Linux $$ $(date +%d_%H:%M)" > "$B" ) 2>/dev/null; then break; fi
-  [ $(( $(date +%s) - T0 )) -gt 5400 ] && { echo "gave up waiting"; exit 75; }
+  [ $(( $(date +%s) - T0 )) -gt ${MAXWAIT:-5400} ] && { echo "gave up waiting"; exit 75; }
   sleep 20
 done
 trap 'rm -f "$B"' EXIT INT TERM

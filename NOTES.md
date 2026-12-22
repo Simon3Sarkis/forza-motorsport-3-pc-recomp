@@ -1230,7 +1230,14 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
   - **Seen working, mouse only:** title, free play, maker, car, colour, assists, environment, track, pre-race to START RACE (mouse_e, PC, tests/input/mouse_to_race.txt); main menu, GO RACE, season page,
     CARS, MY CARS and its SELECT AN ACTION box (mcar1, mcar2, Deck, tests/input/mouse_career.txt). A click beside the items did nothing on the title, main,
     maker and action screens. The picture after START RACE was still black (fade): the grid itself wasn't seen.
-  - Rows the list code doesn't know (ItemBox) take no pointing and no clicks: the event list and the full car list are not measured yet. ASSISTS &
+  - **Event list (SELECT EVENT, CCareerEventSelect 820204D4), read in grid1 on the Deck; mouse support written, NOT BUILT:** another list class, CGridControl
+    (820308DC; input call sub_8242E050). +110 focus, +114 the one before, +118 the first cell's item, +11C / +124 lines (22), +120 cells in a line (10), +128 = 0
+    lines are columns, +12C / +130 steps (29 x 20), the cells' controls (CEventGridItem 8201A37C) in the vector at +28C, their point is the middle: 119, 199 for the
+    first. Items count down the columns. The groups of columns lie 13 further apart. sub_8242D408(grid, item, 0) is where all the grid's own moves end:
+    calling it takes the focus to any cell at once (30 d-pad steps of 100 ms would take 3 s).
+  - **Full car list (CCarList 82020BC4, X in MY CARS):** the usual list, at 708, 271 once open (clist1); its row 170..1051 x 282..312 for the point 725, 296, rows
+    34 apart. In ItemBox, NOT BUILT. The save has one car, so scrolling in it can't be tested with it.
+  - Rows the list code doesn't know (ItemBox) take no pointing and no clicks. ASSISTS &
     DIFFICULTY was such a page: its points were first read while it was still opening (480, 218 instead of 536, 224).
   - **Message boxes: a left click never answers a question** (it was A = YES anywhere, also on boxes that sell, delete or quit). The boxes are known by their
     scene's class (kQuestions in forza3_ui_scenes.cpp). Enter / A answers, Escape / B or a right click goes back.
@@ -1240,7 +1247,10 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
     Run on the Deck, 2026-12-22: the title's QUIT (YES / CANCEL / NO, mmsg1d) and the race's RESTART (YES / NO, mrst2d) stay open after clicks on the text and
     beside it, QUIT also on YES, a right click goes back; "You can't sell the car you are in" (OK, mcar4d) closes. PC: QUIT (msgbox1). Not run: selling another
     car, deleting, saving over, uploads.
-    Clicks on the prompts themselves: later; B and X move with the length of the texts, so their places have to come from the game.
+    **Clicks on the prompts (written 2026-12-22, NOT BUILT):** a box gets its help bar from sub_82331AB0(scene, name). The bar: a choice widget at +124 with the
+    prompts' texts (56-byte entries from (+32)+12, the button's number at +44: 0 A, 1 B, 2 X, 3 Y; sub_8242FC30 adds one) and the controls that show them, laid
+    out from left to right with 30 between two by sub_8242F9D0 (52-byte entries from +118; width +100 - +FC + +104, sub_8242F500). To measure in the first run:
+    where a prompt's point sits in its height.
   - PC SETTINGS keeps 12 rows for 7 shown; presses stop when one moves the focus away (a wrap) or twice not
     nearer, so a hidden row is not chased.
   - A new list under a resting pointer keeps its focus: only a move after it appears points (mr3's pause menu
@@ -1749,7 +1759,8 @@ hidden under it. forza3_pause.cpp = the game's side, forza3_pause_menu.cpp = the
 - **Run** (2026-12-22): Deck 1920 x 1080 output (dpm1, dpm3) and PC 2560 x 1440 (pm1), virtual controller: every row, all seven settings pages, Discard not
   pressed (B, cancel, was), Apply (volume 90 in the settings file), QUIT with No, photo mode and back, REWIND, QUIT RACE to the post-race screen. 30 frames in a
   row at the opening: none of the game's menu.
-- QUIT with Yes ends the program (dplang1, dpwide1, dptall1). 21:9 and 16:10 pictures on a 16:9 screen: the menu covers the whole screen, the game keeps its bars.
+- QUIT with Yes ends the program (dplang1, dpwide1, dptall1) and leaves the save intact: only PlayerDatabase's head (its first 1.9 KB) differs from before,
+  as after a run ended another way (dpcost2), and a start from that save went into a race (dquitsave1). 21:9 and 16:10 pictures on a 16:9 screen: the menu covers the whole screen, the game keeps its bars.
 - Cost while paused, Deck, both menus in turn in one start (dpcost2, tests/input/pause_cost.txt, tools/deck/phase_stats.py): 59.9 FPS with both; command thread
   13.7 and 14.5 ms with ours, 15.8 and 15.7 with the game's; APU 9.7 and 11.8 W against 12.4 and 12.4. One run: no extra cost, not proof of a saving.
 - **Not run yet:** mouse and keyboard on it (pmouse1 queued), the language fix, split screen (keeps the game's), a real wide screen.

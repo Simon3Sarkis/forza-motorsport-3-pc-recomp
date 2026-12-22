@@ -1,0 +1,63 @@
+# Testing: the layouts of the event list and the full car list (forza3_debug_menu_probe: [menu layout] lines), moved with the pad.
+# Career, after_intro1. Flags: --forza3_debug_menu_probe=true --forza3_debug_log_scenes=true --hid_virtual_pad=xbox360
+0 log boot
+22000 press START 150
+28000 press START 150
+34000 press A 150
+38800 pointer 0.450 0.535
+39500 key LMB 100
+45500 snap main
++300 pointer 0.140 0.300
++800 key LMB 100
++2500 pointer 0.160 0.395
++1000 snap gorace
++100 key LMB 100
++0 waitset forza3_debug_scene 820204D4 8000
++4000 snap ev0
++300 press DOWN 100
++1200 snap ev1_DOWN
++300 press DOWN 100
++1200 snap ev2_DOWN
++300 press RIGHT 100
++1200 snap ev3_RIGHT
++300 press RIGHT 100
++1200 snap ev4_RIGHT
++300 press DOWN 100
++1200 snap ev5_DOWN
++300 press LEFT 100
++1200 snap ev6_LEFT
++300 press UP 100
++1200 snap ev7_UP
++300 press RB 100
++1200 snap ev8_RB
++300 press A 120
++4000 snap ev_a
++300 press B 120
++4000 snap ev_b1
++300 pressuntilset B 3000 forza3_debug_scene 8201D24C 12000
++2500 press B 120
++2500 snap main_again
++300 pointer 0.140 0.347
++900 key LMB 100
++2800 pointer 0.160 0.347
++800 key LMB 100
++0 waitset forza3_debug_scene 820272E4 8000
++5000 snap mycars
++300 press X 120
++0 waitset forza3_debug_scene 82020BC4 8000
++4000 snap cl0
++300 press DOWN 100
++1200 snap cl1_DOWN
++300 press RIGHT 100
++1200 snap cl2_RIGHT
++300 press RIGHT 100
++1200 snap cl3_RIGHT
++300 press DOWN 100
++1200 snap cl4_DOWN
++300 press LEFT 100
++1200 snap cl5_LEFT
++300 press UP 100
++1200 snap cl6_UP
++300 press RB 100
++1200 snap cl7_RB
++500 quit
