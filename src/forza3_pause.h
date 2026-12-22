@@ -1,0 +1,41 @@
+#pragma once
+
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+
+// The game's side of a pause menu of our own (forza3_pause.cpp). The menu itself is the SDK's (branch pause-menu),
+// connected through PauseMenuHost; without a host, or with forza3_pause_menu off, the game's pause screen is as it was.
+namespace forza3 {
+
+struct PauseRow {
+  enum class Place { kResume, kGame, kLeave, kQuit };
+  uint32_t item;  // the game's item number (NOTES "Pause menu map")
+  std::string label;
+  Place place;
+};
+
+struct PauseMenuHost {
+  // Guest thread. The game has paused, or the pause screen has the focus again after one of its own questions or
+  // pages: show these rows. A chosen row calls ChoosePauseRow(item).
+  std::function<void(std::vector<PauseRow>)> open;
+  // Guest thread. The game left the pause by itself.
+  std::function<void()> close;
+  // Any thread. True from open until the menu has faded out.
+  std::function<bool()> up;
+  // Guest thread, every frame.
+  std::function<void()> run;
+};
+
+// UI thread, before the first race; {} takes it away.
+void SetPauseMenuHost(PauseMenuHost host);
+// Any thread: the pause screen acts on this row the next time it reads its input, as if chosen in its own list.
+void ChoosePauseRow(uint32_t item);
+
+// From the other hooks (guest thread).
+void NotePauseRow(uint32_t item);              // forza3_menu.cpp: the pause screen adds a row to its list
+void BeginPauseRows();                         // forza3_menu.cpp: it starts building its list
+bool HidesPauseScene(uint32_t vtable);         // forza3_ui_scenes.cpp: don't draw this scene now
+void NotePauseFrame(bool pause_scene);         // forza3_ui_scenes.cpp: a frame's scenes are known
+}  // namespace forza3

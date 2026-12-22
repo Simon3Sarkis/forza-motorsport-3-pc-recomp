@@ -1,7 +1,8 @@
 // forza3 - which UI scenes are on screen, for the wide picture's HUD placement (forza3_widescreen.cpp).
 //
-// The UI manager draws each active scene through sub_826FF8B0 (r3 = the scene; it calls the scene's vtable
-// +8), once per frame (slots3 log): a race shows only CHud (vtable 0x8201BC44); the pre-race menu
+// The UI manager updates each active scene through sub_826FF8B0 (r3 = the scene; it calls the scene's vtable
+// +8, which refreshes what the scene shows), once per frame (slots3 log); the engine draws the scenes' presentations
+// (scene +8) after that, in sub_82703C18. "Drawn" below means active. A race shows only CHud (vtable 0x8201BC44); the pre-race menu
 // (CPreRace 0x820294C4), the pause menu (CPauseMenu 0x82027F64) and the other menus are scenes of their own
 // drawn with it or instead of it (a race session also draws 0x820217E4 throughout). While nothing but a HUD
 // is drawn, the SDK keeps the HUD's corner pieces at the wide picture's sides (ui_wide_hud); with any other
@@ -9,7 +10,7 @@
 // The flag follows the guest's frames, so a change shows up to a frame or two late (fades, not seen).
 //
 // Slots of the scene classes (CForzaUIScene vtable 0x8201AC74; slots1/slots2 logs): +4 deactivate
-// (manager sub_827039D0), +8 draw (sub_826FF8B0), +20 activate (sub_82362CD8), +36 update each frame
+// (manager sub_827039D0), +8 refresh (sub_826FF8B0), +20 activate (sub_82362CD8), +36 update each frame
 // (sub_826FFAE8), +68 popup answer, +0 events.
 
 #include <cstdint>
@@ -25,9 +26,15 @@
 #include <rex/ppc/func.h>
 
 #include "generated/default/forza3_init.h"
+#include "forza3_frame_pacing.h"
 #include "forza3_keys.h"
+#include "forza3_pause.h"
 #include "forza3_perf_overlay.h"
 #include "forza3_widescreen.h"
+
+REXCVAR_DEFINE_INT32(forza3_debug_pause_hide, 1, "Forza 3/Debug",
+                     "How our pause menu hides the game's scenes: 1 = the presentation's byte 876, 2 = byte 877, 3 = both, "
+                     "0 = not at all");
 
 REXCVAR_DEFINE_BOOL(forza3_debug_log_scenes, false, "Forza 3/Debug",
                     "Log the set of UI scenes drawn (vtables) whenever it changes");
@@ -78,6 +85,13 @@ void EndFrame() {
   }
   // Driving: the race HUD or telemetry, with nothing but 0x820217E4 (not the replay HUD: menu keys).
   forza3::SetDrivingOnScreen(driving);
+  // Menus: any scene that isn't part of the running race (a race with its HUD off still draws the hint line).
+  bool menus = false;
+  for (uint32_t v : g_frame) {
+    menus = menus || !(IsHud(v) || v == kTelemetry || v == kRewind);
+  }
+  forza3::SetMenusOnScreen(menus);
+  forza3::NotePauseFrame(g_frame.count(kPause) != 0);
   // The screen kind, for the performance overlay's HUD areas (the most specific scene wins).
   using forza3::OverlayScreen;
   OverlayScreen kind = OverlayScreen::kMenus;
@@ -98,7 +112,25 @@ void EndFrame() {
 }
 }  // namespace
 
+namespace {
+// Hides a scene by the two flags its presentation (Anark, vtable 0x8209FA90) has, those the manager sets when it closes
+// a scene (sub_827039D0: vtable +88 sets byte 876, +96 byte 877). Skipping sub_826FF8B0 instead doesn't hide anything
+// and leaves the scene's contents empty (the pause menu's standings, run pause1).
+std::set<uint32_t> g_hidden_scenes;  // those hidden here; guest thread only
+void SetSceneHidden(uint8_t* base, uint32_t scene, bool hidden) {
+  if (!hidden && !g_hidden_scenes.count(scene)) return;
+  const uint32_t presentation = __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + scene + 8));
+  if (!presentation || __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + presentation)) != 0x8209FA90) return;
+  const int32_t how = hidden ? REXCVAR_GET(forza3_debug_pause_hide) : 0;
+  base[presentation + 876] = (how & 1) ? 1 : 0;
+  base[presentation + 877] = (how & 2) ? 1 : 0;
+  if (hidden) g_hidden_scenes.insert(scene);
+  else g_hidden_scenes.erase(scene);
+}
+}  // namespace
+
 REX_HOOK_RAW(sub_826FF8B0) {
+  bool hidden = false;
   if (const uint32_t scene = ctx.r3.u32) {
     const uint32_t vtable = __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + scene));
     std::lock_guard lock(g_mutex);
@@ -106,6 +138,8 @@ REX_HOOK_RAW(sub_826FF8B0) {
       EndFrame();  // a scene drawn again: the next frame
     }
     g_frame.insert(vtable);
+    hidden = forza3::HidesPauseScene(vtable);  // a pause menu of ours is up instead
   }
+  if (const uint32_t scene = ctx.r3.u32) SetSceneHidden(base, scene, hidden);
   __imp__sub_826FF8B0(ctx, base);
 }

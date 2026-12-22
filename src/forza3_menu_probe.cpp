@@ -170,12 +170,14 @@ void Note(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t obj) {
   REXLOG_INFO("[menu probe] calls:{}", calls);
   g_calls.clear();
   for (auto it = g_objects.begin(); it != g_objects.end();) {
-    if (now - it->second > 100) {  // only objects alive now (one freed by a page change is not read)
+    const uint32_t o = it->first;
+    const uint32_t cls = Load(base, o);
+    // Only objects alive now: a page change frees some within the 100 ms (run mouse_c read one and stopped the game).
+    if (now - it->second > 100 || (cls != kItemVt && cls != kListVt && cls != kMenuVt)) {
       it = g_objects.erase(it);
       continue;
     }
-    const uint32_t o = it->first;
-    const bool item = Load(base, o) == kItemVt, menu = Load(base, o) == kMenuVt;
+    const bool item = cls == kItemVt, menu = cls == kMenuVt;
     std::string words;
     for (uint32_t k = 4; k < (item ? 0x80u : menu ? 0x200u : 0x400u); k += 4)
       words += fmt::format(" {:08X}", Load(base, o + k));
@@ -222,8 +224,47 @@ void Note(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t obj) {
 }
 }  // namespace
 
+namespace {
+// Every list, picker, grid and spinner with the input focus, once per change: class, direction, counts, focus and
+// each item's node point (menu units from the top left), to measure the layouts forza3_menu_mouse.cpp points at.
+std::map<uint32_t, std::string> g_layouts;
+void NoteLayout(PPCContext& ctx, uint8_t* base, uint32_t o) {
+  if (!REXCVAR_GET(forza3_debug_menu_probe) || !o) return;
+  std::lock_guard lock(g_mutex);
+  const uint32_t vt = Load(base, o);
+  auto word = [&](uint32_t k) { return int32_t(Load(base, o + k)); };
+  std::string key = fmt::format("{:08X}", vt);
+  const uint32_t end = vt == 0x820330D4 ? 0x1C0u : 0x184u;
+  for (uint32_t k = 0x110; k < end; k += 4) key += fmt::format(" {:X}", Load(base, o + k));
+  if (g_layouts[o] == key) return;
+  if (g_layouts.size() > 200) g_layouts.clear();
+  g_layouts[o] = key;
+  std::string items;
+  // The container's item vector is at +E0 of it: +11C with the container at +3C, +18C with it at +AC.
+  const uint32_t at = vt == 0x820330D4 ? 0x18Cu : 0x11Cu;
+  const uint32_t begin = Load(base, o + at), stop = Load(base, o + at + 4);
+  NodeRect(ctx, base, o);  // the first read of a call is a fallback
+  const Rect lr = NodeRect(ctx, base, o);
+  for (uint32_t r = begin; r && r < stop && r < begin + 4 * 48; r += 4) {
+    const uint32_t item = Load(base, r);
+    if (item < 0x40000000u && item > 0x1000u) {
+      const Rect rr = NodeRect(ctx, base, item);
+      items += fmt::format(" [{:08X} {:.0f},{:.0f}]", Load(base, item), 640.0 + rr.left, 360.0 - rr.top);
+    } else {
+      items += fmt::format(" [{:08X}]", item);
+    }
+  }
+  REXLOG_INFO("[menu layout] {:08X} class {:08X} slots {} first {} focus {} style {} fixed {} at {:.0f},{:.0f}:{}; words {}", o,
+              vt, word(0x138), word(0x13C), word(0x140), word(0x154), word(0x150), 640.0 + lr.left, 360.0 - lr.top,
+              items, key);
+}
+}  // namespace
+
 namespace forza3 {
-void MenuProbeNote(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t obj) { Note(ctx, base, fn, obj); }
+void MenuProbeNote(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t obj) {
+  Note(ctx, base, fn, obj);
+  NoteLayout(ctx, base, obj);
+}
 }  // namespace forza3
 
 #define FORZA3_PROBE(fn)                     \
@@ -253,6 +294,16 @@ FORZA3_PROBE(sub_82434BC0)
 FORZA3_PROBE(sub_82435CB8)
 FORZA3_PROBE(sub_82435430)
 FORZA3_PROBE(sub_82434BF8)
+
+// The grid's and the spinner's input calls (vt+28, as sub_82423880 is the list's).
+REX_HOOK_RAW(sub_8242E050) {
+  NoteLayout(ctx, base, ctx.r3.u32);
+  __imp__sub_8242E050(ctx, base);
+}
+REX_HOOK_RAW(sub_8243CDE0) {
+  NoteLayout(ctx, base, ctx.r3.u32);
+  __imp__sub_8243CDE0(ctx, base);
+}
 
 REX_HOOK_RAW(sub_8272AEC8) {
   __imp__sub_8272AEC8(ctx, base);

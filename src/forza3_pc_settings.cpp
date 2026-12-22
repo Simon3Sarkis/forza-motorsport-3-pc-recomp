@@ -322,7 +322,7 @@ Entry FromModel(const Row& row) {
     // The race clock follows real time at a 120 Hz guest vblank (spd120, NOTES "Frame rate").
     e.row.help = "60 FPS as on the console. Higher rates draw the whole game more often at its normal "
                  "speed. Match display follows your monitor. Unlocked shows every frame as soon as it "
-                 "is drawn.";
+                 "is drawn; races stop at 360 FPS, menus at 180.";
     e.row.help += row.restart ? " Applies the next time the game starts." : "";
   } else if (row.key == "frame_pacing") {
     e.row.help = "Smooth: a frame that is a little late is shown at once. Console: it waits for the next "

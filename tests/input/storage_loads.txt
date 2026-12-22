@@ -1,0 +1,39 @@
+# vulkan_storage_image_texture_loads off / on / off / on in one uncapped race, then the paused picture both ways.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+124000 trigger R 0.3 40000
+126000 set vulkan_gpu_timestamp_buckets true
+126500 set debug_log_frame_timing 100000
+127000 log phase: off1
+135000 set vulkan_storage_image_texture_loads true
+135500 log phase: on1
+143000 set vulkan_storage_image_texture_loads false
+143500 log phase: off2
+151000 set vulkan_storage_image_texture_loads true
+151500 log phase: on2
+159000 log phase: end
+159000 set debug_log_frame_timing 0
+159500 set vulkan_storage_image_texture_loads false
+161000 press START 150
+162500 set debug_log_frame_timing 100000
+162600 log phase: paused_off
+164500 log phase: end
+165000 snap off_a
+167000 snap off_b
+168000 set vulkan_storage_image_texture_loads true
+168100 log phase: paused_on
+169900 log phase: end
+170000 snap on_a
+172000 snap on_b
+173000 set vulkan_storage_image_texture_loads false
+175000 snap off_c
+177000 quit

@@ -23,6 +23,7 @@
 #include <rex/ppc/func.h>
 
 #include "generated/default/forza3_init.h"
+#include "forza3_pause.h"
 #include "forza3_pc_settings.h"
 
 REXCVAR_DEFINE_BOOL(pc_settings_menu, true, "Forza 3",
@@ -414,6 +415,7 @@ constexpr uint32_t kTopPcItem = 4, kTopQuitItem = 5;
 // doesn't work offline), which becomes the row reached by scrolling.
 constexpr uint32_t kTopMarketplaceItem = 2;
 bool g_building_title = false;
+bool g_building_pause = false;  // the pause screen (sub_823B29D0 below) is adding its rows
 REX_HOOK_RAW(sub_823DFF78) {
   g_building_title = REXCVAR_GET(pc_settings_menu);
   __imp__sub_823DFF78(ctx, base);
@@ -421,6 +423,9 @@ REX_HOOK_RAW(sub_823DFF78) {
 }
 // That list's add (list, id, text, enabled; the callee keeps the text).
 REX_HOOK_RAW(sub_824226B8) {
+  if (g_building_pause) {
+    forza3::NotePauseRow(ctx.r4.u32);
+  }
   if (g_building_title && ctx.r4.u32 == kTopMarketplaceItem) {
     g_building_title = false;
     const uint32_t list = ctx.r3.u32;
@@ -480,8 +485,11 @@ constexpr uint32_t kPauseQuitItem = 8;
 constexpr uint32_t kPausePcItem = 9;
 REX_HOOK_RAW(sub_823B29D0) {
   const uint32_t screen = ctx.r3.u32;
+  forza3::BeginPauseRows();
+  g_building_pause = true;
   __imp__sub_823B29D0(ctx, base);
   if (!REXCVAR_GET(pc_settings_menu)) {
+    g_building_pause = false;
     return;
   }
   Guest g(ctx, base);
@@ -492,6 +500,7 @@ REX_HOOK_RAW(sub_823B29D0) {
     g.Virtual(list, 92, kPausePcItem, g.Holder(g.NewText(forza3::PcSettingsEntryText())), 1);
     g.Virtual(list + 60, 40);
   }
+  g_building_pause = false;
 }
 REX_HOOK_RAW(sub_823B4848) {
   const uint32_t screen = ctx.r3.u32, kind = ctx.r4.u32, row = ctx.r6.u32;

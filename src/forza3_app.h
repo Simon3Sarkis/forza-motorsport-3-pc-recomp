@@ -101,6 +101,8 @@ class Forza3App : public rex::ReXApp {
 #endif
     // The Frame rate row offers Unlocked (forza3_frame_pacing).
     rex::cvar::SetFlagByName("game_frame_rate_unlocked", "true");
+    // 180 x 2 vblanks: 360 updates a second, each one car step of 1/360 s as on the console (NOTES "Uncapped").
+    rex::cvar::SetFlagByName("game_unlocked_guest_rate", "180");
     paths.config_path = user_settings_path_;
     rex::cvar::LoadConfig(user_settings_path_);
     // RecompLauncher's big-picture mode (a TV, the Deck's Game Mode): full screen, unless the command line
@@ -180,6 +182,14 @@ class Forza3App : public rex::ReXApp {
     if (forza3::ApplyWideScreenSettings() && runtime() && runtime()->graphics_system()) {
       runtime()->graphics_system()->RequestContextReset();
     }
+#if REX_PLATFORM_LINUX
+    // Recording and submitting on a thread of its own: Deck command thread 13.8 -> 12.5 ms, 11.0 -> 10.6 W, fewer late
+    // frames (NOTES "Submission thread"). Windows: not decided. A value set here outranks the player's settings, so only
+    // if neither they nor the command line said anything.
+    if (rex::cvar::GetFlagSource("vulkan_submit_thread") == rex::cvar::Source::kDefault) {
+      rex::cvar::SetFlagByName("vulkan_submit_thread", "true");
+    }
+#endif
     forza3::StartStallSampler(runtime());
     // RecompLauncher's controller hint: the prompts start as that pad's (until another device is used).
     if (const char* pad = std::getenv("RECOMPLAUNCHER_PAD"); pad && UnderRecompLauncher() &&

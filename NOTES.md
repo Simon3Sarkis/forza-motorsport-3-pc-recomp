@@ -1219,6 +1219,20 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
     pages (list node x -161: PC SETTINGS, HUD, ...): the category text's right end at the row's middle (bar x
     86..806, y 202..232 for the point 479, 216.5; pr1, mr4). Row spacing comes from the rows (34 on the pause
     menu and PC SETTINGS, 32 on the HUD page). Lists of another layout are left to the keys and the click.
+  - **Every menu on the way to a race (2026-12-22):** the title, free play, main and season menus, pre-race and the maker, car, colour,
+    environment and track pickers are the same list class (ml_free, mlc_on: `[menu layout]` lines of `forza3_debug_menu_probe`):
+    +138 slots, +13C the first slot's item, +140 the focused item, +131 one more slot before the first, +150 the slot the focus is fixed
+    to (-1 = none), +154 = 0 sideways. The number of items: the source at +40 asked with vt+4. Sideways cells are 220 wide around the
+    item's point; the focused one stays in the middle. The colour picker (screen +144), the title menu (screen +328 / +332) and the
+    nested menus (CMenuCtrl: third column's +17C) move their list from the screen's own input function, hooked for them.
+  - In a picker the item pointed at slides to the middle; the pointer then means that one until it has moved half a cell. A click beside
+    the items does nothing; without a list on screen ("press START") it still goes on.
+  - **Seen working, mouse only:** title, free play, maker, car, colour, assists, environment, track, pre-race to START RACE (mouse_e, PC, tests/input/mouse_to_race.txt); main menu, GO RACE, season page,
+    CARS, MY CARS and its SELECT AN ACTION box (mcar1, mcar2, Deck, tests/input/mouse_career.txt). A click beside the items did nothing on the title, main,
+    maker and action screens. The picture after START RACE was still black (fade): the grid itself wasn't seen.
+  - Rows the list code doesn't know (ItemBox) take no pointing and no clicks: the event list and the full car list are not measured yet. ASSISTS &
+    DIFFICULTY was such a page: its points were first read while it was still opening (480, 218 instead of 536, 224).
+  - The game's message boxes (CPopupMsgBox, CPopupGeneralMsgBox) have no items, only buttons: a click anywhere is still A (YES).
   - PC SETTINGS keeps 12 rows for 7 shown; presses stop when one moves the focus away (a wrap) or twice not
     nearer, so a hidden row is not chased.
   - A new list under a resting pointer keeps its focus: only a move after it appears points (mr3's pause menu
@@ -1582,6 +1596,54 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
      the two sums equal), race clock 10.0 s per 10 s, and by eye. If all hold, make it the default.
   4. At 60: the `time step` line the same with the switch on and off.
 
+### Uncapped: what it draws and the car's speed (PC, 2026-12-21, RTX 4090, tools/uncapped.ps1, 30 s of a race at Ladera, 1 run each)
+- | Run | FPS | Frame median / p99 | Command thread | Race clock per 10 s |
+  |---|---|---|---|---|
+  | 720p, vblank 480 (g_unl) | 252 | 3.6 / 7.1 ms | 3.84 ms | 10.01 s |
+  | 720p, vblank 960 (x4_720_off) | 245 | 3.8 / 7.4 ms | 3.99 ms | **10.09 s** |
+  | 720p, vblank 960, vulkan_submit_thread (x4_720_on) | **293** | 3.1 / 6.4 ms | 3.19 ms | 10.08 s |
+  | 4K (u_4k_off) | 154 | 6.3 / 9.1 ms | 4.84 ms | 10.00 s |
+  | 4K, vulkan_submit_thread (u_4k_on) | 159 | 6.1 / 8.2 ms | 3.78 ms | 10.01 s |
+- 720p is held by the command thread; 4K mostly by the GPU. The 480 of u3_720_off_r2 was the main loop's rate, not frames drawn.
+- **Tried and wrong: a 960 Hz guest vblank.** No more frames, and the race clock runs 0.9 % fast: the loop counts a step of 0 ms as at
+  least 0.1 ms (0x82000B48 = 0.0001), and at 960 Hz about one step in ten is 0 ms.
+- The 115 to 127 ms frames in the 4K runs come with the test's own 4K snaps, 16 to 21 ms at 720p.
+- **Car speed**, gentle throttle, trigger to the line on the race clock: 22.85 s at 60 (g_60; 22.84 on 17 December at 60 and 120), 23.12 s uncapped
+  (g_unl, u_4k_off, u_4k_on: 23.11 to 23.12), 23.07 s at 960 Hz. Full gas: 6.06 s at 60, 5.99 s uncapped.
+- **Unlocked updates 360 times a second in a race, 180 in menus** (SDK `game_unlocked_guest_rate` = 180, two vblanks a frame; was 480), with
+  steps of whole vblanks (`forza3_even_frame_time`, on above 60 FPS and with Unlocked only). Gentle throttle, trigger to the line
+  (tests/input/uncapped.txt; clocks typed in from the snaps, work/crawl.txt):
+  | Updates a second | Runs | Mean |
+  |---|---|---|
+  | 60, the console's (h_60c, h_60c2) | 22.919 / 22.898 | 22.91 s |
+  | 120 = 60 FPS as shipped (g_60, h_60r, h_60r2) | 22.846 / 22.855 / 22.859 | 22.85 s |
+  | 120, even steps (h_60e, h_60er, h_60er3) | 22.926 / 22.917 / 22.862 | 22.90 s |
+  | **360, even steps (h_360_c, h_360r, h_360r2; m_unl: Unlocked as built)** | 22.859 / 22.789 / 22.823 / 22.834 | **22.83 s** |
+  | 480, even steps (h_480, h_480r) | 23.025 / 23.001 | 23.01 s |
+  | 480, the game's own steps (g_unl, g_240) | 23.117 / 23.111 | 23.11 s |
+  360 is 0.03 s from the shipped 60 and 0.08 s (0.4 %) from the console. Even steps at 60 were nearer the console in two runs and the same as shipped
+  in the third: not shown to be better, so 60 stays as shipped.
+  FPS at 720p: 179 / 233 with 360, 223 / 212 with 480. The runs differ too much for a fine comparison; no sign that 360 costs frames.
+- **Why 480 is slower is open.** Guess: the car steps. ceil(step x 359) gives 6 steps of 2.78 ms at the console's 60 and one of 2.78 ms at 360,
+  shorter ones at 480. But 120 FPS had the right speed with shorter steps too (17 December), so that isn't the whole of it.
+- h_60s (60 FPS, one update a frame, even steps) lost 0.4 % of the race clock: the 16 / 17 ms path drops the carry. Not a shipped combination.
+- **4K: `vulkan_storage_image_texture_loads`** (textures drawn by the game are written straight into the image, not through a buffer and a copy;
+  acts above 1x only). st4k, tests/input/storage_loads.txt, off / on / off / on in one race, 8 s each: 151 / 210 / 162 / 221 FPS, GPU 6.1 /
+  4.5 / 5.9 / 4.3 ms; again (st4k2) 147 / 209 / 164 / 219. Paused at 3840 x 2160 (the game goes on drawing the whole scene, 1834 draws a
+  frame): 160 FPS off, 214 on, 0 pixels differ. **On since 2026-12-22** (config/forza3.runtime.toml). Only measured on the RTX 4090.
+  Still copied: depth (load shader 35, no variant), textures with mip levels.
+- **4K, submission thread off / on, 2 runs each without snaps:** 160.8, 154.7 / 159.9, 160.4 FPS; frames over 18 ms 5, 13 / 11, 7; worst 22.9,
+  29.7 / 68.2, 26.8 ms. No gain at 4K, and the long frames come both ways.
+- **The game's updates run twice a frame:** with forza3_full_rate_scenes a race wakes the main loop at every vblank, two a frame: 120 updates a
+  second at 60 FPS, steps of 8 and 9 ms instead of 1/59.94 s. That stays:
+- **Tried and wrong: one update a frame** (`forza3_single_update`, off). Deck, native, deck_e21, 2026-12-21 19:29-20:12:
+  | Updates a frame | FPS | Frames over 18 ms | p99 | Power (draws a frame) |
+  |---|---|---|---|---|
+  | two (su_off1, su_off2) | 59.6 / 59.6 | 50 / 53 of 2748 | 19.0 / 18.6 ms | 11.1 W (1791) / 12.5 W (2260) |
+  | one (su_on1, su_on2) | **57.6 / 57.6** | 124 / 130 | **34.1 / 34.2 ms** | 11.4 W (1808) / 10.8 W (1962) |
+  The step becomes the console's 1/59.94 s, but more than twice as many frames come late, and by a whole frame; no clear saving. Likely (not
+  shown): an update that misses its vblank waits for the second one after it; with two wakes the next is 8 ms away.
+
 ### Game speed below 60: no slowdown down to 5 FPS (read from the code)
 - Main loop sub_821F5DE8: the step is the real time since the last frame (over 4 s counts as 16 ms).
 - Game update sub_821F0D98: step x time scale, limited to **0.2 s**.
@@ -1623,7 +1685,7 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
 - Windows stays at -1: a short sleep there takes about 0.5 ms (Top Spin 3's slowdown on the RTX 4090).
 - **Not run yet:** the default itself (a new Linux package without the switch on the command line), and a cold first boot with it.
 
-### Submission thread (SDK 613f693b, `vulkan_submit_thread`, off)
+### Submission thread (SDK 613f693b, `vulkan_submit_thread`; on for Linux since 2026-12-22, off on Windows)
 - Recording the Vulkan command buffer and vkQueueSubmit move from the command thread to "GPU Submit". Deck, native, deck_e21, 2026-12-21 18:21-19:30:
   | Race | FPS | Command thread | Power | Frames over 18 ms | p99 |
   |---|---|---|---|---|---|
@@ -1633,11 +1695,36 @@ rewind bar (Enter / R / Esc) keep their room (pc_cap1_16x9 / _21x9). In-race pic
   | cold, on (sub_cold_on) | 59.7 | 12.3 ms | 9.7 W | 36 | 18.6 ms |
 - Pictures: menus the same but for up to 0.7 % of the pixels in the animated ones (as between two runs with it off); race and
   cold boot by eye: no fault. The same warnings in the log. Cold: 0 pipelines built in the race, both ways.
+  Career tour, off / on (cars2, cars3, 29 pictures): 10 pixel-identical, the others the same picture at another moment of a fade, the
+  turntable or scrolling text. Both ended normally.
+- Windows, 4K: no gain without the texture switch. With it on, off / on / off / on in one race: 119 / 195 / 194 / 210 (sw4k) and 162 / 219 / 193 /
+  145 FPS (sw4k2): what is in view moves the number more than the switch does.
+- **Windows, 4K, the same picture every frame** (sp4k, tests/input/submit_paused.txt, 3140 draws a frame, texture switch on), off / on four times over:
+  125 / 153, 120 / 136, 111 / 143, 116 / 150 FPS: +23 % on average, p99 shorter in every pair. So "no gain at 4K" above was the test's fault. 720p: queued.
 - Both cold runs missed the script's title presses and raced at Ladera instead of Sunset Peninsula: compare them with each other only.
 - **Not run yet:** Windows; a race with split screen; a settings change that rebuilds the GPU context while it is on.
 - These runs also confirm the fence pause's default without the switch on the command line, warm and cold.
 
-### Pause menu map (for a design; nothing built)
+### Linux: career -> CARS -> MY CARS ended the game (fixed 2026-12-22)
+- mlc_on, mlc_off and cars1 (Deck, tests/input/deck_menu_sweep.txt) all stopped there with exit 134; cars2 with the fix went through (exit 0, 29 of
+  29 pictures). `vulkan_submit_thread` had nothing to do with it.
+- MY CARS starts workers that switch fibers (sub_82AB6998 -> SwitchToFiber). A thread object that had ended was destroyed on such a worker, and
+  `Fiber::Destroy` cleared the worker's own current fiber: its next switch saved to address 0x80. SDK src/core/fiber_posix.cpp, SDK-FIXES.
+- Found by the SDK's new fault report on stderr (seh_posix.cpp) and `addr2line -f -e forza3 <offset>`. "SEH exception caught in sub_8252FF20" alone is
+  a thread's normal end.
+
+### Pause menu hooks (forza3_pause_menu, off; src/forza3_pause.cpp)
+- The game's screen 95 stays open under ours. Tested without a menu: `forza3_debug_pause_rows` = 5,2,0 opens nothing and chooses those items, 3 s after
+  each opening (tests/input/deck_pause_hooks.txt, Deck). pause1 and pause2: the HUD page, RESTART with its question answered NO, RESUME, opening
+  again with REWIND in the list, and switching back to the stock menu in the same race all work.
+- **Tried and wrong: leaving out sub_826FF8B0 to hide a scene** (pause1). It is the scene's refresh, not its drawing: the menu stayed on screen and
+  its standings were empty.
+- **Hiding a scene** (pause2): its presentation (scene +8, vtable 0x8209FA90) has two flags the manager sets when it closes a scene, byte 876 (vtable +88) and
+  877 (+96). Each alone hides it from the first picture (0.25 s) on; 877 also stops its updates, so 876 is used. The race's HUD and hint line go the
+  same way and come back after RESUME.
+- Not tried: PHOTO MODE, REWIND, QUIT RACE and QUIT through the hooks, split screen (keeps its own), and a real menu on top.
+
+### Pause menu map
 **In.** `CHud` input (sub_823650C0, vtable 8201BC44 +36) and `CTelemetryHud` (sub_823F4C38) open screen **95** through the menu manager
 (sub_827017E8, vtable +64) on START, or when the session is already paused. `CPauseMenu` (82027F64) pauses as it is set up
 (sub_823B3558): sub_82277120(session, 0), session = sub_8232E0D0(*0x82C2111C). Session +12 = paused, +13 = may be paused; both set: the world isn't stepped.

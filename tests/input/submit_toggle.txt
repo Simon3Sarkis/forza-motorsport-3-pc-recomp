@@ -1,0 +1,24 @@
+# vulkan_submit_thread off / on / off / on in one uncapped race (no snaps in it).
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+124000 trigger R 0.3 40000
+126500 set debug_log_frame_timing 100000
+127000 log phase: off1
+135000 set vulkan_submit_thread true
+135500 log phase: on1
+143000 set vulkan_submit_thread false
+143500 log phase: off2
+151000 set vulkan_submit_thread true
+151500 log phase: on2
+159000 log phase: end
+159000 set debug_log_frame_timing 0
+160000 quit

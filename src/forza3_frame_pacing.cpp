@@ -38,10 +38,22 @@ REXCVAR_DEFINE_BOOL(smooth_frame_pacing, true, "Forza 3",
                     "(off = as on the console: a late frame waits a whole refresh)")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
-// Off until a run at 120 and 144 has compared it (NOTES "Frame rate above 60").
-REXCVAR_DEFINE_BOOL(forza3_even_frame_time, false, "Forza 3",
+// NOTES "Uncapped": with it and 360 updates a second the car is as fast as at 60 (without: 1.2 % slower at a crawl).
+REXCVAR_DEFINE_BOOL(forza3_even_frame_time, true, "Forza 3",
                     "Above 60 FPS, the game's time step is the real frame time instead of whole "
-                    "milliseconds (8, 8, 9 ms at 120 FPS). At 60 nothing changes (off = as the game does it)")
+                    "milliseconds (8, 8, 9 ms at 120 FPS). At 60 and below nothing changes (off = as the game does it)")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+
+// Off: on the Steam Deck it lost 2 FPS and doubled the late frames (NOTES "The game's updates run twice a frame").
+REXCVAR_DEFINE_BOOL(forza3_single_update, false, "Forza 3",
+                    "With full-rate scenes, the game updates once per frame at a fixed frame rate, as on the console "
+                    "(off = twice in races up to 180 FPS; above that always once: 480 updates a second made the "
+                    "car about 1 % slow)")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+
+REXCVAR_DEFINE_BOOL(forza3_unlocked_menus, false, "Forza 3",
+                    "The Unlocked frame rate also holds in menus and before the first one (thousands of frames a "
+                    "second there). Off = at most 180 FPS in them, Unlocked in races")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
 REXCVAR_DEFINE_BOOL(forza3_log_frame_time, false, "Forza 3/Debug",
@@ -70,17 +82,21 @@ REXCVAR_DEFINE_BOOL(forza3_log_swap_interval, false, "Forza 3/Debug",
 namespace {
 std::atomic<bool> g_double_vblank{false};
 std::atomic<bool> g_unlocked{false};
+std::atomic<bool> g_menus{true};  // a menu is up, or nothing yet (boot): SetMenusOnScreen
+std::atomic<bool> g_held{true};   // Unlocked, but held at the guest vblank's 180 because of g_menus
 std::atomic<bool> g_interval_stale{false};
 std::atomic<uint32_t> g_device{0};
 std::atomic<uint32_t> g_requested_interval{1};
 
 // Unlocked (SDK frame_rate_unlocked): D3D's own "immediate" interval, which reaches the swap interrupt as 0:
-// each frame is flipped when the GPU gets to it. The guest vblank still wakes the main loop, 480 times a second
-// with full-rate scenes, so that is the most it can draw.
+// each frame is flipped when the GPU gets to it. The guest vblank still wakes the main loop, 360 times a second
+// (game_unlocked_guest_rate 180, two a frame with full-rate scenes), so that is the most it can draw. In menus and
+// while booting the game also swaps outside that loop, 4000 to 7000 times a second (u3_720_off_r2): there the
+// interval stays as for a fixed 180.
 constexpr uint32_t kIntervalImmediate = 0x80000000u;
 
 uint32_t HostInterval(uint32_t requested) {
-  if (g_unlocked.load() && (requested <= 1 || g_double_vblank.load())) {
+  if (g_unlocked.load() && !g_held.load() && (requested <= 1 || g_double_vblank.load())) {
     return kIntervalImmediate;
   }
   return g_double_vblank.load() && requested <= 1 ? 2 : requested;
@@ -103,9 +119,9 @@ void ApplyUnlocked() {
   }
 }
 
-// The time step for this frame, for rates where the game would use whole milliseconds. As the game does it for
-// 60 (sub_821F5DE8): a frame close to the chosen rate's length counts as exactly that long, and the difference
-// is carried until it is worth a correction, so the sum always follows the real time.
+// The time step for this update, for rates where the game would use whole milliseconds. As the game does it for
+// 60 (sub_821F5DE8): an update close to a whole number of guest vblanks (which wake the main loop) counts as exactly
+// that long, and the difference is carried until it is worth a correction, so the sum always follows the real time.
 double EvenFrameTime(double game_seconds, uint32_t game_ms) {
   using clock = std::chrono::steady_clock;
   static clock::time_point last{};
@@ -119,9 +135,11 @@ double EvenFrameTime(double game_seconds, uint32_t game_ms) {
     carry = 0.0;
     return game_seconds;
   }
-  const double rate = rex::cvar::Query<double>("video_mode_refresh_rate");
-  const double period = g_unlocked.load() || rate < 24.0 ? 0.0 : 1.0 / rate;
-  const double near = period / 8.0;  // 1 ms at 120
+  // The SDK's own limits for the guest vblank.
+  const double vblank = std::clamp(rex::cvar::Query<double>("video_mode_refresh_rate"), 24.0, 240.0) *
+                        (g_double_vblank.load(std::memory_order_relaxed) ? 2.0 : 1.0);
+  const double period = std::max(std::round(real * vblank), 1.0) / vblank;
+  const double near = std::min(0.001, 0.25 / vblank);
   carry += real - period;
   if (std::abs(real - period) <= near && std::abs(carry) <= near) {
     return period;
@@ -165,6 +183,8 @@ REX_HOOK_RAW(sub_824B2C80) {
 }
 
 namespace forza3 {
+void SetMenusOnScreen(bool menus) { g_menus.store(menus, std::memory_order_relaxed); }
+
 // Before the runtime starts (Forza3App::OnPreSetup), and again whenever forza3_full_rate_scenes changes.
 void ApplyFrameRateSettings() {
   ApplyFullRateScenes();
@@ -178,6 +198,25 @@ void ApplyFrameRateSettings() {
 }
 }  // namespace forza3
 
+// The game's vblank callback: wakes the main loop (its event at 0x82C21C34) every vblank in races, every second one
+// in the 30 FPS scenes, counting them at 0x82C21C3C (0 after each wake). With forza3_full_rate_scenes there are two
+// vblanks a frame, so a race updated twice per frame drawn: 120 times a second at 60 FPS (g_60, 2026-12-21). Here
+// the first vblank after a wake only counts; the game's own code wakes the loop at the second in every scene.
+// Unlocked keeps every vblank: there the updates have to keep ahead of the frames drawn.
+REX_HOOK_RAW(sub_822580C8) {
+  constexpr uint32_t kVblankCount = 0x82C21C3C;
+  // Above 180 always: 480 updates a second slowed the car by 1.1 % at a crawl (g_240, NOTES "Uncapped").
+  const bool once = REXCVAR_GET(forza3_single_update) || rex::cvar::Query<double>("video_mode_refresh_rate") > 180.5;
+  if (once && g_double_vblank.load(std::memory_order_relaxed) &&
+      !(g_unlocked.load(std::memory_order_relaxed) && !g_held.load(std::memory_order_relaxed)) &&
+      REX_LOAD_U32(kVblankCount) == 0) {
+    REX_STORE_U32(kVblankCount, 1);
+    REX_STORE_U32(kVblankCount + 4, uint32_t(REX_QUERY_TIMEBASE()));  // the last vblank's time (sub_822BA3F0 reads it)
+    return;
+  }
+  __imp__sub_822580C8(ctx, base);
+}
+
 // The main loop (sub_821F5DE8) asks this right after it has turned the frame's milliseconds (r30) into its time
 // step (f31); 0 = the normal case, where it rounds 16 and 17 ms to 1/59.94 s and uses anything else as it is.
 REX_HOOK_RAW(sub_821F6AF8) {
@@ -187,7 +226,8 @@ REX_HOOK_RAW(sub_821F6AF8) {
     return;
   }
   const double even = EvenFrameTime(ctx.f31.f64, ctx.r30.u32);  // always asked, so it knows the last frame
-  if (REXCVAR_GET(forza3_even_frame_time)) {
+  if (REXCVAR_GET(forza3_even_frame_time) &&
+      (g_unlocked.load(std::memory_order_relaxed) || rex::cvar::Query<double>("video_mode_refresh_rate") > 60.5)) {
     ctx.f31.f64 = double(float(even));
   }
   if (REXCVAR_GET(forza3_log_frame_time)) {
@@ -197,6 +237,10 @@ REX_HOOK_RAW(sub_821F6AF8) {
 
 REX_HOOK_RAW(sub_824AEBF0) {
   forza3::NoteSwap();
+  const bool held = g_menus.load(std::memory_order_relaxed) && !REXCVAR_GET(forza3_unlocked_menus);
+  if (g_held.exchange(held) != held && g_unlocked.load()) {
+    g_interval_stale = true;
+  }
   if (g_interval_stale.exchange(false)) {
     if (const uint32_t device = g_device.load()) {
       REX_STORE_U32(device + 13596, HostInterval(g_requested_interval.load()));

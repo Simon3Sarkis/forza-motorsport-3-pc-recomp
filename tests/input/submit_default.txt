@@ -1,0 +1,5 @@
+# The submission thread by default on Linux: 30 s of menus, then quit.
+0 log boot
+22000 press START 150
+30000 snap menu
+31000 quit

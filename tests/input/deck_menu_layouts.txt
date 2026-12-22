@@ -1,0 +1,52 @@
+# tests/input/menu_layouts.txt for the Deck: the intro skipped at 22 s, the rest 34 s earlier (as deck_e21.txt).
+0 log boot
+22000 press START 150
+28000 press START 150
+34000 press A 150
+38500 snap title0
+39000 press DOWN 150
+39900 snap title1
+40300 press A 150
+44800 snap free0
+45300 press A 150
+49500 snap maker0
+50000 press RIGHT 150
+51200 snap maker1
+51700 press LEFT 150
+52700 snap maker2
+53200 press A 150
+56800 snap car0
+57300 press RIGHT 150
+58500 snap car1
+59000 press LEFT 150
+60000 press A 150
+64000 snap colour0
+64500 press RIGHT 150
+65700 snap colour1
+66200 press LEFT 150
+67200 press A 150
+71200 snap after_colour
+71700 press A 150
+77000 snap env0
+77500 press RIGHT 150
+78700 snap env1
+79200 press LEFT 150
+80200 snap env2
+80700 press A 150
+84700 snap track0
+85200 press RIGHT 150
+86400 snap track1
+86900 press LEFT 150
+87900 press A 150
+114000 snap prerace0
+114500 press DOWN 150
+115500 snap prerace1
+116000 press UP 150
+117000 press A 150
+123000 press A 150
+130000 snap grid
+132000 press START 150
+134500 snap pause0
+135000 press DOWN 150
+136000 snap pause1
+136500 quit

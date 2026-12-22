@@ -1,0 +1,14 @@
+# Unlocked in menus: held at 180 FPS (forza3_unlocked_menus off, the default), then without the hold. PC, --frame_rate=unlocked.
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 set debug_log_frame_timing 100000
+74500 log phase: menu_held
+82500 log phase: gap
+82500 set forza3_unlocked_menus true
+83500 log phase: menu_free
+89500 log phase: gap
+89500 set forza3_unlocked_menus false
+90500 log phase: menu_held_again
+95500 log phase: end
+96000 quit

@@ -15,6 +15,7 @@ NAME="$1"; SCRIPT="$2"; shift 2
 EXTRA=$(printf ' %q' "$@")
 SAVE_ENV=""
 [ "${SAVE:-}" = "1" ] && SAVE_ENV="-E SAVE=\$HOME/forza3/save_fresh_profile"
+case "${SAVE:-}" in /*) SAVE_ENV="-E SAVE=$SAVE";; esac  # or a folder on the Deck
 # Before every run: nobody else's game or build on the Deck, and no forza3 either (it may be the owner's). Two games
 # at once ran it out of graphics memory (2026-12-21). Waits up to 30 minutes, then gives up (75). By program name
 # (15 characters at most), not by command line: a helper script that only mentions a game isn't one.

@@ -134,6 +134,20 @@ void Loop() {
   float last_px = -1, last_py = -1;
   uint32_t last_list = 0;
   int target = -1, steps = 0, focus_at_pulse = -1, stuck = 0;
+  bool sideways = false;
+  // In a list whose items slide under the pointer, the item pointed at has moved to the middle: the pointer means
+  // that one until it has itself moved half an item on.
+  bool anchored = false, anchor_reached = false;
+  double anchor_x = 0, anchor_y = 0;
+  auto go_to = [&](const PointedItem& p, float x, float y, float a) {
+    target = p.index;
+    steps = 0;
+    stuck = 0;
+    sideways = p.sideways;
+    anchored = p.slides;
+    anchor_reached = true;
+    MenuUnits(x, y, a, &anchor_x, &anchor_y);
+  };
   CursorState cursor;
   uint16_t pulse = 0;
   int64_t pulse_until = 0, next_pulse = 0, click_until = 0;
@@ -162,22 +176,29 @@ void Loop() {
         last_py = py;
       }
       target = -1;
+      anchored = false;
     }
     if (pointer && list && (std::fabs(px - last_px) > 0.002f || std::fabs(py - last_py) > 0.002f)) {
       last_px = px;
       last_py = py;
-      int row = -1, focus = -1;
-      const bool hit = MenuRowUnderPointer(px, py, aspect, &row, &focus);
-      if (REXCVAR_GET(forza3_debug_log_keys)) {
-        REXLOG_INFO("keys: pointer {:.3f} {:.3f} (aspect {:.3f}): row {} focus {} ({})", px, py, aspect,
-                    hit ? row : -1, hit ? focus : MenuListFocus(), MenuListDescription());
+      if (anchored) {
+        double mx, my;
+        MenuUnits(px, py, aspect, &mx, &my);
+        if (std::fabs(mx - anchor_x) > 110.0 || std::fabs(my - anchor_y) > 90.0) anchored = false;
       }
-      if (hit && row != focus) {
-        target = row;
-        steps = 0;
-        stuck = 0;
-      } else if (row >= 0 && row == focus) {
-        target = -1;
+      if (!anchored) {
+        const PointedItem p = MenuItemUnderPointer(px, py, aspect);
+        if (REXCVAR_GET(forza3_debug_log_keys)) {
+          REXLOG_INFO("keys: pointer {:.3f} {:.3f} (aspect {:.3f}): item {} focus {} ({})", px, py, aspect, p.index,
+                      p.focus, MenuListDescription());
+        }
+        if (p.hit == PointedItem::Hit::kItem) {
+          if (p.index != p.focus) {
+            go_to(p, px, py, aspect);
+          } else {
+            target = -1;
+          }
+        }
       }
     }
     if (!pointing) {
@@ -191,17 +212,25 @@ void Loop() {
       bool down = mnk::KeyDown(k.key);
       const bool lmb = std::string_view(k.key) == "LMB";
       // A left click picks only with the pointer over the game (not a click on another window).
-      if (down && !pressed[i] && lmb) {
+      if (down && !pressed[i] && !ignore[i] && lmb) {
         float cx = 0, cy = 0, ca = 0;
         down = mnk::PointerInWindow(&cx, &cy, &ca);
-        // On another row than the focused one: go there first, then pick it.
-        int row = -1, focus = -1;
-        if (down && pointing && MenuRowUnderPointer(cx, cy, ca, &row, &focus) && row != focus) {
-          target = row;
-          steps = 0;
-          click_pending = true;
-          pressed[i] = X_INPUT_GAMEPAD_A;  // held, but its A comes once the focus is there
-          continue;
+        if (down && pointing) {
+          // On another item than the focused one: go there first, then pick it. On none of a menu's items: nothing.
+          // On a screen without a list ("press START") a click goes on.
+          const PointedItem p = MenuItemUnderPointer(cx, cy, ca);
+          const bool same = anchored && p.hit != PointedItem::Hit::kNoList;
+          if (same ? !anchor_reached : p.hit == PointedItem::Hit::kNoItem) {
+            if (REXCVAR_GET(forza3_debug_log_keys)) {
+              REXLOG_INFO("keys: click on no item ({})", MenuListDescription());
+            }
+            ignore[i] = true;  // until it is let go
+          } else if (same ? target >= 0 : p.hit == PointedItem::Hit::kItem && p.index != p.focus) {
+            if (!same) go_to(p, cx, cy, ca);
+            click_pending = true;
+            pressed[i] = X_INPUT_GAMEPAD_A;  // held, but its A comes once the focus is there
+            continue;
+          }
         }
       } else if (down && !lmb && target >= 0 && !ignore[i]) {
         target = -1;  // a key takes over from the pointer
@@ -256,12 +285,14 @@ void Loop() {
         if (stuck >= 2) {
           target = -1;
           click_pending = false;
+          anchor_reached = false;
           stuck = 0;
         }
       }
       if (target >= 0 && now >= next_pulse) {
         focus_at_pulse = focus;
-        pulse = target > focus ? X_INPUT_GAMEPAD_DPAD_DOWN : X_INPUT_GAMEPAD_DPAD_UP;
+        pulse = target > focus ? (sideways ? X_INPUT_GAMEPAD_DPAD_RIGHT : X_INPUT_GAMEPAD_DPAD_DOWN)
+                               : (sideways ? X_INPUT_GAMEPAD_DPAD_LEFT : X_INPUT_GAMEPAD_DPAD_UP);
         pulse_until = now + 40;
         next_pulse = now + 100;
         ++steps;

@@ -1,0 +1,78 @@
+# tests/input/sweep_menus2.txt for the Deck: the intro skipped at 22 s, the rest 34 s earlier (as deck_e21.txt).
+0 log boot
+22000 press START 150
+28000 press START 150
+34000 press A 150
+40000 press A 150
+45500 snap m00_main
+46000 press A 150
+49000 snap m1a_go_race
+49500 press A 150
+55500 snap m1b_go_race_in
+56000 press A 150
+61000 snap m1c_go_race_in2
+61500 press B 150
+65000 press B 150
+69000 snap m1d_back
+69500 press DOWN 150
+71000 press A 150
+74000 snap m2a_cars
+74500 press A 150
+80500 snap m2b_cars_in
+81000 press A 150
+86000 snap m2c_cars_in2
+86500 press B 150
+90000 press B 150
+94000 snap m2d_back
+94500 press DOWN 150
+96000 press A 150
+99000 snap m3a_upgrade
+99500 press A 150
+105500 snap m3b_upgrade_in
+106000 press A 150
+111000 snap m3c_upgrade_in2
+111500 press B 150
+115000 press B 150
+119000 snap m3d_back
+119500 press DOWN 150
+121000 press A 150
+124000 snap m4a_paint
+124500 press A 150
+130500 snap m4b_paint_in
+131000 press A 150
+136000 snap m4c_paint_in2
+136500 press B 150
+140000 press B 150
+144000 snap m4d_back
+144500 press DOWN 150
+146000 press A 150
+149000 snap m5a_storefront
+149500 press A 150
+155500 snap m5b_storefront_in
+156000 press A 150
+161000 snap m5c_storefront_in2
+161500 press B 150
+165000 press B 150
+169000 snap m5d_back
+169500 press DOWN 150
+171000 press A 150
+174000 snap m6a_leaderboards
+174500 press A 150
+180500 snap m6b_leaderboards_in
+181000 press A 150
+186000 snap m6c_leaderboards_in2
+186500 press B 150
+190000 press B 150
+194000 snap m6d_back
+194500 press DOWN 150
+196000 press A 150
+199000 snap m7a_profile
+199500 press A 150
+205500 snap m7b_profile_in
+206000 press A 150
+211000 snap m7c_profile_in2
+211500 press B 150
+215000 press B 150
+219000 snap m7d_back
+219500 press DOWN 150
+221000 quit

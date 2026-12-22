@@ -1,0 +1,53 @@
+# Where every menu on the way to a free play race keeps its items: run with -Save work\saves\after_intro1
+# --forza3_debug_menu_probe=true; the [menu layout] lines give each list's class and its items' points, the snaps where
+# their boxes are drawn. As wide_e0.txt, with a step sideways and back in each picker.
+0 log boot
+62000 press START 150
+68000 press A 150
+72500 snap title0
+73000 press DOWN 150
+73900 snap title1
+74300 press A 150
+78800 snap free0
+79300 press A 150
+83500 snap maker0
+84000 press RIGHT 150
+85200 snap maker1
+85700 press LEFT 150
+86700 snap maker2
+87200 press A 150
+90800 snap car0
+91300 press RIGHT 150
+92500 snap car1
+93000 press LEFT 150
+94000 press A 150
+98000 snap colour0
+98500 press RIGHT 150
+99700 snap colour1
+100200 press LEFT 150
+101200 press A 150
+105200 snap after_colour
+105700 press A 150
+111000 snap env0
+111500 press RIGHT 150
+112700 snap env1
+113200 press LEFT 150
+114200 snap env2
+114700 press A 150
+118700 snap track0
+119200 press RIGHT 150
+120400 snap track1
+120900 press LEFT 150
+121900 press A 150
+148000 snap prerace0
+148500 press DOWN 150
+149500 snap prerace1
+150000 press UP 150
+151000 press A 150
+157000 press A 150
+164000 snap grid
+166000 press START 150
+168500 snap pause0
+169000 press DOWN 150
+170000 snap pause1
+170500 quit

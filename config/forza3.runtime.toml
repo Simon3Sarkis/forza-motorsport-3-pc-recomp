@@ -29,6 +29,9 @@ draw_resolution_scaled_half_pixel_offset = false
 # Renderer: Vulkan to start with, as FIFA Street 3 ended on (D3D12 washed its players out). Not yet compared for
 # this game: host render targets vs FSI, and D3D12, are checked against the reference in Phase 3-5.
 gpu_backend = 'vulkan'
+# Above 1x: textures the game has just drawn go straight into the image instead of through a buffer and a copy.
+# RTX 4090 at 4K: 155 -> 214 FPS, GPU 6.0 -> 4.4 ms, 0 pixels different (NOTES "Uncapped"). Nothing at 1x.
+vulkan_storage_image_texture_loads = true
 
 # Road detail: the game bakes 128 32x512 colour strips on the GPU at race load (resolves) and builds the
 # compressed strip textures the road draws from the guest copy of those resolves. The SDK does not copy

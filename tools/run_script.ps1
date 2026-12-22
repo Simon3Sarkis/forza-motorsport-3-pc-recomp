@@ -11,7 +11,8 @@ param([Parameter(Mandatory = $true)][string]$Script, [int[]]$At = @(), [string]$
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$bin = Join-Path $root 'out\build\win-amd64-relwithdebinfo'
+# FORZA3_BIN: a frozen copy of the build folder (queued speed runs keep their version while new builds are made).
+$bin = if ($env:FORZA3_BIN) { Join-Path $root $env:FORZA3_BIN } else { Join-Path $root 'out\build\win-amd64-relwithdebinfo' }
 $scriptPath = (Resolve-Path $Script).Path
 if (-not $Name) { $Name = [IO.Path]::GetFileNameWithoutExtension($scriptPath) + '_' + (Get-Date -Format 'HHmmss') }
 
@@ -19,7 +20,7 @@ if (-not $Name) { $Name = [IO.Path]::GetFileNameWithoutExtension($scriptPath) + 
 for ($i = 0; $i -lt 30 -and (Get-Process forza3 -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
 if (Get-Process forza3 -ErrorAction SilentlyContinue | Where-Object { -not $_.HasExited }) { throw 'forza3 is already running' }
 # Same staging as iterate.ps1: runtime DLLs, config, game junction.
-Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | Copy-Item -Destination $bin -Force
+if (-not $env:FORZA3_BIN) { Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | Copy-Item -Destination $bin -Force }
 Copy-Item (Join-Path $root 'config\forza3.runtime.toml') (Join-Path $bin 'forza3.toml') -Force
 if (-not (Test-Path (Join-Path $bin 'game'))) { cmd /c mklink /J "$(Join-Path $bin 'game')" "$(Join-Path $root 'game')" | Out-Null }
 if (-not (Test-Path (Join-Path $bin 'disc2')) -and (Test-Path (Join-Path $root 'disc2'))) { cmd /c mklink /J "$(Join-Path $bin 'disc2')" "$(Join-Path $root 'disc2')" | Out-Null }

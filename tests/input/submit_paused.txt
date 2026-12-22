@@ -1,0 +1,41 @@
+# vulkan_submit_thread off / on four times over in a paused race: the same picture every frame (uncapped; run with --forza3_unlocked_menus=true).
+0 log boot
+62000 press START 150
+68000 press A 150
+74000 press A 150
+80000 press A 150
+86000 press A 150
+92000 press A 150
+98000 press A 150
+104000 press A 150
+110000 press A 150
+116000 press A 150
+124000 trigger R 0.3 40000
+130000 press START 150
+132000 set debug_log_frame_timing 100000
+133000 set vulkan_submit_thread false
+133500 log phase: off1
+137500 log phase: gap
+138000 set vulkan_submit_thread true
+138500 log phase: on1
+142500 log phase: gap
+143000 set vulkan_submit_thread false
+143500 log phase: off2
+147500 log phase: gap
+148000 set vulkan_submit_thread true
+148500 log phase: on2
+152500 log phase: gap
+153000 set vulkan_submit_thread false
+153500 log phase: off3
+157500 log phase: gap
+158000 set vulkan_submit_thread true
+158500 log phase: on3
+162500 log phase: gap
+163000 set vulkan_submit_thread false
+163500 log phase: off4
+167500 log phase: gap
+168000 set vulkan_submit_thread true
+168500 log phase: on4
+172500 log phase: gap
+173000 log phase: end
+173500 quit

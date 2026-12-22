@@ -5,12 +5,12 @@
 cd "$(dirname "$0")/../.." || exit 2
 . tools/deck/deck.local
 P=dist/forza3-deck-linux; DEST=forza3-native; D="/f/Xbox 360 Recomps/_shared/locks/deck.lock"
-for i in $(seq 1 540); do
+for i in $(seq 1 1440); do
   if ( set -o noclobber; echo "Forza3 copying a build, pid $$ $(date +%d_%H:%M), 2 min" > "$D" ) 2>/dev/null; then
     ssh -o BatchMode=yes "$DECK" 'ps -eo comm=' | grep -q -E '^(SuperOdyssey|fifastreet|forza3|topspin|knights|graw)' || break
     rm -f "$D"  # a game runs without the lock: wait for it
   fi
-  [ "$i" -eq 540 ] && { echo "the Deck stayed busy"; exit 75; }
+  [ "$i" -eq 1440 ] && { echo "the Deck stayed busy"; exit 75; }
   sleep 10
 done
 trap 'rm -f "$D"' EXIT INT TERM

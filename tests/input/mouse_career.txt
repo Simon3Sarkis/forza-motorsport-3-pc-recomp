@@ -1,0 +1,55 @@
+# The career with the mouse only (forza3_mouse_rows): title -> main menu -> GO RACE -> season page, MY CARS and its actions. Pointing must
+# highlight, a click must pick that row. Deck, after_intro1; a 16:9 picture.
+0 log boot
+22000 press START 150
+28000 press START 150
+34000 press A 150
+38500 snap title
+38800 pointer 0.450 0.535
+39500 key LMB 100
+45500 snap main
+45800 pointer 0.140 0.395
+46600 snap main_p_upgrade
+46900 pointer 0.140 0.347
+47700 snap main_p_cars
+48000 pointer 0.700 0.500
+48500 key LMB 100
+50500 snap main_click_beside
+50800 pointer 0.140 0.300
+51600 snap main_p_gorace
+51900 key LMB 100
+54500 snap gorace
+54800 pointer 0.160 0.395
+55600 snap gorace_p_eventlist
+55900 pointer 0.160 0.347
+56700 snap gorace_p_season
+57000 key LMB 100
+63000 snap calendar
+63500 key LMB 100
+68500 snap season
+68800 pointer 0.140 0.395
+69600 snap season_p_upgrade
+69900 pointer 0.140 0.490
+70700 snap season_p_difficulty
+71000 pointer 0.140 0.300
+71800 snap season_p_start
+72100 press B 150
+75600 press B 150
+79600 snap main_again
+79900 pointer 0.140 0.347
+80700 key LMB 100
+83500 snap cars
+83800 pointer 0.160 0.347
+84600 key LMB 100
+90600 snap mycars
+90900 pointer 0.500 0.360
+91600 key LMB 100
+96600 snap mycar_actions
+96900 pointer 0.500 0.460
+97700 snap mycar_actions_p
+98000 pointer 0.300 0.900
+98300 key LMB 100
+100300 snap mycar_actions_beside
+100600 pointer 0.500 0.385
+101400 snap mycar_actions_auction
+102000 quit

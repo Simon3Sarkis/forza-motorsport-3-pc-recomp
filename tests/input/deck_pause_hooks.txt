@@ -1,0 +1,59 @@
+# The pause hooks without a menu: run with --forza3_pause_menu=true --forza3_debug_pause_rows=5,2,0 (Deck, after_intro1).
+0 log boot
+22000 press START 150
+28000 press START 150
+34000 press A 150
+39000 press DOWN 150
+40300 press A 150
+45300 press A 150
+50000 press RIGHT 150
+51700 press LEFT 150
+53200 press A 150
+57300 press RIGHT 150
+59000 press LEFT 150
+60000 press A 150
+64500 press RIGHT 150
+66200 press LEFT 150
+67200 press A 150
+71700 press A 150
+77500 press RIGHT 150
+79200 press LEFT 150
+80700 press A 150
+85200 press RIGHT 150
+86900 press LEFT 150
+87900 press A 150
+117000 press A 150
+123000 press A 150
+130000 snap grid
+132000 press A 150
+142000 snap race
+143000 press START 150
+143250 snap p1_a
+143600 snap p1_b
+145000 snap p1_c
+148000 snap p1_hud
+149000 press B 150
+150200 snap p1_back
+154500 snap p1_restart_question
+155500 press B 150
+157000 snap p1_after_no
+162000 snap p1_resumed
+# The two ways to hide the scenes (forza3_debug_pause_hide), one opening each; rows used up: RESUME after 3 s.
+162500 set forza3_debug_pause_hide 2
+163000 press START 150
+165000 snap hide2
+168500 snap hide2_resumed
+169000 set forza3_debug_pause_hide 3
+169500 press START 150
+171500 snap hide3
+175000 snap hide3_resumed
+175500 set forza3_debug_pause_hide 1
+176000 press START 150
+178000 snap hide1
+181500 snap hide1_resumed
+182500 set forza3_pause_menu false
+183000 press START 150
+185000 snap p3_stock
+186000 press B 150
+188000 snap p3_resumed
+189000 quit

@@ -1,17 +1,18 @@
 // forza3 - pointing at menu rows with the mouse (switch forza3_mouse_rows, PC SETTINGS row).
 //
-// Forza's vertical menu lists (CAnimatedScrollingListCtrl, vtable 8202F4AC) keep their row count at +138, the
-// focused row at +140 (-1 while the list isn't the focused one) and their rows (CButtonText controls) in the
-// vector at +11C. Each control's scene node (control+40) has a point (the control base's vt+44 / vt+48 reader,
-// sub_8270F910: 1280 x 720 units from the centre, y up); the rows' nodes are groups with no size of their own,
-// so where the point sits in a row's box was measured per layout from the focus bar in snaps (LayoutOf). The
-// list's per-frame call (vt+40, sub_82423880) notes the focused list and its rows' points here; forza3_keys.cpp
-// moves the focus to the row under the pointer with the game's own d-pad presses, so scrolling, sounds and
-// skipped rows stay the game's. Lists of another layout (the main menu's columns, other classes) are left to the
-// keys and the click. NOTES.md, "Mouse".
+// Every menu on the way to a race is a CAnimatedScrollingListCtrl (vtable 8202F4AC): upright rows (title, main menu,
+// pre-race, pause, option pages) or sideways cells (makers, cars, colours, environments, tracks; style +154 = 0).
+// It keeps its visible slots at +138, the first one's item at +13C, the focused item at +140 (-1 = no focus), the
+// slot the focus is fixed to at +150 (-1 = none), one more slot before the first with +131, and its item controls
+// in the vector at +11C. Each control's scene node (control+40) has a point (sub_8270F910: 1280 x 720 units from
+// the centre, y up); the items' nodes are groups with no size of their own, so where the point sits in an item's
+// box was measured per layout from the focus bar in snaps (ItemBox). The list's input call (vt+40, sub_82423880)
+// runs every frame it has the focus and notes it here; forza3_keys.cpp moves the focus to the item under the
+// pointer with the game's own d-pad presses, so scrolling, sounds and skipped rows stay the game's. NOTES.md, "Mouse".
 
 #include "forza3_menu_mouse.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -36,29 +37,59 @@ void MenuProbeNote(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t obj)
 
 namespace {
 constexpr uint32_t kListVt = 0x8202F4AC;
-constexpr int kMaxRows = 24;
+constexpr uint32_t kTextItem = 0x820199E4, kSpinnerItem = 0x820330D4;
+constexpr int kMaxItems = 32;
 
-// The two row layouts measured (menu units, 1280 x 720 from the top left): where a row's node point sits in
-// the row's box (its focus bar), told apart by the list node's own x.
-enum class Layout { kUnknown, kPause, kOptions };
-Layout LayoutOf(double list_x) {
-  // The pause menu: the point is the row's top left corner (bar 86..313 x 269..299 for the point 86, 268; mp7).
-  if (std::fabs(list_x - (640.0 - 554.0)) < 3.0) return Layout::kPause;
-  // The option pages (PC SETTINGS, HUD, ...): the category text's right end at the row's middle (bar 86..806 x
-  // 202..232 for the point 479, 216.5; pr1, mr4).
-  if (std::fabs(list_x - (640.0 - 161.0)) < 3.0) return Layout::kOptions;
-  return Layout::kUnknown;
-}
-
+struct Item {
+  int index = -1;  // in the whole list, as the list's focus
+  double left = 0, top = 0, right = 0, bottom = 0;  // menu units, 1280 x 720 from the top left
+};
 struct FocusedList {
   uint32_t list = 0;
-  int count = 0, focus = -1;
-  Layout layout = Layout::kUnknown;
-  double row_x[kMaxRows] = {}, row_y[kMaxRows] = {};  // each row's node point (menu units, top left)
+  int focus = -1, total = 0, count = 0;
+  bool sideways = false, slides = false;
+  Item items[kMaxItems];  // empty for a layout that isn't known
+  double list_x = 0, list_y = 0, x0 = 0, y0 = 0;
   int64_t seen_ms = 0;
 };
 std::mutex g_mutex;
 FocusedList g_list;
+
+// Where an item's box lies around its node's point, from the focus bars in snaps (ml_free, mp7, pr1). False for a
+// layout not measured: nothing there is pointed at.
+bool ItemBox(uint32_t vt, bool sideways, double list_x, double x, double y, double pitch, Item* box) {
+  if (sideways) {
+    // Pictures (makers, cars, environments, tracks): the point is the cell's middle (cell 531..749 x 169..354 for
+    // the point 640, 260). The colours: narrow cells side by side.
+    const double half_h = pitch > 100.0 ? 92.0 : 24.0;
+    *box = {box->index, x - pitch / 2.0, y - half_h, x + pitch / 2.0, y + half_h};
+    return true;
+  }
+  if (vt == kTextItem && std::fabs(x - 86.0) < 3.0) {
+    // Pause, pre-race (32 apart): 86..313. Main menu, season page (34 apart): 86..330.
+    *box = {box->index, x, y, x + (pitch < 33.0 ? 228.0 : 245.0), y + pitch};
+    return true;
+  }
+  if (vt == kTextItem && std::fabs(x - 472.0) < 3.0) {  // title menu: 472..799
+    *box = {box->index, x, y, x + 328.0, y + pitch};
+    return true;
+  }
+  if (std::fabs(list_x - 479.0) < 3.0) {
+    // The option pages (PC SETTINGS, HUD, ...): the category text's right end at the row's middle (bar 86..806 x
+    // 202..232 for the point 479, 216.5).
+    *box = {box->index, x - 393.0, y - pitch / 2.0, x + 327.0, y + pitch / 2.0};
+    return true;
+  }
+  if (vt == kSpinnerItem) {  // ASSISTS & DIFFICULTY: 143..863 x 209..239 for 536, 224 once it has opened (mouse_d)
+    *box = {box->index, x - 393.0, y - pitch / 2.0, x + 327.0, y + pitch / 2.0};
+    return true;
+  }
+  if (std::fabs(list_x - 606.0) < 3.0) {  // SELECT AN ACTION (MY CARS): 267..951 x 228..258 for 606 and y 242 (mcar1)
+    *box = {box->index, list_x - 339.0, y - pitch / 2.0, list_x + 345.0, y + pitch / 2.0};
+    return true;
+  }
+  return false;
+}
 
 int64_t NowMs() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -103,39 +134,36 @@ NodeRectangle ReadNodeRect(PPCContext& ctx, uint8_t* base, uint32_t control) {
   return r;
 }
 
-bool MenuRowUnderPointer(float x, float y, float aspect, int* row, int* focus) {
-  FocusedList l;
-  {
-    std::lock_guard lock(g_mutex);
-    l = g_list;
-  }
-  if (!l.list || l.layout == Layout::kUnknown || NowMs() - l.seen_ms > 150 || l.count < 2) return false;
+void MenuUnits(float x, float y, float aspect, double* mx, double* my) {
   // The menus fill a 16:9 picture in the middle of the window (bars or the wide layer's sides around it).
   constexpr double k169 = 16.0 / 9.0;
-  double mx = x, my = y;
-  if (aspect > k169 + 0.01) mx = (x - 0.5) * aspect / k169 + 0.5;
-  if (aspect > 0 && aspect < k169 - 0.01) my = (y - 0.5) * k169 / aspect + 0.5;
-  const double px = mx * 1280.0, py = my * 720.0;
-  const double pitch = std::fabs(l.row_y[1] - l.row_y[0]);
-  if (pitch < 10.0 || pitch > 80.0) return false;
-  for (int r = 0; r < l.count; ++r) {
-    double left, right, top;
-    if (l.layout == Layout::kPause) {
-      left = l.row_x[r];
-      right = l.row_x[r] + 228.0;
-      top = l.row_y[r];
-    } else {
-      left = l.row_x[r] - 393.0;
-      right = l.row_x[r] + 327.0;
-      top = l.row_y[r] - pitch / 2.0;
-    }
-    if (px >= left && px < right && py >= top && py < top + pitch) {
-      *row = r;
-      *focus = l.focus;
-      return true;
+  double ux = x, uy = y;
+  if (aspect > k169 + 0.01) ux = (x - 0.5) * aspect / k169 + 0.5;
+  if (aspect > 0 && aspect < k169 - 0.01) uy = (y - 0.5) * k169 / aspect + 0.5;
+  *mx = ux * 1280.0;
+  *my = uy * 720.0;
+}
+
+PointedItem MenuItemUnderPointer(float x, float y, float aspect) {
+  PointedItem p;
+  std::lock_guard lock(g_mutex);
+  const FocusedList& l = g_list;
+  if (!l.list || NowMs() - l.seen_ms > 150) return p;
+  p.hit = PointedItem::Hit::kNoItem;
+  p.focus = l.focus;
+  p.sideways = l.sideways;
+  p.slides = l.slides;
+  double px, py;
+  MenuUnits(x, y, aspect, &px, &py);
+  for (int i = 0; l.focus >= 0 && i < l.count; ++i) {
+    const Item& b = l.items[i];
+    if (px >= b.left && px < b.right && py >= b.top && py < b.bottom) {
+      p.hit = PointedItem::Hit::kItem;
+      p.index = b.index;
+      break;
     }
   }
-  return false;
+  return p;
 }
 
 int MenuListFocus() {
@@ -153,47 +181,130 @@ std::string MenuListDescription() {
     std::lock_guard lock(g_mutex);
     l = g_list;
   }
-  return fmt::format("list {:08X}, {} rows, focus {}, layout {}, row 0 at {:.0f} {:.0f}, row 1 at {:.0f} {:.0f}, {} ms ago",
-                     l.list, l.count, l.focus, int(l.layout), l.row_x[0], l.row_y[0], l.row_x[1], l.row_y[1],
-                     NowMs() - l.seen_ms);
+  return fmt::format("list {:08X} at {:.0f} {:.0f}, {} of {} items known, focus {}, {}{}, first at {:.0f} {:.0f}, {} ms ago",
+                     l.list, l.list_x, l.list_y, l.count, l.total, l.focus, l.sideways ? "sideways" : "upright",
+                     l.slides ? ", sliding" : "", l.x0, l.y0, NowMs() - l.seen_ms);
 }
 }  // namespace forza3
 
-// The list's per-frame call: note the focused list (and give the test probe its look).
-REX_HOOK_RAW(sub_82423880) {
-  using namespace forza3;
-  const uint32_t list = ctx.r3.u32;
-  MenuProbeNote(ctx, base, "sub_82423880", list);
-  if (REXCVAR_GET(forza3_mouse_rows) && list && Load(base, list) == kListVt) {
-    const int count = int32_t(Load(base, list + 0x138));
-    const int focus = int32_t(Load(base, list + 0x140));
-    const uint32_t begin = Load(base, list + 0x11C), end = Load(base, list + 0x120);
-    FocusedList l;
-    bool ok = focus >= 0 && count >= 2 && count <= kMaxRows && begin && end >= begin + 4 * uint32_t(count);
-    if (ok) {
-      // The first node read of a call gives the reader's fallback (the getter's -1.0e29 or a NaN; mr3, pr1),
-      // the next ones the real point: one read to start, thrown away.
-      ReadNodeRect(ctx, base, list);
-      const NodeRectangle lr = ReadNodeRect(ctx, base, list);
-      l.layout = Valid(lr.left) ? LayoutOf(640.0 + lr.left) : Layout::kUnknown;
-      for (int r = 0; ok && r < count; ++r) {
-        const uint32_t row = Load(base, begin + 4 * r);
-        const NodeRectangle rr = row ? ReadNodeRect(ctx, base, row) : NodeRectangle{};
-        ok = row && Valid(rr.left) && Valid(rr.top);
-        l.row_x[r] = 640.0 + rr.left;
-        l.row_y[r] = 360.0 - rr.top;
+namespace {
+using namespace forza3;
+// Notes the list that has the focus: its items' places and numbers. A list without a focus (just opening) or of a
+// layout not known is noted without items: a click then does nothing.
+void NoteList(PPCContext& ctx, uint8_t* base, uint32_t list) {
+  if (!REXCVAR_GET(forza3_mouse_rows) || !list || Load(base, list) != kListVt) return;
+  FocusedList l;
+  l.list = list;
+  l.focus = int32_t(Load(base, list + 0x140));
+  l.sideways = Load(base, list + 0x154) == 0;
+  l.slides = int32_t(Load(base, list + 0x150)) >= 0;  // the focus stays in place, the items move under it
+  // The number of items, as the list asks its source (sub_824216D0).
+  if (const uint32_t source = Load(base, list + 0x40)) {
+    PPCContext c = ctx;
+    c.r1.u64 = (ctx.r1.u32 - 0x100) & ~0xFu;
+    c.r3.u64 = source;
+    c.r4.u64 = Load(base, list + 0x44);
+    c.lr = 0;
+    rex::runtime::ResolveIndirectFunction(Load(base, Load(base, source) + 4))(c, base);
+    l.total = c.r3.s32;
+  }
+  const int slots = int32_t(Load(base, list + 0x138));
+  const int before = base[list + 0x131] ? 1 : 0;
+  const int first = int32_t(Load(base, list + 0x13C)) - before;
+  const uint32_t begin = Load(base, list + 0x11C), end = Load(base, list + 0x120);
+  int nodes = begin && end > begin ? int(std::min<uint32_t>((end - begin) / 4, kMaxItems)) : 0;
+  // An upright list keeps rows it doesn't show (PC SETTINGS: 12 for 7).
+  if (!l.sideways) nodes = std::min(nodes, slots + before);
+  if (l.focus >= 0 && slots > 0 && nodes > 0) {
+    // The first node read of a call gives the reader's fallback (the getter's -1.0e29 or a NaN; mr3, pr1),
+    // the next ones the real point: one read to start, thrown away.
+    ReadNodeRect(ctx, base, list);
+    const NodeRectangle lr = ReadNodeRect(ctx, base, list);
+    double x[kMaxItems], y[kMaxItems];
+    uint32_t vt[kMaxItems];
+    int n = 0;
+    for (; n < nodes; ++n) {
+      const uint32_t item = Load(base, begin + 4 * n);
+      if (!item) break;
+      const NodeRectangle r = ReadNodeRect(ctx, base, item);
+      if (!Valid(r.left) || !Valid(r.top)) break;
+      vt[n] = Load(base, item);
+      x[n] = 640.0 + r.left;
+      y[n] = 360.0 - r.top;
+    }
+    // Slid off the screen (the colour picker does after 5 s, to show the car): no list, so a click brings it back.
+    if (n && (y[0] > 720.0 || y[0] < 0.0)) return;
+    if (n && Valid(lr.left)) {
+      l.list_x = 640.0 + lr.left;
+      l.list_y = 360.0 - lr.top;
+      l.x0 = x[0];
+      l.y0 = y[0];
+      // The smallest step between neighbours (the assists page has a gap after its first row).
+      double pitch = 0;
+      for (int i = 1; i < n; ++i) {
+        const double step = std::fabs(l.sideways ? x[i] - x[i - 1] : y[i] - y[i - 1]);
+        if (step > 8.0 && (pitch == 0 || step < pitch)) pitch = step;
+      }
+      if (pitch == 0) pitch = l.sideways ? 220.0 : 34.0;
+      for (int i = 0; i < n; ++i) {
+        Item box;
+        box.index = first + i;
+        if (box.index < 0 || box.index >= l.total) continue;
+        if (ItemBox(vt[i], l.sideways, l.list_x, x[i], y[i], pitch, &box)) l.items[l.count++] = box;
       }
     }
-    std::lock_guard lock(g_mutex);
-    if (ok) {
-      l.list = list;
-      l.count = count;
-      l.focus = focus;
-      l.seen_ms = NowMs();
-      g_list = l;
-    } else if (g_list.list == list) {
-      g_list.list = 0;
-    }
   }
+  l.seen_ms = NowMs();
+  std::lock_guard lock(g_mutex);
+  g_list = l;
+}
+}  // namespace
+
+// The list's input call, every frame while it has the focus (and the test probe's look at it).
+REX_HOOK_RAW(sub_82423880) {
+  const uint32_t list = ctx.r3.u32;
+  MenuProbeNote(ctx, base, "sub_82423880", list);
+  NoteList(ctx, base, list);
   __imp__sub_82423880(ctx, base);
+}
+
+// Screens that read their input themselves and move their list from there.
+namespace {
+void NoteScreenList(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t list) {
+  if (!list) return;
+  MenuProbeNote(ctx, base, fn, list);
+  NoteList(ctx, base, list);
+}
+// A nested menu (CMenuCtrl): the third of its columns (+60) is the current one, with its list at +17C.
+void NoteMenuColumn(PPCContext& ctx, uint8_t* base, const char* fn, uint32_t menu) {
+  if (!menu) return;
+  const uint32_t begin = Load(base, menu + 0x60), end = Load(base, menu + 0x64);
+  if (!begin || end < begin + 12) return;
+  if (const uint32_t column = Load(base, begin + 8)) NoteScreenList(ctx, base, fn, Load(base, column + 0x17C));
+}
+}  // namespace
+
+// The colour picker (CCarColorSelect).
+REX_HOOK_RAW(sub_82348450) {
+  NoteScreenList(ctx, base, "sub_82348450", Load(base, ctx.r3.u32 + 0x144));
+  __imp__sub_82348450(ctx, base);
+}
+// The title menu (CSplash): one list for the menu, one for its submenus.
+REX_HOOK_RAW(sub_823E0DF8) {
+  const uint32_t screen = ctx.r3.u32;
+  if (!base[screen + 713]) {
+    const uint32_t list = Load(base, screen + (Load(base, screen + 352) == 0 ? 328 : 332));
+    // At "press START" the list isn't up yet: a click goes on there.
+    if (list && int32_t(Load(base, list + 0x140)) >= 0) NoteScreenList(ctx, base, "sub_823E0DF8", list);
+  }
+  __imp__sub_823E0DF8(ctx, base);
+}
+// The main menu (CMainMenu) and MY PROFILE (CMyProfile).
+REX_HOOK_RAW(sub_82393168) {
+  NoteMenuColumn(ctx, base, "sub_82393168", Load(base, ctx.r3.u32 + 348));
+  __imp__sub_82393168(ctx, base);
+}
+REX_HOOK_RAW(sub_8239F6F8) {
+  NoteMenuColumn(ctx, base, "sub_8239F6F8", Load(base, ctx.r3.u32 + 680));
+  __imp__sub_8239F6F8(ctx, base);
 }
