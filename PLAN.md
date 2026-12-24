@@ -1,4 +1,20 @@
-## Resume here (2026-12-23, evening)
+## Resume here: PAUSED on 2026-12-24, 03:02, on the owner's word (all ports; Twisted Metal has the PC and the Deck)
+
+**Nothing of ours runs or waits:** no PC run, no build, WSL off, no `deck.lock`. Start again only on the coordinator's word (`locks/quiet-owner-pause.lock` gone, end of ORDER.md).
+All work is committed on the local branch `wip-pause`, here and in `third_party/rexglue-sdk` (c1382839). Nothing pushed. Nothing of `wip-pause` has run in the game yet.
+
+1. **PC, 16 hidden runs** (the build is frozen in work/bin_hidden: 2026-12-24 01:23, with everything up to the name dialog). First `python tools/hidden_runs.py run mmsg` alone. If it
+   passes: `run mflt mdbl mprm mlde mlru`, then `run pten ptde ptru pmou paud` (report), then `run mevt kpnt`, then `run pcar phot dnam`. Leave the seat between groups. What each
+   decides: `hidden_runs.py list`, and points 1 to 5 of the section below.
+2. **Steam Deck, part B** (90 minutes at most): `bash work/deck_partB.sh > work/deck_partB.txt 2>&1` in the background. It waits for `deck.lock`, takes it, and does in this order:
+   `turn.py stops`; `push large dist/deck_large`; `push small dist/deck_small`; warm-ups `dw_l dw_s`; E1's pairs `dlarge1 dsmall1 dsmall2 dlarge2 dsmall3 dlarge3 dlarge4 dsmall4`; `menu`
+   (dcost3 dpten dptde dpaud); `mouse` (dmmsg dmflt dmprm dmdbl dmevt dmlde dmlru); `saves` (dphot dname2 dpcar). E1's figures go to the coordinator at once: they decide for all five
+   games. Afterwards look at each work/snaps/NAME/sheet.png, delete `deck.lock`, write to the next session and the coordinator. "Before" side: `dbase1`, NOTES, "Steam Deck, 24 December".
+3. **The two packages** (built 02:50 and 02:59, not on the Deck yet): `dist/deck_large` = old call model, `dist/deck_small` = E1. Both STAMP.txt: `main c8c7d43dac5c sdk c1382839d8ea d41d8cd9`.
+   E1 is only work/e1.patch, applied inside WSL; it goes into our SDK if the pairs speak for it. A change in src/, config/ or the SDK makes both packages old: `bash work/e1_queue.sh` again.
+4. **Then:** what has passed goes to `main` in pieces, SDK first; the shared dialog fixes (`shared-fixes`, `xam_dialog_fit_picture`) once they have run; NOTES' "NOT RUN" marks.
+
+## Before the pause (2026-12-23, evening): details of the runs
 
 Allowed now (ORDER.md, 2026-12-23 20:10): reading, code, Windows builds through `_shared/build_turn.py`, git. No game start before the coordinator's word, and then only
 hidden (`--test_run_hidden=true`); no Linux builds while the owner plays; the Deck in turns (ORDER.md, 22:42).
