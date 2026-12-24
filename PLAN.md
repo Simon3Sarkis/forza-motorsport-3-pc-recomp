@@ -18,6 +18,8 @@ hidden switch. Reviewed twice before its first run: 26 and 11 findings, all fixe
    new build. The rest needs `work/e1_build.sh` first (WSL, never while the owner plays: the same code with the old and the new call model, E1), then `turn.py push large
    dist/deck_large`, `push small dist/deck_small`, `run pairs menu mouse saves`. **Done on 2026-12-24, 00:54 to 01:11: `stops` (all five work on the Deck) and part `old`** (NOTES,
    "Steam Deck, 24 December"): the old package races as before, a painted car is right, the name dialog can't be answered with a controller.
+   **Both Linux packages are built (2026-12-24, 02:59, first try): dist/deck_large and dist/deck_small, same source, NOT RUN.** Next: `stops`, both `push`, `run pairs menu mouse
+   saves` in our next turn on the Deck. Calls in forza3: large 2 straight / 344,458 through a register or memory, small 305,640 / 41,164.
 8. **The name dialog** (photos and designs can't be saved under a new name with a controller): fixed with the shared SDK's `xam_dialog_pad` (three commits from Top
    Spin 3 on `wip-pause`, on in config/forza3.runtime.toml), compiles, NOT RUN here. `dphot` and `dnam` / `phot` need a build with it, on the PC also a new `freeze`. A dialog of
    our own was written before we knew of that one: SDK branch `name-dialog`, parked, for the SDK session to pick from.
