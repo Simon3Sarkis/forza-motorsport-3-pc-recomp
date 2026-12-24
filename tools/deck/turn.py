@@ -37,7 +37,7 @@ PARTS = {
     'menu': {'dcost3': dict(dir=SMALL, script='pause_cost', flags=[f for f in H.PAUSE if 'log_level' not in f] + RACE, minutes=5, says='our pause menu with the standings against the game\'s: FPS and watts'),
              'dpten': judged('pten'), 'dptde': judged('ptde'), 'dpaud': judged('paud')},
     'mouse': {f'd{n}': judged(n) for n in ('mmsg', 'mflt', 'mprm', 'mdbl', 'mevt', 'mlde', 'mlru')},
-    'saves': {'dphot': judged('phot'), 'dpcar': judged('pcar')},
+    'saves': {'dphot': judged('phot'), 'dname2': judged('dnam'), 'dpcar': judged('pcar')},
 }
 ALL = {n: r for p in PARTS.values() for n, r in p.items()}
 
