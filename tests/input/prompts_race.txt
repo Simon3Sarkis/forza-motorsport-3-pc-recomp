@@ -23,9 +23,11 @@
 +300 pointer 0.273 0.619
 +300 key LMB 100
 +2500 snap between
++0 waitset forza3_debug_scene 8201AD94 200
 +300 pointer 0.500 0.480
 +300 key LMB 100
 +2500 snap text
++0 waitset forza3_debug_scene 8201AD94 200
 +300 pointer 0.308 0.619
 +300 key LMB 100
 +2500 snap no
@@ -34,5 +36,7 @@
 +2500 snap question2
 +300 pointer 0.236 0.619
 +300 key LMB 100
++0 waitset forza3_debug_scene !8201AD94 3000
++0 waitset forza3_debug_scene !82027F64 10000
 +9000 snap yes
 +500 quit

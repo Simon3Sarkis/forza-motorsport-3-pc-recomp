@@ -1,5 +1,7 @@
-# Exploring: PAINT > MY DESIGNS (save to the design catalog, save over, delete), with the pad. after_intro1 (a copy).
-# Pictures with the overlay (the SDK's name dialog) by bursts. Flags: --present_capture_interval_ms=600000 --log_level=debug --forza3_debug_log_scenes=true --hid_virtual_pad=xbox360
+# What a player sees when a new design needs a name (the SDK's name dialog, not in `snap`: pictures with the overlay by bursts), and what
+# answers it: A, down, B, START of a controller, then Enter as a window message (do_01, tools/hidden_runs.py posts it; a scripted `key` goes
+# to the game, not to the dialog). No saving over, no deleting. after_intro1 (a copy).
+# Flags: --present_capture_interval_ms=600000 --log_level=debug --forza3_debug_log_scenes=true --hid_virtual_pad=xbox360
 0 log boot
 3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
 +500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
@@ -50,7 +52,7 @@
 +3500 log after_start
 +0 log shot_after_start
 +0 set present_capture_burst 1
-+300 key Return 120
++300 snap do_01_key_Return
 +3500 log after_return
 +0 log shot_after_return
 +0 set present_capture_burst 1

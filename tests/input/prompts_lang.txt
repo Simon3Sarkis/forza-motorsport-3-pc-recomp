@@ -1,5 +1,6 @@
 # The places of a question's prompts in another language (--user_language=3 German, 12 Russian): a click on the text logs them, the picture
-# shows where they are drawn. A right click goes back; then a click on the first prompt (YES) must close the game before "still_running".
+# shows where they are drawn. A right click goes back; then a click on the first prompt (YES) closes the game.
+# Passed (tools/hidden_runs.py, mlde / mlru): the click lines read 0000 1000 and "quit" was not reached.
 # after_intro1. Flags: --forza3_debug_log_keys=true --hid_virtual_pad=xbox360
 0 log boot
 3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000

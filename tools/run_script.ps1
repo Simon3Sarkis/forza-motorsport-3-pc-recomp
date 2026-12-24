@@ -50,6 +50,8 @@ if ($RenderDoc) {
 } else {
   $game = Start-Process (Join-Path $bin 'forza3.exe') -WorkingDirectory $bin -ArgumentList $args -PassThru
 }
+$null = $game.Handle  # without this Windows PowerShell has no exit code later
+$timedOut = $false
 Start-Sleep -Seconds 1
 "run $Name"
 if ($At.Count -gt 0) { & (Join-Path $PSScriptRoot 'snap.ps1') -NoLaunch -At $At -Prefix $Name }
@@ -59,12 +61,13 @@ while (-not $game.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Millis
 if (-not $game.HasExited) {
   # Under RenderDoc the game is renderdoccmd's child: stop that child (by id) first.
   Get-CimInstance Win32_Process -Filter "ParentProcessId=$($game.Id)" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+  $timedOut = $true
   Stop-Process -Id $game.Id -Force; "timed out after ${Timeout}s (script had no quit, or the game hung)"
 }
 
 $log = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log | Where-Object { $before -notcontains $_.FullName } |
   Sort-Object LastWriteTime | Select-Object -Last 1
-if (-not $log) { $log = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1 }
+if (-not $log) { "no log: the game did not start (exit code $($game.ExitCode))"; exit 1 }
 $runs = Join-Path $root 'work\runs'; New-Item -ItemType Directory -Force $runs | Out-Null
 Copy-Item $log.FullName (Join-Path $runs "$Name.log") -Force
 "log: work\runs\$Name.log"
@@ -75,3 +78,7 @@ if (Test-Path $snapDir) {
   python -c "import glob,os,sys;from PIL import Image;fs=glob.glob(os.path.join(sys.argv[1],'*.bmp'));[(Image.open(f).save(f[:-4]+'.png'),os.remove(f)) for f in fs];print(f'snaps: {len(fs)} in work/snaps/{os.path.basename(sys.argv[1])}')" $snapDir
 }
 Select-String -Path $log.FullName -Pattern 'input_script|critical|FATAL|\[error\]' | ForEach-Object { $_.Line.Substring([Math]::Min(26, $_.Line.Length)) }
+# 0 = the script's own end, 3 = not where it should be (require), 124 = timed out, 1 = no exit code or another graphics card.
+$rc = if ($timedOut) { 124 } elseif ($null -eq $game.ExitCode -or ($gpu -and $gpu.Matches[0].Groups[1].Value -notmatch '4090')) { 1 } else { $game.ExitCode }
+"exit code $rc"
+exit $rc

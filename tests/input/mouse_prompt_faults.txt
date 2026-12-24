@@ -1,5 +1,6 @@
 # The title's QUIT question with the places of its prompts made wrong in seven ways (forza3_debug_prompt_fault): a click where YES is must do
-# nothing each time. Then with the right places a click on NO closes the box. A wait that says "TIMED OUT" in the log = failed.
+# nothing each time. Then with the right places a click on NO closes the box. Passed (tools/hidden_runs.py, mflt): the log's "click on a message
+# box, button" lines read 0000 seven times, each with the fault's own reason, then 4000; "quit" was reached; no wait timed out.
 # after_intro1. Flags: --forza3_debug_log_keys=true --hid_virtual_pad=xbox360
 0 log boot
 3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000

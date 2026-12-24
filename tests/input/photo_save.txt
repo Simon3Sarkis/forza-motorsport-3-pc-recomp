@@ -1,0 +1,48 @@
+# A photo in a race, saved (stock pause menu > PHOTO MODE > TAKE PHOTO), then what the game shows and asks, step by step. Explores: no names of
+# the screens are known yet. Pictures with the overlay by bursts too (a name dialog isn't in `snap`). after_intro1 (a copy).
+# Looked at afterwards: the log's "photo:" lines and the resolves copied to memory, the JPG files under work/userdata/<run>.
+# Flags: --forza3_debug_log_scenes=true --hid_virtual_pad=xbox360 --present_capture_interval_ms=600000 --log_level=debug
+#        --vulkan_debug_log_resolve_decisions_remaining=200000
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++800 press DOWN 100
++500 pressuntilset A 1500 forza3_debug_scene 8201BBB4 20000
++600 pressuntilset A 1500 forza3_debug_scene 8201D494 20000
++800 pressuntilset A 1500 forza3_debug_scene 8202128C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201C0DC 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201D404 20000
++500 pressuntilset A 1500 forza3_debug_scene !8201D404 20000
++1200 pressuntilset A 1500 forza3_debug_scene 8201BF0C 20000
++800 pressuntilset A 1500 forza3_debug_scene 8201CF84 20000
++0 waitset forza3_debug_scene 820294C4 90000
++1500 pressuntilset A 1500 forza3_debug_scene 8201BC44 40000
++3000 require forza3_debug_race_frames 60
++0 log in_race
++5000 pressuntilset START 1500 forza3_debug_scene 82027F64 15000
++1500 press DOWN 80
++400 press DOWN 80
++500 snap pause_photo_row
++200 press A 100
++0 waitset forza3_debug_scene 820282E4 15000
++4000 snap photo_mode
++300 press A 120
++12000 snap taken
++0 set present_capture_burst 1
++500 press A 120
++5000 snap step1
++0 set present_capture_burst 1
++500 press A 120
++5000 snap step2
++0 set present_capture_burst 1
++500 press A 120
++5000 snap step3
++0 set present_capture_burst 1
++500 press A 120
++5000 snap step4
++0 set present_capture_burst 1
++500 press A 120
++5000 snap step5
++0 set present_capture_burst 1
++1000 quit

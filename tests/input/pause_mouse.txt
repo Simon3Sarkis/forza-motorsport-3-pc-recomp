@@ -1,4 +1,4 @@
-# Our pause menu with the keyboard and mouse, sent to the window (tools/post_input.ps1 watches for the do_ snaps; a scripted `key` or
+# Our pause menu with the keyboard and mouse, sent to the window (tools/hidden_runs.py, or tools/post_input.ps1 for a visible window, watches for the do_ snaps; a scripted `key` or
 # `pointer` doesn't reach the menu, which listens to the window). Windows, 16:9. Flags as pause_menu.txt. Ends by QUIT, YES.
 0 log boot
 3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
@@ -19,6 +19,7 @@
 +0 log in_race
 +7000 log go
 +300 snap do_01_key_Escape
++0 waitset forza3_debug_scene 82027F64 3000
 +1500 log shot_open
 +0 set present_capture_burst 1
 +300 snap do_02_move_100_439
@@ -40,19 +41,23 @@
 +1500 log shot_click_beside
 +0 set present_capture_burst 1
 +300 snap do_08_rclick_700_500
++0 waitset forza3_debug_scene !82027F64 3000
 +1500 log shot_right_click_resumes
 +0 set present_capture_burst 1
 +1500 log x
 +300 snap do_09_key_Escape
++0 waitset forza3_debug_scene 82027F64 3000
 +1500 log shot_open_again
 +0 set present_capture_burst 1
 +300 snap do_10_key_Down
 +1500 log shot_key_down
 +0 set present_capture_burst 1
 +300 snap do_11_key_Return
++0 waitset forza3_debug_scene 8201AD94 4000
 +3000 log shot_restart_by_key
 +0 set present_capture_burst 1
 +300 snap do_12_rclick_700_500
++0 waitset forza3_debug_scene !8201AD94 4000
 +3000 log shot_restart_no
 +0 set present_capture_burst 1
 +300 snap do_13_click_100_439

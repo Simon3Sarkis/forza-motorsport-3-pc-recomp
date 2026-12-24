@@ -1,40 +1,50 @@
 # Message boxes and the mouse. Title QUIT question (CPopupMsgBox, YES / CANCEL / NO): clicks on the text, beside the box and between two
-# prompts leave it open, a right click goes back, a click on CANCEL or NO too, a click on YES closes the game (exit before "still_running").
-# after_intro1; a 16:9 picture.
+# prompts leave it open, a right click goes back, a click on CANCEL or NO too, a click on YES closes the game.
+# Passed (tools/hidden_runs.py, mmsg): the log's "click on a message box, button" lines read 0000 0000 0000 2000 4000 1000, no wait timed out
+# and "quit" was not reached. That the game ended is no proof by itself: a wrong YES earlier ends it too.
+# after_intro1; a 16:9 picture. Flags: --forza3_debug_log_keys=true
 0 log boot
-22000 press START 150
-28000 press START 150
-34000 press A 150
-38500 pointer 0.450 0.655
-39300 snap title_p_quit
-39500 key LMB 100
-41500 snap box
-41800 pointer 0.500 0.480
-42100 key LMB 100
-43600 snap box_click_text
-43900 pointer 0.900 0.900
-44200 key LMB 100
-45700 snap box_click_beside
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++1500 pointer 0.450 0.500
++600 pointer 0.450 0.655
++800 snap title_p_quit
++200 key LMB 100
++0 waitset forza3_debug_scene 8201BD74 5000
++2500 snap box
++300 pointer 0.500 0.480
++300 key LMB 100
++1500 snap box_click_text
++300 pointer 0.900 0.900
++300 key LMB 100
++1500 snap box_click_beside
 +300 pointer 0.273 0.622
 +300 key LMB 100
 +1500 snap box_click_between
++0 waitset forza3_debug_scene 8201BD74 200
 +300 key RMB 100
-+2000 snap after_right_click
-+300 pointer 0.450 0.500
++0 waitset forza3_debug_scene !8201BD74 4000
++1500 pointer 0.450 0.500
 +600 pointer 0.450 0.655
 +800 key LMB 100
++0 waitset forza3_debug_scene 8201BD74 5000
 +2500 pointer 0.322 0.622
 +300 key LMB 100
-+2500 snap after_cancel
++0 waitset forza3_debug_scene !8201BD74 4000
++1500 snap after_cancel
 +300 pointer 0.450 0.500
 +600 pointer 0.450 0.655
 +800 key LMB 100
++0 waitset forza3_debug_scene 8201BD74 5000
 +2500 pointer 0.415 0.622
 +300 key LMB 100
-+2500 snap after_no
++0 waitset forza3_debug_scene !8201BD74 4000
++1500 snap after_no
 +300 pointer 0.450 0.500
 +600 pointer 0.450 0.655
 +800 key LMB 100
++0 waitset forza3_debug_scene 8201BD74 5000
 +2500 snap box_again
 +300 pointer 0.243 0.622
 +300 key LMB 100

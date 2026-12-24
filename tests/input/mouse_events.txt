@@ -1,12 +1,14 @@
 # The event list by mouse: pointing takes the highlight to the cell at once, a click opens it, a click between the groups nothing. Then
 # the EVENT LOCKED box by its prompts, and the full car list. 1280 x 720 places: NOTES.md, "Mouse".
 0 log boot
-22000 press START 150
-28000 press START 150
-34000 press A 150
-38800 pointer 0.450 0.535
-39500 key LMB 100
-45500 snap main
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++1500 pointer 0.450 0.500
++600 pointer 0.450 0.535
++800 key LMB 100
++0 waitset forza3_debug_scene 8201D24C 30000
++4000 snap main
 +300 pointer 0.140 0.300
 +800 key LMB 100
 +2500 pointer 0.160 0.395
@@ -34,6 +36,7 @@
 +2500 snap locked_text
 +300 pointer 0.243 0.623
 +300 key LMB 100
++0 waitset forza3_debug_scene !8201BD74 3000
 +2500 snap locked_ok
 +300 pointer 0.0930 0.3319
 +900 snap p_open

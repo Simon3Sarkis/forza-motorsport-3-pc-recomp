@@ -1,0 +1,50 @@
+# A painted car on a track: PAINT CAR, a colour, saved to the car, then MY CARS > the car > TEST DRIVE. Is the car the colour chosen, with no noise?
+# after_intro1 (a copy). Flags: --forza3_debug_log_scenes=true --hid_virtual_pad=xbox360 --vulkan_debug_log_resolve_decisions_remaining=200000
+0 log boot
+3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
++500 pressuntilset START+A 1500 forza3_debug_scene 8201C8DC 30000
++0 waitset forza3_debug_scene !8201C8DC 30000
++1200 snap title
++100 pressuntilset A 2500 forza3_debug_scene 8201D24C 30000
++4000 snap main
++200 press DOWN 100
++500 press DOWN 100
++500 press DOWN 100
++500 snap main_paint
++200 press A 120
++3000 snap paint
++200 press A 120
++5000 snap paint_car
++200 press A 120
++4500 press RIGHT 100
++700 press RIGHT 100
++700 press A 120
++4000 snap painted
++300 press B 120
++3000 snap save_question
++300 press A 120
++0 waitset forza3_debug_scene 8201D24C 20000
++5000 snap saved
++300 press B 120
++3000 press UP 100
++500 press UP 100
++800 snap main_cars
++200 press A 120
++3000 snap cars
++200 press A 120
++0 waitset forza3_debug_scene 820272E4 10000
++5000 snap mycars
++200 press A 120
++3000 press DOWN 100
++400 press DOWN 100
++400 press DOWN 100
++400 press DOWN 100
++500 snap test_drive_row
++200 press A 120
++4000 snap after_test_drive
++500 pressuntilset A 2500 forza3_debug_scene 8201BC44 90000
++4000 require forza3_debug_race_frames 60
++0 snap race1
++300 trigger R 1.0 4000
++3000 snap race2
++2000 quit

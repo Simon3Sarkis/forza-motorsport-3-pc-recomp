@@ -17,7 +17,9 @@
 +700 key Return 120
 +4000 snap painted
 +300 key M 120
-+4000 snap save_menu
++0 waitset forza3_debug_scene 8201C414 4000
++2500 snap save_menu
 +300 key Escape 120
-+2500 snap back
++0 waitset forza3_debug_scene !8201C414 4000
++2000 snap back
 +500 quit
