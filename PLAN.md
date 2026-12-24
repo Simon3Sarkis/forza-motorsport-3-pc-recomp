@@ -1,25 +1,26 @@
-## Resume here (paused 2026-12-22 05:50, on the owner's word as passed on by the coordinator)
+## Resume here (2026-12-23, evening)
 
-Twisted Metal goes first; no runs, builds or Deck connections until the coordinator writes that the pause is over. Nothing of ours is waiting or running.
+Allowed now (ORDER.md, 2026-12-23 20:10): reading, code, Windows builds through `_shared/build_turn.py`, git. No game start before the coordinator's word, and then only
+hidden (`--test_run_hidden=true`); nothing on the Deck, no Linux builds.
 
-**Where the work is.** `main` = built and run. Local branch **`wip-pause`** (here and in `third_party/rexglue-sdk`) = written, NEVER COMPILED:
-standings table in the shared pause menu and Forza's data for it, rows in the game's language, clicks on a question's prompts (all or nothing),
-event list and car list by mouse, M = START in menus. First: `git -C third_party/rexglue-sdk checkout wip-pause`, then `git checkout wip-pause`.
+**Where the work is.** `main` = has run. Local branch **`wip-pause`** (here and in `third_party/rexglue-sdk`) = compiles on Windows, has NEVER RUN: standings table in the
+shared pause menu, rows in the game's language, clicks on a question's prompts, event list and car list by mouse, M = START in menus, photos copied to memory, the
+hidden switch. It has had one independent review: 26 findings, 25 fixed, 1 lower limit left (NOTES, "Review of the unrun code").
 
-**Then, in this order** (scripts in `work/`, git-ignored, on this disk):
-1. `bash work/after_quiet2.sh`: Windows and Linux builds, copy to the Deck, runs mmsg2, mprm1, mevt1, dplang2 (German), dplang3 (Russian).
-   Check from mmsg2 / mprm1 where a prompt's point sits in its height.
-2. The shared menu's own checks and pictures: `third_party/rexglue-sdk/tests/pause_menu` (its CMakeLists says how); new: CheckTable, scene "table".
-3. `bash work/after_quiet3.sh`: mflt1 (wrong prompt places: a click must do nothing), mplg3 / mplg12 (prompts in German / Russian), dstand1 and dstand21
-   (standings, 16:9 and 21:9), kpnt1 (M = SAVE when painting), daudio2.
-4. Deck, needs no new build: `bash work/deck_menus1.sh dname1 designs_name --hid_virtual_pad=xbox360 --present_capture_interval_ms=600000 --log_level=debug`
-   with `RUN_ENV=SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x045e/0x028e` (copy tests/input/designs_name.txt over first): can a controller work the name dialog?
-5. PC: pmouse1, our pause menu by mouse and keys, through `_shared/game_run.ps1 -Share`:
-   `work\pause_run.ps1 -Name pmouse1 -Script pause_mouse -Bin work\bin_pause2 -Post`.
+**When runs are allowed** (`python tools/hidden_runs.py list` says what each decides and when it passes; each takes 1 to 2 minutes, 7 at most):
+1. `python tools/hidden_runs.py freeze` (copies the build to work/bin_hidden), then `run mmsg`: only if it passes, clicks on prompts can be trusted at all.
+2. `run mflt mprm mlde mlru`: wrong places, the race's question, German, Russian.
+3. `run pten ptde ptru pmou paud`: standings, languages, 21:9, mouse and keys, AUDIO.
+4. `run mevt kpnt`: event list and car list, M = SAVE when painting.
+5. `run pcar phot dnam`: a painted car on a track, a photo, the name dialog. These explore: look at the pictures.
 6. What works goes to `main` in pieces (SDK first); the shared table and `PauseMenuRow::focus` also to a local `pause-menu` branch; SDK-FIXES.md; tell the coordinator.
+7. Then the Deck, with a Linux build: frame rate and watts with our menu, the size of the table's letters on its screen, dnam.
 
-**Open before our pause menu goes on by default:** standings, languages, mouse and keyboard, a 21:9 picture (all above). AUDIO is done; split screen keeps the
-game's menu (by reading). **Never seen:** the boxes for selling a car (the test save has one car and 2,420 CR), deleting, saving over (need a named design: 4).
+Build: `python "F:/Xbox 360 Recomps/_shared/build_turn.py" --label forza3_win -- cmd //c "I:\Xbox 360 Recomp\Forza Motorsport 3\work\build_win.cmd"` (from Git Bash `//c`, or
+`MSYS_NO_PATHCONV=1` and `/c`; a plain `/c` opens an empty cmd and "succeeds"). The shared menu's checks: work/build_pausetest.cmd the same way, then `bash work/run_pausetest.sh`.
+
+**Open before our pause menu goes on by default:** the runs under 3. **Never seen:** the boxes for selling a car (the test save has one car and 2,420 CR), deleting and
+saving over (need a named design: dnam first), a race that is a drag or point-to-point one (places count within a pair, the fifth column is "% complete").
 
 ## Handoff (DeepSeek, 2026-12-20)
 

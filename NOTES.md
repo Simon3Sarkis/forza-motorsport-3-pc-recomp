@@ -1179,7 +1179,7 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
 - **Menus** (src/forza3_keys.cpp, switch `forza3_keyboard_menus`, default on): the driving layout is wrong in the
   menus (W is the gas, E is B = back, Escape is START). While anything but the race HUD / telemetry is drawn
   (src/forza3_ui_scenes.cpp), arrows / WASD press the d-pad, Return / Space A, Escape / Backspace / right click B,
-  Q / PageUp LB, E / PageDown RB, F X (APPLY on PC SETTINGS pages), M START (since 2026-12-22, NOT BUILT; before, no key pressed START in a menu, so
+  Q / PageUp LB, E / PageDown RB, F X (APPLY on PC SETTINGS pages), M START (since 2026-12-22, compiles, NOT RUN; before, no key pressed START in a menu, so
   PAINT's SAVE was out of reach and its prompt said Esc), wheel up / down the d-pad; with no scene at
   all (movies) Return / Space / Escape press START (the intro skips on START only). A key keeps the button it
   started with until let go, and a key held across a switch (Escape opening the pause menu) does nothing until
@@ -1248,7 +1248,7 @@ GRAW's d27206f3 = Top Spin 3's key command and wheel keys, resolved on graw; 488
     Run on the Deck, 2026-12-22: the title's QUIT (YES / CANCEL / NO, mmsg1d) and the race's RESTART (YES / NO, mrst2d) stay open after clicks on the text and
     beside it, QUIT also on YES, a right click goes back; "You can't sell the car you are in" (OK, mcar4d) closes. PC: QUIT (msgbox1). Not run: selling another
     car, deleting, saving over, uploads.
-    **Clicks on the prompts (written 2026-12-22, NOT BUILT):** a box gets its help bar from sub_82331AB0(scene, name). The bar: a choice widget at +124 with the
+    **Clicks on the prompts (written 2026-12-22, compiles, NOT RUN):** a box gets its help bar from sub_82331AB0(scene, name). The bar: a choice widget at +124 with the
     prompts' texts (56-byte entries from (+32)+12, the button's number at +44: 0 A, 1 B, 2 X, 3 Y; sub_8242FC30 adds one) and the controls that show them, laid
     out from left to right with 30 between two by sub_8242F9D0 (52-byte entries from +118; width +100 - +FC + +104, sub_8242F500). To measure in the first run:
     where a prompt's point sits in its height.
@@ -1770,7 +1770,7 @@ hidden under it. forza3_pause.cpp = the game's side, forza3_pause_menu.cpp = the
   back on AUDIO, a second visit too, and the race goes on after RESUME.
 - **Not run yet:** mouse and keyboard on it (pmouse1 queued), the language fix, split screen, a real wide screen.
 - `set aspect_ratio` in a script changes nothing by itself (the settings page applies it); give it as a start flag.
-- **Standings** (written 2026-12-22, NOT BUILT, NOT RUN; all by reading): a table in the shared menu (`PauseMenuTable`), shown while the focused row has no page of
+- **Standings** (written 2026-12-22, compiles since 2026-12-23, NOT RUN; all by reading): a table in the shared menu (`PauseMenuTable`), shown while the focused row has no page of
   its own, the row's note as one line below. Columns as the game's: place, driver, class (its badge's letter and colour, with the performance index), car, best
   lap, total; the player's line marked. From the game's own data (ReadPauseStandings, forza3_menu.cpp):
   - The screen's list (+14C, COMPONENT_STANDING_LIST) has its data source at +150: a vector at +2C / +30 of one `CPrePostCarListDataItem` (82034448) per car.
@@ -1778,11 +1778,43 @@ hidden under it. forza3_pause.cpp = the game's side, forza3_pause_menu.cpp = the
     +18 performance index (float; shown number = sub_827BC9F0(*82C78A80, index)), +1C class, +29 the player, +2A which of the race's cars. The place as a
     number: the car's byte +6C (sub_823023C0).
   - Titles from the string tables: PauseMenu 21629, 54778, 155; CarFlow 56392; Main 59849; InGame 11410. English where the menu's font lacks the letters.
+  - The rows stay in the race's own order (sub_822FD9C0). That is by place, except in drag and point-to-point races (RibbonConfiguration 2 and 3: 70 career races):
+    there the cars go in pairs, and a place counts within its pair (1, 2, 1, 2 ...). Sorting by place would mix the pairs.
+  - The fifth column is "best lap", or "% complete" (PauseMenu 60635) where the start isn't the finish: sub_8290E9D0 on the player's track (sub_823B2E20 picks).
+  - A total can be a word (InGame 27199 DNF, 4107 Eliminated: sub_822FEDB0); English where the font lacks its letters.
+  - A race that can't be paused (session +0D clear: a network game) keeps the game's own pause screen: its list goes on changing. By reading.
   - Race mode 5 has no list on the game's screen (it sends HIDELIST, sub_823B3558), so ours has none there either.
   - **Tried and wrong:** the leaderboards' classes (CScoreboardDataItem, CScoreboardListItemCtrl) are not the pause screen's.
 - **Split screen keeps the game's own menu**, by reading: our hook sub_823B26A0 stands in CPauseMenu's table only, and only that scene (82027F64) is hidden.
 
-**Not built** in this file = on the local branch `wip-pause`, not on main (2026-12-22).
+**Not built** in this file = on the local branch `wip-pause`, not on main. Since 2026-12-23 all of it compiles on Windows; none of it has run.
+
+### Review of the unrun code (2026-12-23)
+Four independent readers and a second one against each: 26 findings, 23 confirmed in the code, 3 plausible, 0 refuted, before the first run. What to learn from them:
+- **A question's click could fail open.** "Is a question up?" went by the age of a note (150 ms), so a click made during a stall found "no question, no list" and pressed
+  A = YES. Now: what the last finished frame ended with, until another frame ends; prompts and flag published together, only the front box (the last in the
+  manager's list, sub_82702DD8 appends); after a prompt's click the next 400 ms of clicks are ignored (a double click hit the next screen).
+- **A click that waited for the focus could stay armed** and pick an item later, without a click, or press A on another one when it gave up. One function drops it now.
+- **Addresses are used again:** help bars were remembered by scene address and never forgotten. Now only for question boxes, with the scene's class. The six upload
+  classes (WMV, layer group, livery, photo, replay, tuning) never fetch a help bar: no prompts to click, a click on them does nothing.
+- A prompt starts at its left marker (+FC), not at the control's point; whether that is 0 can't be read. mmsg compares with the picture (266, 361, 482).
+- M stays the player's own key where they bound it to Y, BACK, a trigger, a stick press or the camera.
+- In the shared table numbers were cut before names (1024 x 768: "5..." for 532). Now gaps, then the whole table smaller, then names only (`PauseMenuTable::may_cut`).
+- **Tests that could not fail:** "the game ended" as proof of YES (a wrong YES ends it too), a waitset 1.5 s after the game was gone, the player always in row 4. The runs
+  are judged by tools/hidden_runs.py now, from the order of the clicks and the reasons in the log; planted mistakes are seen (8 of 8).
+- run_script.ps1 took the last run's log when a game didn't start, and never gave its exit code. Both fixed.
+- Left open: the size of the table's letters on the Deck (12.8 pixels for capitals, less with long names) wants a look at its screen.
+
+### Photos (read 2026-12-23, NOT RUN)
+- To save a photo the render thread reads the front buffer with the CPU (sub_822B4798: lock, swap red and blue in place, JPG), at the end of the frame after the request
+  (sub_822B2850 sets +ABE; sub_822BA3F0 takes it). The SDK leaves resolves on the GPU, so the photo would be old memory. forza3_photo.cpp copies every resolve
+  up to the front buffer's size for those frames (`forza3_photo_readback`, on). 1280x720 in the size list would do it in every frame.
+- Two thumbnails with sizes of their own: 416x234 (sub_822B4798) and 224x126 (save popup, sub_823C6DC0), now in `readback_resolve_force_size`.
+- `readback_resolve_force_size` compares the destination's pitch x height (RB_COPY_DEST_PITCH) exactly, in the console's pixels at any resolution; Vulkan only; a
+  picture resolved in bands counts with the height that is left.
+- Fine already: the car's pictures and the design's (the same one), the vinyl group's thumbnail (256x128). Replays have no thumbnail.
+- **Maybe wrong, to see in run pcar:** the paint of a race car is drawn at 1024 wide, read back and compressed by the CPU (sub_82760760 -> sub_82298538); that size isn't in the list.
+- Known and left: the movie export (WMV) reads the front buffer for every frame; photo mode's focus reads one depth pixel (sub_822B44B8).
 
 ### Saving a paint design (open)
 PAINT > PAINT CAR > START: "save to current car" / "save to design catalog" (dsgn2, Deck, controller). In the catalog A on "new file..." shows nothing in `snap`
