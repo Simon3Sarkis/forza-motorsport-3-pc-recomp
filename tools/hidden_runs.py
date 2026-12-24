@@ -69,19 +69,19 @@ def text_of(log):
     return Path(log).read_text(encoding='utf-8', errors='replace')
 
 
-def judge(name, folder, code, posted):
-    """-> list of faults; empty = passed."""
+def judge(name, folder, code, posted, deck=False):
+    """-> list of faults; empty = passed. deck: a run on the Steam Deck (tools/deck/turn.py), on its screen and without window messages."""
     r = RUNS[name]
     log = ROOT / 'work/runs' / (folder + '.log')
     if not log.is_file():
         return ['there is no log']
     s = text_of(log)
     bad = []
-    if 'test_run_hidden: the window stays hidden' not in s:
+    if not deck and 'test_run_hidden: the window stays hidden' not in s:
         bad.append('the build has no hidden switch, or it was off')
     gpu = re.search(r"Vulkan device '([^']+)'", s)
-    if not gpu or '4090' not in gpu[1]:
-        bad.append(f"not on the RTX 4090: {gpu[1] if gpu else 'no device in the log'}")
+    if not gpu or ('VANGOGH' if deck else '4090') not in gpu[1]:
+        bad.append(f"not on the {'Steam Deck' if deck else 'RTX 4090'}: {gpu[1] if gpu else 'no device in the log'}")
     bad += [f'timed out: {m}' for m in re.findall(r'input_script: .*TIMED OUT.*', s)]
     bad += [f'not in the race: {m}' for m in re.findall(r'input_script: .*REQUIRED.*', s)]
     bad += [f'script fault: {m}' for m in re.findall(r'input_script: .*(?:FAILED|unknown command|skipped:).*', s)]
@@ -106,7 +106,7 @@ def judge(name, folder, code, posted):
     if 'files' in r and not [f for f in (ROOT / 'work/userdata' / folder).rglob('*') if f.is_file() and f.read_bytes()[:3] == b'\xff\xd8\xff']:
         bad.append('no JPG in the save folder')
     whole = s + f'\nposted: {posted} actions\n'
-    bad += [f'missing: {p}' for p in r.get('need', []) if not re.search(p, whole)]
+    bad += [f'missing: {p}' for p in r.get('need', []) if not (deck and p.startswith('posted')) and not re.search(p, whole)]
     bad += [f'should not be there: {p}' for p in r.get('never', []) if re.search(p, whole)]
     return bad
 

@@ -1,7 +1,7 @@
 ## Resume here (2026-12-23, evening)
 
 Allowed now (ORDER.md, 2026-12-23 20:10): reading, code, Windows builds through `_shared/build_turn.py`, git. No game start before the coordinator's word, and then only
-hidden (`--test_run_hidden=true`); nothing on the Deck, no Linux builds.
+hidden (`--test_run_hidden=true`); no Linux builds while the owner plays; the Deck in turns (ORDER.md, 22:42).
 
 **Where the work is.** `main` = has run. Local branch **`wip-pause`** (here and in `third_party/rexglue-sdk`) = compiles on Windows, has NEVER RUN: standings table in the
 shared pause menu, rows in the game's language, clicks on a question's prompts, event list and car list by mouse, M = START in menus, photos copied to memory, the
@@ -14,7 +14,9 @@ hidden switch. Reviewed twice before its first run: 26 and 11 findings, all fixe
 4. `run mevt kpnt`: event list and car list, M = SAVE when painting.
 5. `run pcar phot dnam`: a painted car on a track, a photo, the name dialog. These explore: look at the pictures.
 6. What works goes to `main` in pieces (SDK first); the shared table and `PauseMenuRow::focus` also to a local `pause-menu` branch; SDK-FIXES.md; tell the coordinator.
-7. Then the Deck, with a Linux build: frame rate and watts with our menu, the size of the table's letters on its screen, dnam.
+7. The Deck (about 2 hours, after the coordinator's word; `deck.lock` with a first line that begins with "Forza 3"): `python tools/deck/turn.py list`. Part `old` needs no
+   new build. The rest needs `work/e1_build.sh` first (WSL, never while the owner plays: the same code with the old and the new call model, E1), then `turn.py push large
+   dist/deck_large`, `push small dist/deck_small`, `run pairs menu mouse saves`. Dry-run only so far, against a stand-in for the Deck.
 
 Build: `python "F:/Xbox 360 Recomps/_shared/build_turn.py" --label forza3_win -- cmd //c "I:\Xbox 360 Recomp\Forza Motorsport 3\work\build_win.cmd"` (from Git Bash `//c`, or
 `MSYS_NO_PATHCONV=1` and `/c`; a plain `/c` opens an empty cmd and "succeeds"). The shared menu's checks: work/build_pausetest.cmd the same way, then `bash work/run_pausetest.sh`.
