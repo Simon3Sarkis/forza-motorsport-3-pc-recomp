@@ -149,7 +149,6 @@ void EndFrame() {
   }
   forza3::SetMenusOnScreen(menus);
   forza3::NotePauseFrame(g_frame.count(kPause) != 0, driving);
-  forza3::EndBoxFrame();
   // The screen kind, for the performance overlay's HUD areas (the most specific scene wins).
   using forza3::OverlayScreen;
   OverlayScreen kind = OverlayScreen::kMenus;

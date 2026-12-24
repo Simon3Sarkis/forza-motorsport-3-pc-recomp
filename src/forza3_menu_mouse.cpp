@@ -61,6 +61,7 @@ struct FocusedList {
   Item items[kMaxItems];  // empty for a layout that isn't known
   double list_x = 0, list_y = 0, x0 = 0, y0 = 0;
   int64_t seen_ms = 0;
+  uint32_t walk = 0;  // g_walks then
 };
 std::mutex g_mutex;
 FocusedList g_list;
@@ -74,10 +75,13 @@ struct Grid {
   double half_w = 0, half_h = 0;
   std::vector<Item> items;
   int64_t seen_ms = 0, read_ms = 0;
+  uint32_t walk = 0;
 };
 Grid g_grid;
 uint32_t g_go_grid = 0;  // RequestFocus
 int g_go_item = -1;
+uint32_t g_walks = 0;  // the scenes' frames so far
+uint32_t g_notes = 0;  // of lists and grids
 
 // A question's prompts: the help bar's (below).
 struct Prompt {
@@ -86,11 +90,17 @@ struct Prompt {
 };
 struct Question {
   bool up = false;
+  uint32_t scene = 0;
+  int64_t since_ms = 0;  // the first time it was up,
+  int frames = 0;        // and the walks since
   std::vector<Prompt> prompts;
   const char* problem = "";  // why there are none
 };
-Question g_question;    // what the last frame ended with
-Question g_next;        // the frame being drawn; guest thread only
+Question g_question;    // what the last walk over the scenes ended with
+Question g_next;        // the walk going on; guest thread only
+uint32_t g_question_serial = 0;
+constexpr int64_t kNewQuestionMs = 500;
+constexpr int kNewQuestionFrames = 6;
 // The help bars of question boxes, by scene: the scene's vtable, the bar and the bar's vtable. Memory is used again after a
 // scene is gone, so all three must still be as noted.
 struct Bar {
@@ -191,11 +201,21 @@ void MenuUnits(float x, float y, float aspect, double* mx, double* my) {
   *my = uy * 720.0;
 }
 
+namespace {
+// Whether a list or grid has gone (under g_mutex). Not by time alone: in a stall nothing is noted, and a click then found "no list
+// here", which means A.
+template <typename T>
+bool Gone(const T& l) {
+  return NowMs() - l.seen_ms > 150 && g_walks - l.walk >= 2;
+}
+}  // namespace
+
 PointedItem MenuItemUnderPointer(float x, float y, float aspect) {
   PointedItem p;
   std::lock_guard lock(g_mutex);
-  if (g_grid.grid && NowMs() - g_grid.seen_ms <= 150) {
+  if (g_grid.grid && !Gone(g_grid)) {
     p.hit = PointedItem::Hit::kNoItem;
+    if (NowMs() - g_grid.seen_ms > 150) return p;  // a stall
     p.focus = g_grid.focus;
     p.direct = true;
     double gx, gy;
@@ -210,8 +230,9 @@ PointedItem MenuItemUnderPointer(float x, float y, float aspect) {
     return p;
   }
   const FocusedList& l = g_list;
-  if (!l.list || NowMs() - l.seen_ms > 150) return p;
+  if (!l.list || Gone(l)) return p;
   p.hit = PointedItem::Hit::kNoItem;
+  if (NowMs() - l.seen_ms > 150) return p;  // a stall
   p.focus = l.focus;
   p.sideways = l.sideways;
   p.slides = l.slides;
@@ -230,13 +251,17 @@ PointedItem MenuItemUnderPointer(float x, float y, float aspect) {
 
 int MenuListFocus() {
   std::lock_guard lock(g_mutex);
-  if (g_grid.grid && NowMs() - g_grid.seen_ms <= 150) return g_grid.focus;
-  return g_list.list && NowMs() - g_list.seen_ms <= 150 ? g_list.focus : -1;
+  if (g_grid.grid && !Gone(g_grid)) return g_grid.focus;
+  return g_list.list && !Gone(g_list) ? g_list.focus : -1;
 }
 uint32_t MenuListId() {
   std::lock_guard lock(g_mutex);
-  if (g_grid.grid && NowMs() - g_grid.seen_ms <= 150) return g_grid.grid;
-  return g_list.list && NowMs() - g_list.seen_ms <= 150 ? g_list.list : 0;
+  if (g_grid.grid && !Gone(g_grid)) return g_grid.grid;
+  return g_list.list && !Gone(g_list) ? g_list.list : 0;
+}
+uint32_t MenuListNotes() {
+  std::lock_guard lock(g_mutex);
+  return g_notes;
 }
 
 void RequestFocus(uint32_t list, int item) {
@@ -323,6 +348,7 @@ static std::vector<Prompt> ReadPrompts(PPCContext& ctx, uint8_t* base, uint32_t 
 void NoteBox(PPCContext& ctx, uint8_t* base, uint32_t scene, bool only_ok) {
   Question q;
   q.up = !only_ok;
+  q.scene = scene;
   if (q.up) {
     const char* problem = "forza3_mouse_rows is off";
     if (REXCVAR_GET(forza3_mouse_rows)) q.prompts = ReadPrompts(ctx, base, scene, &problem);
@@ -334,15 +360,57 @@ void NoteBox(PPCContext& ctx, uint8_t* base, uint32_t scene, bool only_ok) {
 
 void EndBoxFrame() {
   std::lock_guard lock(g_mutex);
+  ++g_walks;
+  if (g_next.up) {
+    if (g_question.up && g_question.scene == g_next.scene) {
+      g_next.since_ms = g_question.since_ms;
+      g_next.frames = g_question.frames + 1;
+    } else {
+      g_next.since_ms = NowMs();
+      ++g_question_serial;
+    }
+  }
   g_question = std::move(g_next);
   g_next = {};
 }
+
+// A question's scene was made: it can take input before the first walk over the scenes sees it.
+static void NoteQuestionMade(uint32_t scene) {
+  std::lock_guard lock(g_mutex);
+  g_question = {};
+  g_question.up = true;
+  g_question.scene = scene;
+  g_question.since_ms = NowMs();
+  g_question.problem = "just opened";
+  ++g_question_serial;
+}
+
+// A scene closes. After it there may be no walk for a while (a movie): neither its question nor a list may stay on.
+static void NoteSceneClosed(uint32_t scene) {
+  std::lock_guard lock(g_mutex);
+  if (g_question.scene == scene) g_question = {};
+  g_bars.erase(scene);
+  g_walks += 2;
+}
+
+bool QuestionUp() {
+  std::lock_guard lock(g_mutex);
+  return g_question.up;
+}
+uint32_t QuestionSerial() {
+  std::lock_guard lock(g_mutex);
+  return g_question_serial;
+}
+
+// The click that opened a question may be a double click, and its place may lie under YES (the pause menu's QUIT does).
+static bool NewQuestion() { return NowMs() - g_question.since_ms < kNewQuestionMs || g_question.frames < kNewQuestionFrames; }
 
 QuestionHit QuestionUnderPointer(float x, float y, float aspect, uint16_t* button) {
   double mx, my;
   MenuUnits(x, y, aspect, &mx, &my);
   std::lock_guard lock(g_mutex);
   if (!g_question.up) return QuestionHit::kNoQuestion;
+  if (NewQuestion()) return QuestionHit::kNothing;
   for (const Prompt& p : g_question.prompts) {
     if (mx >= p.left && mx < p.right && my >= p.top && my < p.bottom) {
       *button = p.button;
@@ -354,6 +422,7 @@ QuestionHit QuestionUnderPointer(float x, float y, float aspect, uint16_t* butto
 
 std::string PromptsDescription() {
   std::lock_guard lock(g_mutex);
+  if (g_question.up && NewQuestion()) return " none: just opened";
   std::string s;
   for (const Prompt& p : g_question.prompts) {
     s += fmt::format(" [{:04X} {:.0f}..{:.0f} x {:.0f}..{:.0f}]", p.button, p.left, p.right, p.top, p.bottom);
@@ -365,7 +434,7 @@ std::string MenuListDescription() {
   FocusedList l;
   {
     std::lock_guard lock(g_mutex);
-    if (g_grid.grid && NowMs() - g_grid.seen_ms <= 150) {
+    if (g_grid.grid && !Gone(g_grid)) {
       return fmt::format("grid {:08X}, {} of {} items known, focus {}, cells {:.1f} x {:.1f}", g_grid.grid, g_grid.items.size(),
                          g_grid.total, g_grid.focus, g_grid.half_w * 2, g_grid.half_h * 2);
     }
@@ -446,6 +515,8 @@ void NoteList(PPCContext& ctx, uint8_t* base, uint32_t list) {
   }
   l.seen_ms = NowMs();
   std::lock_guard lock(g_mutex);
+  l.walk = g_walks;
+  ++g_notes;
   g_list = l;
 }
 }  // namespace
@@ -547,6 +618,8 @@ void NoteGrid(PPCContext& ctx, uint8_t* base, uint32_t grid) {
   g_grid.focus = int32_t(Load(base, grid + 0x110));
   g_grid.total = total;
   g_grid.seen_ms = now;
+  g_grid.walk = g_walks;
+  ++g_notes;
 }
 }  // namespace
 
@@ -556,6 +629,20 @@ REX_HOOK_RAW(sub_8242E050) {
   GridProbeNote(ctx, base, grid);
   NoteGrid(ctx, base, grid);
   __imp__sub_8242E050(ctx, base);
+}
+// The scene manager (one: sub_827017E8): makes a scene and appends it to its list; walks the list once a frame, a call of
+// sub_826FF8B0 for each (forza3_ui_scenes.cpp); closes a scene.
+REX_HOOK_RAW(sub_82702DD8) {
+  __imp__sub_82702DD8(ctx, base);
+  if (const uint32_t scene = ctx.r3.u32; scene && IsQuestionClass(Load(base, scene))) NoteQuestionMade(scene);
+}
+REX_HOOK_RAW(sub_82701DE8) {
+  __imp__sub_82701DE8(ctx, base);
+  EndBoxFrame();
+}
+REX_HOOK_RAW(sub_827039D0) {
+  NoteSceneClosed(ctx.r4.u32);
+  __imp__sub_827039D0(ctx, base);
 }
 // A scene fetches its help bar (scene, name) when it opens: the bar. Kept for question boxes only (about 50 classes come here). Six
 // question classes never do (the uploads: WMV, layer group, livery, photo, replay, tuning): no prompts, a click on them does nothing.

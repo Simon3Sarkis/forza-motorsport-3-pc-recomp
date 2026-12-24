@@ -640,7 +640,11 @@ std::string Label(Button b) {
     case Button::kX: return menus ? "F" : FirstKey(REXCVAR_GET(keybind_x), "X");
     case Button::kY: return FirstKey(REXCVAR_GET(keybind_y), "Y");
     case Button::kBack: return FirstKey(REXCVAR_GET(keybind_back), "Back");
-    case Button::kStart: return menus && forza3::MenuStartIsM() ? "M" : FirstKey(REXCVAR_GET(keybind_start), "Start");
+    case Button::kStart: {
+      // Escape, the driving layout's START, goes back in the menus: never shown for START there.
+      const std::string_view key = forza3::MenuStartKey();
+      return !menus ? FirstKey(REXCVAR_GET(keybind_start), "Start") : key.empty() ? "Start" : std::string(key);
+    }
     case Button::kLB: return menus ? "Q" : FirstKey(REXCVAR_GET(keybind_left_shoulder), "LB");
     case Button::kRB: return menus ? "E" : FirstKey(REXCVAR_GET(keybind_right_shoulder), "RB");
     default: return "";

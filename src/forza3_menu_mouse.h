@@ -26,16 +26,22 @@ struct PointedItem {
 PointedItem MenuItemUnderPointer(float x, float y, float aspect);
 // The pointer in the menus' units, 1280 x 720 from the top left.
 void MenuUnits(float x, float y, float aspect, double* mx, double* my);
-// The focused list's focus now (-1 = no list seen in the last 150 ms).
+// The focused list's focus now (-1 = no list), as last noted: once per input frame, before the game acts on that frame's input.
 int MenuListFocus();
-// The focused list seen in the last 150 ms (0 = none): a new one means a new menu or page.
+// The focused list (0 = none): a new one means a new menu or page. A list is gone when it wasn't noted for 150 ms and two of
+// the scenes' frames: in a stall it stays.
 uint32_t MenuListId();
+// Counts the notes: tells whether the game has read a press since.
+uint32_t MenuListNotes();
 // Message boxes and other questions that A answers: a left click must not answer one by accident. forza3_ui_scenes.cpp
-// notes every box of a frame's walk over the scenes (guest thread); the last one is in front. What the frame ended with
-// counts until another frame ends, so a stall can't make a question look gone. `only_ok`: one answer, no question.
+// notes every box of a frame's walk over the scenes (guest thread); the last one is in front. What the walk ended with
+// counts until another walk ends or the box closes, so a stall can't make a question look gone. A question counts from the
+// moment its scene is made, and takes no clicks in its first half second. `only_ok`: one answer, no question.
 bool IsQuestionClass(uint32_t vtable);  // forza3_ui_scenes.cpp
 void NoteBox(PPCContext& ctx, uint8_t* base, uint32_t scene, bool only_ok);
 void EndBoxFrame();
+bool QuestionUp();
+uint32_t QuestionSerial();  // another one for each new question
 enum class QuestionHit { kNoQuestion, kNothing, kPrompt };
 // What a click there does: kPrompt = `button` (X_INPUT_GAMEPAD_A ... _Y).
 QuestionHit QuestionUnderPointer(float x, float y, float aspect, uint16_t* button);

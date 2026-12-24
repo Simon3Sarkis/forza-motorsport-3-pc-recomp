@@ -8,7 +8,8 @@
 // bindings and presses the menu buttons itself:
 //   arrows / WASD -> d-pad, Return / Space -> A, Escape / Backspace / right click -> B,
 //   Q / PageUp -> LB, E / PageDown -> RB (the game's page tabs), F -> X (APPLY on PC SETTINGS pages, as
-//   the SDK's settings menu), M -> START (SAVE when painting; Escape, its driving key, goes back here), wheel -> d-pad up / down, left click -> A. Pointing at a row of a menu list
+//   the SDK's settings menu), M (or N) -> START (SAVE when painting; Escape, its driving key,
+//   goes back here), wheel -> d-pad up / down, left click -> A. Pointing at a row of a menu list
 //   moves the focus there with d-pad presses (forza3_menu_mouse.cpp, switch forza3_mouse_rows); a click on
 //   another row waits for the focus to get there, then picks it.
 // With no menu scene drawn at all (the intro and other movies), Return / Space / Escape press START instead
@@ -44,16 +45,6 @@
 REXCVAR_DECLARE(bool, mnk_mode);
 REXCVAR_DECLARE(bool, mnk_mouse);
 REXCVAR_DECLARE(bool, forza3_mouse_rows);
-REXCVAR_DECLARE(std::string, keybind_y);
-REXCVAR_DECLARE(std::string, keybind_back);
-REXCVAR_DECLARE(std::string, keybind_lstick_press);
-REXCVAR_DECLARE(std::string, keybind_rstick_press);
-REXCVAR_DECLARE(std::string, keybind_left_trigger);
-REXCVAR_DECLARE(std::string, keybind_right_trigger);
-REXCVAR_DECLARE(std::string, keybind_rstick_up);
-REXCVAR_DECLARE(std::string, keybind_rstick_down);
-REXCVAR_DECLARE(std::string, keybind_rstick_left);
-REXCVAR_DECLARE(std::string, keybind_rstick_right);
 
 REXCVAR_DEFINE_BOOL(forza3_keyboard_menus, true, "Forza 3",
                     "In the menus the arrows / WASD move, Return / Space pick, Escape / Backspace / right "
@@ -82,23 +73,44 @@ std::function<void(bool)> g_cursor_switch;
 int g_cursor_shown = -1;  // as last told to g_cursor_switch; -1 = not told yet
 
 
-// M is START in the menus unless the player has put it on something that has no other key there.
-bool MenusTakeM() {
-  for (const std::string& bind : {REXCVAR_GET(keybind_y), REXCVAR_GET(keybind_back), REXCVAR_GET(keybind_lstick_press),
-                                  REXCVAR_GET(keybind_rstick_press), REXCVAR_GET(keybind_left_trigger),
-                                  REXCVAR_GET(keybind_right_trigger), REXCVAR_GET(keybind_rstick_up),
-                                  REXCVAR_GET(keybind_rstick_down), REXCVAR_GET(keybind_rstick_left),
-                                  REXCVAR_GET(keybind_rstick_right)}) {
-    for (size_t i = 0; i < bind.size();) {
-      const size_t end = std::min(bind.find(',', i), bind.size());
-      std::string_view key(bind.data() + i, end - i);
-      while (!key.empty() && key.front() == ' ') key.remove_prefix(1);
-      while (!key.empty() && key.back() == ' ') key.remove_suffix(1);
-      if (key == "M" || key == "m") return false;
-      i = end + 1;
+// START in the menus is M, or N where the player has put M on something that has no other key there; with both taken, none.
+// Worked out when a binding changes (its setting is only safe to read there), read by this thread and the prompts'.
+constexpr const char* kStartKeys[] = {"M", "N"};
+constexpr const char* kNeededInMenus[] = {"keybind_y",            "keybind_back",         "keybind_lstick_press", "keybind_rstick_press",
+                                          "keybind_left_trigger", "keybind_right_trigger", "keybind_rstick_up",    "keybind_rstick_down",
+                                          "keybind_rstick_left",  "keybind_rstick_right"};
+std::atomic<uint32_t> g_key_used[std::size(kStartKeys)] = {};  // by which of those, a bit for each
+bool HasKey(std::string_view bind, std::string_view key) {
+  for (size_t i = 0; i < bind.size();) {
+    const size_t end = std::min(bind.find(',', i), bind.size());
+    std::string_view one = bind.substr(i, end - i);
+    while (!one.empty() && one.front() == ' ') one.remove_prefix(1);
+    while (!one.empty() && one.back() == ' ') one.remove_suffix(1);
+    if (one.size() == key.size() && std::equal(one.begin(), one.end(), key.begin(),
+                                               [](char a, char b) { return (a & ~0x20) == (b & ~0x20); })) {
+      return true;
     }
+    i = end + 1;
   }
-  return true;
+  return false;
+}
+void WatchBindings() {
+  for (size_t n = 0; n < std::size(kNeededInMenus); ++n) {
+    auto note = [n](std::string_view, std::string_view bind) {
+      for (size_t k = 0; k < std::size(kStartKeys); ++k) {
+        if (HasKey(bind, kStartKeys[k])) g_key_used[k].fetch_or(1u << n);
+        else g_key_used[k].fetch_and(~(1u << n));
+      }
+    };
+    rex::cvar::RegisterChangeCallback(kNeededInMenus[n], note);
+    note({}, rex::cvar::GetFlagByName(kNeededInMenus[n]));
+  }
+}
+// The key's place in kStartKeys, their number = none.
+size_t StartKey() {
+  size_t k = 0;
+  while (k < std::size(kStartKeys) && g_key_used[k].load(std::memory_order_relaxed)) ++k;
+  return k;
 }
 
 struct MenuKey {
@@ -116,7 +128,7 @@ constexpr MenuKey kMenuKeys[] = {
     {"PageUp", X_INPUT_GAMEPAD_LEFT_SHOULDER}, {"E", X_INPUT_GAMEPAD_RIGHT_SHOULDER},
     {"PageDown", X_INPUT_GAMEPAD_RIGHT_SHOULDER}, {"WheelUp", X_INPUT_GAMEPAD_DPAD_UP},
     {"WheelDown", X_INPUT_GAMEPAD_DPAD_DOWN}, {"F", X_INPUT_GAMEPAD_X},
-    {"M", X_INPUT_GAMEPAD_START},
+    {"M", X_INPUT_GAMEPAD_START},            {"N", X_INPUT_GAMEPAD_START},
     {"LMB", X_INPUT_GAMEPAD_A},
 };
 
@@ -187,8 +199,11 @@ void Loop() {
   };
   CursorState cursor;
   bool click_pending = false;
-  int64_t no_clicks_until = 0, next_m_look = 0;
-  bool take_m = true;
+  int64_t no_clicks_until = 0;
+  uint32_t last_question = 0;
+  // A press is known to have worked, or not, only two notes of the list after it ended.
+  uint32_t notes_after_pulse = 0;
+  bool pulse_over = true;
   constexpr size_t kLmb = std::size(kMenuKeys) - 1;
   static_assert(std::string_view(kMenuKeys[kLmb].key) == "LMB");
   // A click that waited for the focus is over without picking: the button, still down, must not become an A now.
@@ -245,19 +260,26 @@ void Loop() {
           if (click_pending && p.index != target) drop_click();  // the pointer has left the item clicked
           if (p.index != p.focus) {
             go_to(p, px, py, aspect);
-          } else {
-            if (click_pending) click_until = now + 80;  // the focus is there: pick it
-            click_pending = false;
+          } else if (!click_pending) {  // else the click goes off below, once the focus is known to stay
             target = -1;
           }
         }
       }
     }
     if (!pointing) drop_click();
-    if (now >= next_m_look) {
-      next_m_look = now + 500;
-      take_m = MenusTakeM();
+    // A new question: nothing that was meant for what was there before may answer it.
+    if (const uint32_t question = QuestionSerial(); question != last_question) {
+      last_question = question;
+      if (QuestionUp()) {
+        drop_click();
+        if (pressed[kLmb]) {
+          ignore[kLmb] = true;
+          pressed[kLmb] = 0;
+        }
+        click_until = pulse_until = 0;
+      }
     }
+    const size_t start_key = StartKey();
     // No scene for a while: a movie (or a loading screen) is up.
     const bool movie = NowMs() - g_last_scene_ms.load(std::memory_order_relaxed) > 300;
     for (size_t i = 0; i < std::size(kMenuKeys); ++i) {
@@ -300,8 +322,11 @@ void Loop() {
             continue;
           }
         }
-      } else if (down && !lmb && target >= 0 && !ignore[i]) {
-        drop_click();  // a key takes over from the pointer
+      } else if (down && !lmb && !ignore[i]) {
+        if (target >= 0) drop_click();  // a key takes over from the pointer
+        if (k.button & (X_INPUT_GAMEPAD_DPAD_UP | X_INPUT_GAMEPAD_DPAD_DOWN | X_INPUT_GAMEPAD_DPAD_LEFT | X_INPUT_GAMEPAD_DPAD_RIGHT)) {
+          anchored = false;  // the list slides on: the pointer means what is under it again
+        }
       }
       if (lmb && down && click_pending) {
         continue;
@@ -315,8 +340,10 @@ void Loop() {
         ignore[i] = false;
         pressed[i] = 0;
       }
-      if (k.button == X_INPUT_GAMEPAD_START && !take_m) down = false;  // M is the player's own here
-      const bool take = on && (menus || ignore[i]) && !(k.button == X_INPUT_GAMEPAD_START && !take_m);
+      const bool not_ours = k.button == X_INPUT_GAMEPAD_START &&
+                            (start_key == std::size(kStartKeys) || std::string_view(k.key) != kStartKeys[start_key]);
+      if (not_ours) down = false;
+      const bool take = on && (menus || ignore[i]) && !not_ours;
       if (take != taken[i]) {
         mnk::TakeKey(k.key, take);
         taken[i] = take;
@@ -333,18 +360,25 @@ void Loop() {
       }
       held |= pressed[i];
     }
-    // Move the focus to the pointed row one press at a time, re-reading where it is after each.
+    // Move the focus to the pointed row one press at a time, re-reading where it is after each: the list is noted before the
+    // game acts on a frame's input, so what a press did shows in the second note after it.
+    if (!pulse_over && now >= pulse_until) {
+      pulse_over = true;
+      notes_after_pulse = MenuListNotes();
+    }
+    const bool settled = pulse_over && (steps == 0 || MenuListNotes() - notes_after_pulse >= 2);
     if (target >= 0) {
       const int focus = MenuListFocus();
-      if (focus < 0 || focus == target || steps > 32) {
-        if (focus == target && click_pending) {
-          click_until = now + 80;
+      if (focus < 0 || steps > 32) {
+        drop_click();  // not reached
+        anchored = false;
+      } else if (focus == target) {
+        if (settled) {
+          if (click_pending && !QuestionUp()) click_until = now + 80;
           click_pending = false;
           target = -1;
-        } else {
-          drop_click();  // not reached
         }
-      } else if (now >= next_pulse) {
+      } else if (settled && now >= next_pulse) {
         // A row the focus can't reach (an empty one, a greyed-out one the game skips past) or a list that
         // wrapped: stop when a press didn't bring the focus nearer.
         // Away (the list wrapped, or skipped over it) stops at once; no nearer twice (stuck) too.
@@ -356,20 +390,21 @@ void Loop() {
           drop_click();
           anchor_reached = false;
           stuck = 0;
-        }
-      }
-      if (target >= 0 && now >= next_pulse) {
-        focus_at_pulse = focus;
-        if (direct) {
-          RequestFocus(list, target);  // a grid goes there at once; asked again until it has
-          stuck = 0;
         } else {
-          pulse = target > focus ? (sideways ? X_INPUT_GAMEPAD_DPAD_RIGHT : X_INPUT_GAMEPAD_DPAD_DOWN)
-                                 : (sideways ? X_INPUT_GAMEPAD_DPAD_LEFT : X_INPUT_GAMEPAD_DPAD_UP);
-          pulse_until = now + 40;
+          focus_at_pulse = focus;
+          if (direct) {
+            RequestFocus(list, target);  // a grid goes there at once; asked again until it has
+            stuck = 0;
+            notes_after_pulse = MenuListNotes();
+          } else {
+            pulse = target > focus ? (sideways ? X_INPUT_GAMEPAD_DPAD_RIGHT : X_INPUT_GAMEPAD_DPAD_DOWN)
+                                   : (sideways ? X_INPUT_GAMEPAD_DPAD_LEFT : X_INPUT_GAMEPAD_DPAD_UP);
+            pulse_until = now + 40;
+            pulse_over = false;
+          }
+          next_pulse = now + 100;
+          ++steps;
         }
-        next_pulse = now + 100;
-        ++steps;
       }
     }
     if (now < pulse_until) held |= pulse;
@@ -388,7 +423,10 @@ void Loop() {
 }  // namespace
 
 void StartKeyboardLayer() {
-  std::call_once(g_thread_once, [] { std::thread(Loop).detach(); });
+  std::call_once(g_thread_once, [] {
+    WatchBindings();
+    std::thread(Loop).detach();
+  });
 }
 
 void SetDrivingOnScreen(bool driving) {
@@ -400,7 +438,10 @@ void SetDrivingOnScreen(bool driving) {
   }
 }
 
-bool MenuStartIsM() { return MenusTakeM(); }
+std::string_view MenuStartKey() {
+  const size_t k = StartKey();
+  return k < std::size(kStartKeys) ? kStartKeys[k] : "";
+}
 
 void SetCursorSwitch(std::function<void(bool)> show) {
   std::lock_guard lock(g_cursor_mutex);
