@@ -21,6 +21,8 @@ hidden switch. Reviewed twice before its first run: 26 and 11 findings, all fixe
 8. **The name dialog** (photos and designs can't be saved under a new name with a controller): fixed with the shared SDK's `xam_dialog_pad` (three commits from Top
    Spin 3 on `wip-pause`, on in config/forza3.runtime.toml), compiles, NOT RUN here. `dphot` and `dnam` / `phot` need a build with it, on the PC also a new `freeze`. A dialog of
    our own was written before we knew of that one: SDK branch `name-dialog`, parked, for the SDK session to pick from.
+   Coming from the SDK session (branch `shared-fixes`, not built or run on 2026-12-24): `xam_dialog_fit_picture` (scales with the picture; turn it on for Forza), dialogs made in the
+   UI thread together with fence and callback (today one answered within about 100 ms of opening is freed too early), at most buffer_length - 1 letters. Take them once they have run.
 
 Build: `python "F:/Xbox 360 Recomps/_shared/build_turn.py" --label forza3_win -- cmd //c "I:\Xbox 360 Recomp\Forza Motorsport 3\work\build_win.cmd"` (from Git Bash `//c`, or
 `MSYS_NO_PATHCONV=1` and `/c`; a plain `/c` opens an empty cmd and "succeeds"). The shared menu's checks: work/build_pausetest.cmd the same way, then `bash work/run_pausetest.sh`.
