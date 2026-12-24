@@ -128,7 +128,11 @@ def stops():
     ssh(f"sed -i 's/\\r$//' {d}/tools/deck/idle.sh; chmod +x {d}/tools/deck/idle.sh; printf '#!/bin/bash\\nsleep 12\\n' > /tmp/f3stops/reaper; chmod +x /tmp/f3stops/reaper", check=True)
     env = dict(os.environ, MSYS_NO_PATHCONV='1', DEST=d, RUN='idle.sh', WAIT_TRIES='1')
     alive = lambda n: ssh(f'systemctl --user is-active -q fs3-{n}').returncode == 0
-    play = "(setsid /tmp/f3stops/reaper > /dev/null 2>&1 &)"
+
+    def play():                                                             # a service of its own: a program left behind by ssh (setsid too) dies with the connection
+        out = ssh('systemctl --user stop fs3-steam 2>/dev/null; systemd-run --user --quiet --collect --unit=fs3-steam /tmp/f3stops/reaper; sleep 0.5').stderr
+        if ssh('ps -eo comm= | grep -qx reaper').returncode:
+            stop('the stand-in for a game from Steam did not start, so nothing is tried: ' + out[-200:])
 
     def begin(n, seconds):
         f = open(ROOT / f'work/{n}.out', 'w')
@@ -152,11 +156,11 @@ def stops():
             bad.append(what)
 
     p = begin('stop1', 120)
-    ssh(play)
+    play()
     time.sleep(5)
     check('a game started from Steam ends ours within 5 s', not alive('stop1'))
     check('and the output says so', told(p, 'stop1', 'IN USE'))
-    ssh(play)
+    play()
     p = subprocess.run([BASH, 'tools/deck/remote_run.sh', 'stop2', 'none'], cwd=ROOT, env=env, capture_output=True, text=True)
     check('while somebody plays nothing of ours starts', p.returncode == 75 and 'IN USE' in p.stdout and not alive('stop2'))
     time.sleep(13)
@@ -167,10 +171,10 @@ def stops():
     subprocess.run(['taskkill', '/T', '/F', '/PID', str(p.pid)], capture_output=True)
     time.sleep(3)
     still = alive('stop4')
-    ssh(play)
+    play()
     time.sleep(6)
     check('it also works when the PC side is gone', still and not alive('stop4'))
-    ssh('systemctl --user stop fs3-stop1 fs3-stop2 fs3-stop3 fs3-stop4; rm -rf /tmp/f3stops')
+    ssh('systemctl --user stop fs3-steam fs3-stop1 fs3-stop2 fs3-stop3 fs3-stop4; rm -rf /tmp/f3stops')
     return 1 if bad else 0
 
 
