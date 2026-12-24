@@ -18,8 +18,9 @@ hidden switch. Reviewed twice before its first run: 26 and 11 findings, all fixe
    new build. The rest needs `work/e1_build.sh` first (WSL, never while the owner plays: the same code with the old and the new call model, E1), then `turn.py push large
    dist/deck_large`, `push small dist/deck_small`, `run pairs menu mouse saves`. **Done on 2026-12-24, 00:54 to 01:11: `stops` (all five work on the Deck) and part `old`** (NOTES,
    "Steam Deck, 24 December"): the old package races as before, a painted car is right, the name dialog can't be answered with a controller.
-8. **The name dialog** (photos and designs can't be saved under a new name with a controller): new dialog on SDK branch `name-dialog` (worktree `work/sdk_dialog`), its own
-   checks pass (`bash work/dlg.sh`), NOT RUN in the game. `dphot` and `dnam` / `phot` need a build with it, on the PC also a new `freeze`.
+8. **The name dialog** (photos and designs can't be saved under a new name with a controller): fixed with the shared SDK's `xam_dialog_pad` (three commits from Top
+   Spin 3 on `wip-pause`, on in config/forza3.runtime.toml), compiles, NOT RUN here. `dphot` and `dnam` / `phot` need a build with it, on the PC also a new `freeze`. A dialog of
+   our own was written before we knew of that one: SDK branch `name-dialog`, parked, for the SDK session to pick from.
 
 Build: `python "F:/Xbox 360 Recomps/_shared/build_turn.py" --label forza3_win -- cmd //c "I:\Xbox 360 Recomp\Forza Motorsport 3\work\build_win.cmd"` (from Git Bash `//c`, or
 `MSYS_NO_PATHCONV=1` and `/c`; a plain `/c` opens an empty cmd and "succeeds"). The shared menu's checks: work/build_pausetest.cmd the same way, then `bash work/run_pausetest.sh`.

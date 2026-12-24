@@ -1,6 +1,7 @@
-# A new design saved under a name of its own with a controller alone, in the console's name dialog (rex/ui/overlay/system_dialogs.h; not in `snap`:
-# pictures with the overlay by bursts): letters, delete, B = back to the catalog (the game must not get that B), then a name and START.
-# No saving over, no deleting. after_intro1 (a copy). The old dialog (system_dialog_gamepad=false, builds before 2026-12-24) can't pass this:
+# A new design saved under a name of its own with a controller alone, in the console's name dialog (kernel/xam/xam_ui.cpp, xam_dialog_pad; not in `snap`:
+# pictures with the overlay by bursts): letters, delete, B = back to the catalog (the game must not get that B), then a name and START. The first move or A
+# after it opens only gives the keys the focus.
+# No saving over, no deleting. after_intro1 (a copy). The old dialog (xam_dialog_pad=false, builds before 2026-12-24) can't pass this:
 # seen on the Deck on 2026-12-24, it ignored the controller and the game's menus behind it moved.
 # Flags: --present_capture_interval_ms=600000 --log_level=debug --forza3_debug_log_scenes=true --hid_virtual_pad=xbox360
 0 log boot
@@ -48,6 +49,7 @@
 +300 press A 120
 +3000 log again
 +0 press UP 120
++500 press UP 120
 +500 press A 120
 +1500 log named
 +0 log shot_named

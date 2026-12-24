@@ -47,6 +47,11 @@ vulkan_storage_image_texture_loads = true
 # itself: src/forza3_photo.cpp.
 readback_resolve_force_size = '32x512,512x256,256x128,416x234,224x126'
 
+# The console's own dialogs (a name for a photo or a design, a question) take the controller, with keys on the screen, and
+# the game gets no input meanwhile, as on the console. Without it a controller could not answer the name dialog and the
+# game's menus behind it moved (Steam Deck, runs dname1 and dpho1, 2026-12-24). From Top Spin 3. false = the old dialogs.
+xam_dialog_pad = true
+
 # First use of a shader: build its pipeline on the spot instead of drawing with a placeholder and holding the
 # frame back (the SDK default). On a cold cache the default held back 10-14 frames in 30 s of driving (runs
 # cold1, cold3; cold3 with the NVIDIA driver cache off) and 46-47 per run in all; built on the spot: 0 held and

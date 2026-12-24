@@ -58,9 +58,9 @@ RUNS = {
                  decides='a car painted in the port, driven: right, or noise (its paint is read back by the CPU, 1024 wide, by reading)',
                  look='race1, race2: the colour of painted.png; the log: "dest=1024x" lines say copy-guest-memory or disabled-after-resolve'),
     'phot': dict(script='photo_save', flags=['--forza3_debug_log_scenes=true', '--present_capture_interval_ms=600000', '--log_level=debug', PAD, '--vulkan_debug_log_resolve_decisions_remaining=200000'],
-                 minutes=6, need=['name dialog: "Forza"', 'photo: saved from the copied picture', r'readback-window: resolve dest=0x\w+ len=0x(398000|280000|118000) ', r'copy-guest-memory.*dest=416x234'], files='jpg', never=['photo: .*(FAILED|not copied|no save)'],
+                 minutes=6, need=['XamShowKeyboardUI: returned "Forza"', 'photo: saved from the copied picture', r'readback-window: resolve dest=0x\w+ len=0x(398000|280000|118000) ', r'copy-guest-memory.*dest=416x234'], files='jpg', never=['photo: .*(FAILED|not copied|no save)'],
                  decides='a photo is saved right, and its first thumbnail', look='every step; the JPG in work/userdata/<run>'),
-    'dnam': dict(script='designs_name', flags=KEYS + WINDOW + [PAD, '--present_capture_interval_ms=600000', '--log_level=debug'], minutes=6, need=['XamShowKeyboardUI', 'name dialog: cancelled', 'name dialog: "Forza1"'],
+    'dnam': dict(script='designs_name', flags=KEYS + WINDOW + [PAD, '--present_capture_interval_ms=600000', '--log_level=debug'], minutes=6, need=['XamShowKeyboardUI', 'XamShowKeyboardUI: cancelled', 'XamShowKeyboardUI: returned "Forza1"'],
                  decides='a new design gets a name with a controller alone, and the game gets none of the presses meanwhile', look='all shots'),
 }
 

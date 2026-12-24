@@ -2158,7 +2158,7 @@ on the Deck (A, B) and the final defaults re-checked on the PC (pcz_final).
   the CPU, 1024 wide). One plain colour on one car; vinyls and decals not tried.
 - **The name dialog** (`dname1`; `dpho1` stopped at the same place): the SDK's stock dialog (kernel/xam/xam_ui.cpp) showed, but A, B, START and the d-pad did nothing in it, and
   the game's menus behind it got every press. So no design and no photo could be saved under a new name with a controller. On the console the game gets no input while the
-  console's own dialogs are up. New dialogs: SDK branch `name-dialog`, `system_dialog_gamepad` (off = the old ones). NOT RUN in the game yet.
+  console's own dialogs are up. Cure: the shared SDK's `xam_dialog_pad` (Top Spin 3), on in our config, false = the old dialogs. NOT RUN here yet.
 - **The photo itself** (`dpho1`): no result, there was no file. The run counts as failed, not as the expected "wrong without the fix".
 - **The stops** (`turn.py stops`): a program called reaper ends our run within 5 s, nothing starts while one runs, the time limit works, and both work with the PC side gone. A real
   start from Steam was not tried. First attempt wrong: a stand-in started over SSH (setsid too) dies with the connection (SteamOS: KillUserProcesses=yes); systemd-run --user keeps it.
