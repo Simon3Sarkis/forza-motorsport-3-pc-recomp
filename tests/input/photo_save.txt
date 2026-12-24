@@ -1,5 +1,6 @@
 # A photo in a race, saved (stock pause menu > PHOTO MODE > TAKE PHOTO), then what the game shows and asks, step by step. Explores: no names of
 # the screens are known yet. Pictures with the overlay by bursts too (a name dialog isn't in `snap`). after_intro1 (a copy).
+# Step 3 is START: it takes the suggested name in the console's name dialog (builds since 2026-12-24; the older dialog ignores a controller).
 # Looked at afterwards: the log's "photo:" lines and the resolves copied to memory, the JPG files under work/userdata/<run>.
 # Flags: --forza3_debug_log_scenes=true --hid_virtual_pad=xbox360 --present_capture_interval_ms=600000 --log_level=debug
 #        --vulkan_debug_log_resolve_decisions_remaining=200000
@@ -36,7 +37,7 @@
 +500 press A 120
 +5000 snap step2
 +0 set present_capture_burst 1
-+500 press A 120
++500 press START 120
 +5000 snap step3
 +0 set present_capture_burst 1
 +500 press A 120

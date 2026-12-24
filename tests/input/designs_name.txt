@@ -1,6 +1,7 @@
-# What a player sees when a new design needs a name (the SDK's name dialog, not in `snap`: pictures with the overlay by bursts), and what
-# answers it: A, down, B, START of a controller, then Enter as a window message (do_01, tools/hidden_runs.py posts it; a scripted `key` goes
-# to the game, not to the dialog). No saving over, no deleting. after_intro1 (a copy).
+# A new design saved under a name of its own with a controller alone, in the console's name dialog (rex/ui/overlay/system_dialogs.h; not in `snap`:
+# pictures with the overlay by bursts): letters, delete, B = back to the catalog (the game must not get that B), then a name and START.
+# No saving over, no deleting. after_intro1 (a copy). The old dialog (system_dialog_gamepad=false, builds before 2026-12-24) can't pass this:
+# seen on the Deck on 2026-12-24, it ignored the controller and the game's menus behind it moved.
 # Flags: --present_capture_interval_ms=600000 --log_level=debug --forza3_debug_log_scenes=true --hid_virtual_pad=xbox360
 0 log boot
 3000 pressuntilset START 1500 forza3_debug_scene 8201D524 60000
@@ -29,34 +30,33 @@
 +300 press A 120
 +3000 log catalog
 +300 press A 120
-+3500 log dialog
++3000 log dialog
 +0 log shot_dialog
 +0 set present_capture_burst 1
 +300 press A 120
-+3500 log after_a
-+0 log shot_after_a
-+0 set present_capture_burst 1
-+1500 press DOWN 120
-+3500 log after_down
-+0 log shot_after_down
-+0 set present_capture_burst 1
-+300 press A 120
-+3500 log after_a2
-+0 log shot_after_a2
++500 press DOWN 120
++500 press A 120
++500 press RIGHT 120
++500 press A 120
++500 press X 120
++1500 log typed
++0 log shot_typed
 +0 set present_capture_burst 1
 +300 press B 120
-+3500 log after_b
-+0 log shot_after_b
++3500 waitset forza3_debug_scene 8201DAEC 3000
++0 snap cancelled
++300 press A 120
++3000 log again
++0 press UP 120
++500 press A 120
++1500 log named
++0 log shot_named
 +0 set present_capture_burst 1
 +300 press START 120
-+3500 log after_start
-+0 log shot_after_start
++6000 log saved
++0 snap saved
++0 log shot_saved
 +0 set present_capture_burst 1
-+300 snap do_01_key_Return
-+3500 log after_return
-+0 log shot_after_return
-+0 set present_capture_burst 1
-+300 press A 120
-+4000 log end
-+0 set present_capture_burst 1
++4000 snap saved2
++0 log end
 +1000 quit

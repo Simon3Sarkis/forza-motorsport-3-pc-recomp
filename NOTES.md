@@ -2150,3 +2150,15 @@ on the Deck (A, B) and the final defaults re-checked on the PC (pcz_final).
   13.9 W / 1732 draws**, B on **59.7 / 98% / 13.3 ms (16.1) / 14.5 W / 1822 draws**. 60 `[texture skip]`
   lines were logged (the debug cap), so Forza does re-upload some byte-identical textures, but the saving is
   not measurable on the Deck: stays off by default (switch kept).
+
+## Steam Deck, 24 December (package of 22 December, old call model; `tools/deck/turn.py run old`)
+
+- **Race** (`dbase1`, one run, on the charger): 59.8 FPS, 10.29 W, processor 3245 MHz, slowest 1 % 51.7 FPS, command thread 12.22 ms, 19 of 2756 frames over 18 ms. As on 22 December.
+- **A car painted in the port, then driven** (`dcar1`): its paint is right in the menus, the car list and the race; no noise. The fear came from reading (paint is read back by
+  the CPU, 1024 wide). One plain colour on one car; vinyls and decals not tried.
+- **The name dialog** (`dname1`; `dpho1` stopped at the same place): the SDK's stock dialog (kernel/xam/xam_ui.cpp) showed, but A, B, START and the d-pad did nothing in it, and
+  the game's menus behind it got every press. So no design and no photo could be saved under a new name with a controller. On the console the game gets no input while the
+  console's own dialogs are up. New dialogs: SDK branch `name-dialog`, `system_dialog_gamepad` (off = the old ones). NOT RUN in the game yet.
+- **The photo itself** (`dpho1`): no result, there was no file. The run counts as failed, not as the expected "wrong without the fix".
+- **The stops** (`turn.py stops`): a program called reaper ends our run within 5 s, nothing starts while one runs, the time limit works, and both work with the PC side gone. A real
+  start from Steam was not tried. First attempt wrong: a stand-in started over SSH (setsid too) dies with the connection (SteamOS: KillUserProcesses=yes); systemd-run --user keeps it.
