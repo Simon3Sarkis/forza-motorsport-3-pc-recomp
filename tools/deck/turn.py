@@ -1,11 +1,12 @@
 """Forza 3's turn on the Steam Deck, one run after another, while _shared/locks/deck.lock is ours (its first line begins with "Forza 3").
     python tools/deck/turn.py list                the runs, what each decides, about how long
     python tools/deck/turn.py push NAME FOLDER    copy a package (dist/...) to the Deck as ~/forza3-NAME, beside the old one, and check the copy
+    python tools/deck/turn.py stops               first of all there: try the stops with a harmless program instead of the game (about 1 minute)
     python tools/deck/turn.py run PART|RUN...     old, pairs, menu, mouse, saves, or single runs
 Before each run: the lock is ours, nobody plays, battery 25 % or more, 30 s of rest. No vibration (run_native.sh), the Deck's own controller is left out, no setting is changed.
 Stops when somebody starts a game from Steam. What it can't see: somebody who only looks through Steam's menus.
-Exit: 0 = all ran and passed, 1 = one failed, 3 = stopped (lock, somebody plays, battery, no answer)."""
-import os, re, subprocess, sys, time
+Exit: 0 = all ran and passed, 1 = one failed or was not run, 3 = stopped (lock, somebody plays, battery, no answer). The log of a run without a result is put aside, so that it can be repeated."""
+import hashlib, os, re, subprocess, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -31,7 +32,8 @@ PARTS = {
             'dcar1': judged('pcar', OLD), 'dpho1': judged('phot', OLD, 'a photo without our fix (the old side, expected to be wrong)', expect_fail=True),
             'dbase1': race(OLD, 'the old package still races as on 22 December (59.7 FPS, 10.3 to 11.1 W)')},
     'pairs': {'dw_l': race(LARGE, 'warm-up, not counted'), 'dw_s': race(SMALL, 'warm-up, not counted'),
-              **{f'd{k}{i}': race(d, 'E1: frame rate, slowest 1 %, command thread, watts, processor clock') for i in (1, 2, 3) for k, d in (('large', LARGE), ('small', SMALL))}},
+              # L S S L S L L S: warmth or battery that drifts steadily hits both sides alike
+              **{n: race(LARGE if 'large' in n else SMALL, 'E1: frame rate, slowest 1 %, command thread, watts, processor clock') for n in ('dlarge1', 'dsmall1', 'dsmall2', 'dlarge2', 'dsmall3', 'dlarge3', 'dlarge4', 'dsmall4')}},
     'menu': {'dcost3': dict(dir=SMALL, script='pause_cost', flags=[f for f in H.PAUSE if 'log_level' not in f] + RACE, minutes=5, says='our pause menu with the standings against the game\'s: FPS and watts'),
              'dpten': judged('pten'), 'dptde': judged('ptde'), 'dpaud': judged('paud')},
     'mouse': {f'd{n}': judged(n) for n in ('mmsg', 'mflt', 'mprm', 'mdbl', 'mevt', 'mlde', 'mlru')},
@@ -40,12 +42,15 @@ PARTS = {
 ALL = {n: r for p in PARTS.values() for n, r in p.items()}
 
 
+SAFE = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'ServerAliveInterval=5', '-o', 'ServerAliveCountMax=3']
+
+
 def ssh(cmd, **k):
-    return subprocess.run(['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', DECK, cmd], capture_output=True, text=True, **k)
+    return subprocess.run(['ssh', *SAFE, DECK, cmd], capture_output=True, text=True, **k)
 
 
 def scp(*what):                                                             # paths from the project folder: scp takes "I:" for a host's name
-    subprocess.run(['scp', '-q', '-o', 'BatchMode=yes', *what], cwd=ROOT, check=True)
+    subprocess.run(['scp', '-q', *SAFE, *what], cwd=ROOT, check=True)
 
 
 def stop(why):
@@ -53,8 +58,15 @@ def stop(why):
     sys.exit(3)
 
 
+def ours():
+    try:
+        return LOCK.read_text(errors='replace').startswith('Forza 3')
+    except OSError:
+        return False
+
+
 def ready():
-    if not LOCK.is_file() or not LOCK.read_text(errors='replace').startswith('Forza 3'):
+    if not ours():
         stop("deck.lock isn't ours")
     p = ssh('cat /sys/class/power_supply/BAT1/capacity /sys/class/power_supply/BAT1/status; ps -eo comm= | grep -E "^(reaper|[Tt]wisted)" | sort -u')
     out = p.stdout.split()
@@ -70,19 +82,96 @@ def ready():
 
 def push(name, folder):
     ready()
-    src, dst = ROOT / folder, f'forza3-{name}'
+    src, final, dst = ROOT / folder, f'forza3-{name}', f'forza3-{name}.new'
     code = ['forza3', *sorted(f.name for f in src.glob('*.so'))]
-    if ssh(f'[ -e {dst} ]').returncode == 0:
-        stop(f'{dst} is on the Deck already')
-    ssh(f'mkdir -p {dst}/snaps {dst}/runs {dst}/tests/input {dst}/tools/deck', check=True)
+    want = [hashlib.sha256((src / f).read_bytes()).hexdigest() for f in code]
+    if ssh(f'[ -e {final} ]').returncode == 0:
+        stop(f'{final} is on the Deck already')
+    ssh(f'rm -rf {dst}; mkdir -p {dst}/snaps {dst}/runs {dst}/tests/input {dst}/tools/deck', check=True)
     scp(*[f'{folder}/{f}' for f in code + ['forza3.toml', 'portable.txt']], f'{DECK}:{dst}/')
     # The Disc 2 packs' place is only in the Deck's own settings file; the shader cache is the old package's, so that no run is a cold one.
     ssh(f"cd {dst} && chmod +x forza3 && sed -i 's/\\r$//' forza3.toml && {{ grep -q '^dlc_content_root' forza3.toml || {{ echo; grep '^dlc_content_root' ../{OLD}/forza3.toml; }} >> forza3.toml; }} && cp -r ../{OLD}/cache cache", check=True)
-    want = subprocess.run(['sha256sum', *code], cwd=src, capture_output=True, text=True, check=True).stdout.replace('*', ' ').split()
     got = ssh(f"cd {dst} && sha256sum {' '.join(code)}; grep -c '^dlc_content_root' forza3.toml").stdout.replace('*', ' ').split()
-    if got[:-1] != want or got[-1] != '1':
+    if got[:-1:2] != want or got[-1] != '1':
         stop(f'the copy differs: {got}')
-    print(f'{folder} is on the Deck as {dst}')
+    ssh(f'mv {dst} {final}', check=True)                                      # only a checked copy gets the name that runs use
+    print(f'{folder} is on the Deck as {final}')
+
+
+def aside(name):
+    log = ROOT / 'work/runs' / f'{name}.log'
+    if log.exists():
+        log.replace(log.with_name(f'{name}.failed-{time.strftime("%H%M%S")}.log'))
+
+
+def remote(name, args, env):
+    """remote_run.sh; ends the run on the Deck when deck.lock isn't ours any more. -> its exit code, its output"""
+    file = ROOT / f'work/{name}.out'
+    with open(file, 'w', encoding='utf-8') as f:
+        p = subprocess.Popen([BASH, 'tools/deck/remote_run.sh', name, *args], cwd=ROOT, env=env, stdout=f, stderr=subprocess.STDOUT)
+        while p.poll() is None:
+            time.sleep(1)
+            if not ours():
+                ssh(f'systemctl --user stop fs3-{name}')
+                p.wait(60)
+                stop(f"{name}: deck.lock isn't ours any more, run ended")
+    return p.returncode, file.read_text(encoding='utf-8', errors='replace')
+
+
+def stops():
+    """The stops, with tools/deck/idle.sh (sleeps) instead of the game and a script called reaper that plays Steam's starter."""
+    ready()
+    d, bad = OLD, []
+    if ssh(f'[ -x {d}/forza3 ] && mkdir -p {d}/tools/deck {d}/runs {d}/snaps /tmp/f3stops').returncode:
+        stop(f'{d} is not on the Deck')
+    scp('tools/deck/idle.sh', f'{DECK}:{d}/tools/deck/')
+    ssh(f"sed -i 's/\\r$//' {d}/tools/deck/idle.sh; chmod +x {d}/tools/deck/idle.sh; printf '#!/bin/bash\\nsleep 12\\n' > /tmp/f3stops/reaper; chmod +x /tmp/f3stops/reaper", check=True)
+    env = dict(os.environ, MSYS_NO_PATHCONV='1', DEST=d, RUN='idle.sh', WAIT_TRIES='1')
+    alive = lambda n: ssh(f'systemctl --user is-active -q fs3-{n}').returncode == 0
+    play = "(setsid /tmp/f3stops/reaper > /dev/null 2>&1 &)"
+
+    def begin(n, seconds):
+        f = open(ROOT / f'work/{n}.out', 'w')
+        p = subprocess.Popen([BASH, 'tools/deck/remote_run.sh', n, 'none'], cwd=ROOT, env=dict(env, MAX_SECONDS=str(seconds)), stdout=f, stderr=subprocess.STDOUT)
+        for _ in range(20):
+            time.sleep(1)
+            if alive(n):
+                return p
+        stop(f'{n}: the harmless program did not start')
+
+    def told(p, n, word):
+        try:
+            p.wait(40)
+        except subprocess.TimeoutExpired:
+            bad.append(f'{n}: remote_run.sh still runs')
+        return word in (ROOT / f'work/{n}.out').read_text(errors='replace')
+
+    def check(what, ok):
+        print(f'  {"works" if ok else "DOES NOT WORK"}: {what}', flush=True)
+        if not ok:
+            bad.append(what)
+
+    p = begin('stop1', 120)
+    ssh(play)
+    time.sleep(5)
+    check('a game started from Steam ends ours within 5 s', not alive('stop1'))
+    check('and the output says so', told(p, 'stop1', 'IN USE'))
+    ssh(play)
+    p = subprocess.run([BASH, 'tools/deck/remote_run.sh', 'stop2', 'none'], cwd=ROOT, env=env, capture_output=True, text=True)
+    check('while somebody plays nothing of ours starts', p.returncode == 75 and 'IN USE' in p.stdout and not alive('stop2'))
+    time.sleep(13)
+    p = begin('stop3', 8)
+    time.sleep(12)
+    check('the time limit ends a run', not alive('stop3') and told(p, 'stop3', 'TIME LIMIT'))
+    p = begin('stop4', 120)
+    subprocess.run(['taskkill', '/T', '/F', '/PID', str(p.pid)], capture_output=True)
+    time.sleep(3)
+    still = alive('stop4')
+    ssh(play)
+    time.sleep(6)
+    check('it also works when the PC side is gone', still and not alive('stop4'))
+    ssh('systemctl --user stop fs3-stop1 fs3-stop2 fs3-stop3 fs3-stop4; rm -rf /tmp/f3stops')
+    return 1 if bad else 0
 
 
 def one(name, r):
@@ -91,36 +180,48 @@ def one(name, r):
         return None
     state = ready()
     d = r['dir']
-    if ssh(f'[ -x {d}/forza3 ] && mkdir -p {d}/tools/deck {d}/tests/input && rm -f {d}/forza3.user.toml').returncode:
+    if ssh(f'[ -x {d}/forza3 ] && mkdir -p {d}/tools/deck {d}/tests/input {d}/runs {d}/snaps').returncode:
         stop(f'{d} is not on the Deck')
     scp(*[f'tools/deck/{f.name}' for f in (ROOT / 'tools/deck').glob('*.sh')], f'{DECK}:{d}/tools/deck/')
     scp(f"tests/input/{r['script']}.txt", f'{DECK}:{d}/tests/input/')
     ssh(f"chmod +x {d}/tools/deck/*.sh; sed -i 's/\\r$//' {d}/tools/deck/*.sh {d}/tests/input/{r['script']}.txt; sleep 30", check=True)
     print(f'{time.strftime("%H:%M:%S")} {name} ({d}, {state}): {r["says"]}', flush=True)
-    env = dict(os.environ, MSYS_NO_PATHCONV='1', DEST=d, RUN='run_native.sh', RUN_ENV=PAD_ONLY, MAX_SECONDS=str(60 * r['minutes'] + 120),
+    env = dict(os.environ, MSYS_NO_PATHCONV='1', DEST=d, RUN='run_native.sh', RUN_ENV=PAD_ONLY, WAIT_TRIES='1', MAX_SECONDS=str(60 * r['minutes'] + 120),
                SAVE=r.get('save', f'/home/deck/{OLD}/save_after_intro1'))
-    p = subprocess.run([BASH, 'tools/deck/remote_run.sh', name, f"tests/input/{r['script']}.txt", *r['flags']], cwd=ROOT, env=env, capture_output=True, text=True, errors='replace')
-    out = p.stdout + p.stderr
-    (ROOT / f'work/{name}.out').write_text(out, encoding='utf-8')
+    code, out = remote(name, [f"tests/input/{r['script']}.txt", *r['flags'], '--log_max_file_size_mb=1024'], env)    # one log file, whatever it holds
+    if code or 'IN USE' in out:
+        aside(name)
     if 'IN USE' in out:
         stop(f'{name}: somebody uses the Deck')
-    if p.returncode or re.search('OVERLAP|TIME LIMIT', out):
-        print(f'{name}: NO RESULT (rc {p.returncode}): ' + ' | '.join(re.findall('.*(?:OVERLAP|TIME LIMIT|busy|asked).*', out)[:3]))
+    if code in (75, 255):
+        stop(f'{name}: the Deck is busy or gone: ' + out.strip()[-300:])
+    if code or re.search('OVERLAP|TIME LIMIT', out):
+        aside(name)
+        print(f'{name}: NO RESULT (rc {code}): ' + ' | '.join(re.findall('.*(?:OVERLAP|TIME LIMIT|busy|asked).*', out)[:3]))
         return False
     H.sheet(ROOT / 'work/snaps' / name)
     code = re.search(r'^exit (\d+) at', out, re.M)
     code = int(code[1]) if code else 'none'
     if 'check' not in r:
         log = ROOT / 'work/runs' / f'{name}.log'
-        ok = code == 0 and log.is_file() and 'phase: end' in H.text_of(log)
-        print(f'{name}: ' + ('ran to its end' if ok else f'FAILED, exit {code}'))
-        return ok
+        s = H.text_of(log) if log.is_file() else ''
+        bad = ([f'exit {code}'] if code != 0 else []) + ([] if 'phase: end' in s else ['no "phase: end"']) + re.findall(r'input_script: .*(?:TIMED OUT|REQUIRED|FAILED|unknown command).*|\[critical\].*', s)
+        print(f'{name}: ' + ('ran to its end, in the race' if not bad else 'FAILED: ' + '; '.join(bad[:4])))
+        if bad:
+            aside(name)
+        return not bad
     if H.RUNS[r['check']].get('files'):
-        scp('-r', f'{DECK}:{d}/userdata-{name}', f'work/userdata/{name}')
+        try:
+            scp('-r', f'{DECK}:{d}/userdata-{name}', f'work/userdata/{name}')
+        except subprocess.CalledProcessError:
+            print(f'{name}: its save folder could not be fetched')           # judge() says then that there is no photo
     bad = H.judge(r['check'], name, code, 0, deck=True)
-    print(f'{name}: ' + ('PASSED' if not bad else 'FAILED\n  ' + '\n  '.join(bad)) + (' (expected)' if bad and r.get('expect_fail') else ''))
+    expected = bool(bad) and bool(r.get('expect_fail')) and all(b.startswith('missing: ') for b in bad)    # the old side: a photo is there, only our fix's lines are not
+    print(f'{name}: ' + ('PASSED' if not bad else 'FAILED\n  ' + '\n  '.join(bad)) + (' (all as expected without the fix)' if expected else ''))
     print(f'  pictures: work/snaps/{name}/sheet.png')
-    return not bad or bool(r.get('expect_fail'))
+    if bad and not expected:
+        aside(name)
+    return not bad or expected
 
 
 BASH = r'C:\Program Files\Git\bin\bash.exe'
@@ -134,6 +235,8 @@ def main():
             for n, r in runs.items():
                 print(f"  {n:8} {r['minutes']} min  {r['dir']:14} {r['script']:20} {r['says']}")
         return 0
+    if a == ['stops']:
+        return stops()
     if a[:1] == ['push'] and len(a) == 3:
         return push(*a[1:])
     if a[:1] == ['run'] and a[1:] and all(n in PARTS or n in ALL for n in a[1:]):
@@ -144,10 +247,13 @@ def main():
             subprocess.run([sys.executable, '-I', 'tools/deck/race_table.py', *[n for n in pairs if ALL[n]['script'] == 'deck_e21']], cwd=ROOT)
         if 'dcost3' in pairs:
             subprocess.run([sys.executable, '-I', 'tools/deck/phase_stats.py', 'dcost3'], cwd=ROOT)
-        return 0 if all(v is not False for v in res.values()) else 1
+        return 0 if all(res.values()) else 1
     print(__doc__)
     return 2
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except subprocess.CalledProcessError as e:                              # a copy or a command on the Deck failed
+        stop(f'{" ".join(map(str, e.cmd))[:300]}: exit {e.returncode} {(e.stderr or "")[-200:]}')

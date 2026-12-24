@@ -14,7 +14,7 @@ hidden switch. Reviewed twice before its first run: 26 and 11 findings, all fixe
 4. `run mevt kpnt`: event list and car list, M = SAVE when painting.
 5. `run pcar phot dnam`: a painted car on a track, a photo, the name dialog. These explore: look at the pictures.
 6. What works goes to `main` in pieces (SDK first); the shared table and `PauseMenuRow::focus` also to a local `pause-menu` branch; SDK-FIXES.md; tell the coordinator.
-7. The Deck (about 2 hours, after the coordinator's word; `deck.lock` with a first line that begins with "Forza 3"): `python tools/deck/turn.py list`. Part `old` needs no
+7. The Deck (about 2 hours, after the coordinator's word; `deck.lock` with a first line that begins with "Forza 3"): `python tools/deck/turn.py list`, then `stops` first of all. Part `old` needs no
    new build. The rest needs `work/e1_build.sh` first (WSL, never while the owner plays: the same code with the old and the new call model, E1), then `turn.py push large
    dist/deck_large`, `push small dist/deck_small`, `run pairs menu mouse saves`. Dry-run only so far, against a stand-in for the Deck.
 

@@ -57,6 +57,7 @@
 149900 snap e_chase5
 152400 snap e_chase6
 154900 snap e_chase7
+154950 require forza3_debug_race_frames 60
 155400 press RB 200
 157900 snap f_bumper
 158400 press RB 200
