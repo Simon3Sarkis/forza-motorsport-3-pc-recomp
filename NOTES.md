@@ -1803,12 +1803,22 @@ Four independent readers and a second one against each: 26 findings, 23 confirme
 - **Tests that could not fail:** "the game ended" as proof of YES (a wrong YES ends it too), a waitset 1.5 s after the game was gone, the player always in row 4. The runs
   are judged by tools/hidden_runs.py now, from the order of the clicks and the reasons in the log; planted mistakes are seen (8 of 8).
 - run_script.ps1 took the last run's log when a game didn't start, and never gave its exit code. Both fixed.
+- **A second look at the fixes themselves found 11 more** (9 confirmed, 2 plausible), so look at fixes too:
+  - The photo fix counted calls of sub_822BA3F0 as frames. It is called once per stage (r4 = 1 to 5; 5 takes the request, 2 saves), so the copying would have ended
+    before the save, with "done" in the log. It now ends with the save (sub_822B4798), and the run asks the log for the front buffer's own copy.
+  - A double click on the race's QUIT: the row's end lies under the question's YES (rows 34 high from y 200, the eighth 438-472; YES 430-466). A question now takes no
+    clicks in its first half second and six frames, counted from the moment its scene is made (sub_82702DD8). Run mdbl.
+  - The scenes' frame ends with the manager's walk (sub_82701DE8, one manager, one caller); a scene closes in sub_827039D0. A list is gone after 150 ms AND two walks.
+  - The list is noted before the game acts on a frame's input: what a d-pad press did shows in the second note after it. The mouse waits for that now.
+  - START in the menus is M, or N where M is needed for something else.
+- The menu's checks opened a Windows error box on the owner's desktop (a debug build's failed assertion). They can't any more (main.cpp), and run on a desktop that isn't shown
+  (work/run_pausetest.sh). What it had found: PlaceRows asked std::clamp for a range from 1 to 0 with an empty list; without effect for players, fixed.
 - Left open: the size of the table's letters on the Deck (12.8 pixels for capitals, less with long names) wants a look at its screen.
 
 ### Photos (read 2026-12-23, NOT RUN)
 - To save a photo the render thread reads the front buffer with the CPU (sub_822B4798: lock, swap red and blue in place, JPG), at the end of the frame after the request
   (sub_822B2850 sets +ABE; sub_822BA3F0 takes it). The SDK leaves resolves on the GPU, so the photo would be old memory. forza3_photo.cpp copies every resolve
-  up to the front buffer's size for those frames (`forza3_photo_readback`, on). 1280x720 in the size list would do it in every frame.
+  up to the front buffer's size until the save is done (`forza3_photo_readback`, on). 1280x720 in the size list would do it in every frame.
 - Two thumbnails with sizes of their own: 416x234 (sub_822B4798) and 224x126 (save popup, sub_823C6DC0), now in `readback_resolve_force_size`.
 - `readback_resolve_force_size` compares the destination's pitch x height (RB_COPY_DEST_PITCH) exactly, in the console's pixels at any resolution; Vulkan only; a
   picture resolved in bands counts with the height that is left.

@@ -5,11 +5,11 @@ hidden (`--test_run_hidden=true`); nothing on the Deck, no Linux builds.
 
 **Where the work is.** `main` = has run. Local branch **`wip-pause`** (here and in `third_party/rexglue-sdk`) = compiles on Windows, has NEVER RUN: standings table in the
 shared pause menu, rows in the game's language, clicks on a question's prompts, event list and car list by mouse, M = START in menus, photos copied to memory, the
-hidden switch. It has had one independent review: 26 findings, 25 fixed, 1 lower limit left (NOTES, "Review of the unrun code").
+hidden switch. Reviewed twice before its first run: 26 and 11 findings, all fixed but one small point (NOTES, "Review of the unrun code").
 
 **When runs are allowed** (`python tools/hidden_runs.py list` says what each decides and when it passes; each takes 1 to 2 minutes, 7 at most):
 1. `python tools/hidden_runs.py freeze` (copies the build to work/bin_hidden), then `run mmsg`: only if it passes, clicks on prompts can be trusted at all.
-2. `run mflt mprm mlde mlru`: wrong places, the race's question, German, Russian.
+2. `run mflt mdbl mprm mlde mlru`: wrong places, a double click on QUIT, the race's question, German, Russian.
 3. `run pten ptde ptru pmou paud`: standings, languages, 21:9, mouse and keys, AUDIO.
 4. `run mevt kpnt`: event list and car list, M = SAVE when painting.
 5. `run pcar phot dnam`: a painted car on a track, a photo, the name dialog. These explore: look at the pictures.
