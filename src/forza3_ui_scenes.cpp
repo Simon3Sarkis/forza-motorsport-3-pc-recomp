@@ -97,6 +97,7 @@ bool OnlyOk(const uint8_t* base, uint32_t scene, uint32_t vtable) {
 
 std::mutex g_mutex;
 std::set<uint32_t> g_frame;  // vtables of the scenes drawn so far this frame
+std::set<uint32_t> g_frame_scenes;  // the scenes themselves: two of one class can be up (a box over a box)
 std::set<uint32_t> g_last;   // the previous frame's
 bool g_hud_only = false;
 
@@ -148,6 +149,7 @@ void EndFrame() {
   }
   forza3::SetMenusOnScreen(menus);
   forza3::NotePauseFrame(g_frame.count(kPause) != 0, driving);
+  forza3::EndBoxFrame();
   // The screen kind, for the performance overlay's HUD areas (the most specific scene wins).
   using forza3::OverlayScreen;
   OverlayScreen kind = OverlayScreen::kMenus;
@@ -161,6 +163,7 @@ void EndFrame() {
   forza3::SetOverlayScreen(kind);
   g_last = g_frame;
   g_frame.clear();
+  g_frame_scenes.clear();
   if (hud_only != g_hud_only) {
     g_hud_only = hud_only;
     forza3::SetHudOnScreen(hud_only);
@@ -185,21 +188,28 @@ void SetSceneHidden(uint8_t* base, uint32_t scene, bool hidden) {
 }
 }  // namespace
 
+bool forza3::IsQuestionClass(uint32_t vtable) {
+  for (uint32_t v : kQuestions) {
+    if (v == vtable) return true;
+  }
+  return false;
+}
+
 REX_HOOK_RAW(sub_826FF8B0) {
-  bool hidden = false, question = false;
+  bool hidden = false, box = false, only_ok = false;
   if (const uint32_t scene = ctx.r3.u32) {
     const uint32_t vtable = __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + scene));
     std::lock_guard lock(g_mutex);
-    if (g_frame.count(vtable)) {
+    if (g_frame_scenes.count(scene)) {
       EndFrame();  // a scene drawn again: the next frame
     }
+    g_frame_scenes.insert(scene);
     g_frame.insert(vtable);
-    for (uint32_t v : kQuestions) {
-      if (v == vtable && !OnlyOk(base, scene, vtable)) question = true;
-    }
+    box = forza3::IsQuestionClass(vtable);
+    only_ok = box && OnlyOk(base, scene, vtable);
     hidden = forza3::HidesPauseScene(vtable);  // a pause menu of ours is up instead
   }
-  if (question) forza3::NoteQuestionBox(ctx, base, ctx.r3.u32);
+  if (box) forza3::NoteBox(ctx, base, ctx.r3.u32, only_ok);
   if (const uint32_t scene = ctx.r3.u32) SetSceneHidden(base, scene, hidden);
   __imp__sub_826FF8B0(ctx, base);
 }

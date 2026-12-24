@@ -27,8 +27,10 @@ struct PauseStandings {
     int car_class = 0;                                // CarClasses.Id: 0 F ... 6 S, 7 R3, 8 R2, 9 R1, 10 X
     int performance = 0;
     bool player = false;
+    bool eliminated = false;
   };
-  std::array<std::string, 6> titles;  // place, driver, class, car, best lap, total
+  std::array<std::string, 6> titles;  // place, driver, class, car, best lap (point to point: % complete), total
+  bool point_to_point = false;
   std::vector<Row> rows;              // empty: this race has none
 };
 // Guest thread, with the pause screen (forza3_menu.cpp).
@@ -57,7 +59,7 @@ void ChoosePauseRow(uint32_t item);
 void NotePauseRow(uint32_t item, std::string label);
 // Any thread: our menu is up (until it has faded out) and takes keys, mouse and controllers itself.
 bool PauseMenuUp();
-void BeginPauseRows();                         // forza3_menu.cpp: it starts building its list
+void BeginPauseRows(bool can_pause);                         // forza3_menu.cpp: it starts building its list
 bool HidesPauseScene(uint32_t vtable);         // forza3_ui_scenes.cpp: don't draw this scene now
 void NotePauseFrame(bool pause_scene, bool driving);  // forza3_ui_scenes.cpp: a frame's scenes are known
 }  // namespace forza3

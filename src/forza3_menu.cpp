@@ -509,7 +509,12 @@ constexpr uint32_t kPauseQuitItem = 8;
 constexpr uint32_t kPausePcItem = 9;
 REX_HOOK_RAW(sub_823B29D0) {
   const uint32_t screen = ctx.r3.u32;
-  forza3::BeginPauseRows();
+  {
+    // The session's byte +0D: this race can be paused (sub_822763C0 asks it). A network game goes on behind the menu.
+    auto load = [&](uint32_t a) { return __builtin_bswap32(*reinterpret_cast<uint32_t*>(base + a)); };
+    const uint32_t holder = load(0x82C2111C), session = holder ? load(holder + 4) : 0;  // sub_8232E0D0
+    forza3::BeginPauseRows(session && base[session + 0x0D]);
+  }
   g_building_pause = true;
   __imp__sub_823B29D0(ctx, base);
   if (!REXCVAR_GET(pc_settings_menu)) {
@@ -1007,6 +1012,8 @@ namespace forza3 {
 // car (vector at +2C). sub_8245A530 fills an item from the race, as the list's own rows ask it to (sub_82437380): holders of
 // texts for the place (+4), driver (+8), car (+C), best lap (+10) and total (+14), then the performance index (+18), the car
 // class (+1C), the player's own car (+29) and which car it is (+2A). Race mode 5 has no list (HIDELIST, sub_823B3558).
+// The items' order is the race's own (sub_822FD9C0): by place, but pair by pair in drag and point-to-point races, where a place
+// counts within the pair. Keep it.
 PauseStandings ReadPauseStandings(PPCContext& ctx, uint8_t* base, uint32_t screen) {
   constexpr uint32_t kRace = 0x82C21100, kMode = 0x82C37720, kIndexScale = 0x82C78A80, kTexts = 0x82C7AF30;
   constexpr uint32_t kPauseMenu = 0x82026F9C, kInGame = 0x82006CDC, kCarFlow = 0x820201E0, kMain = 0x82007B60;  // tables' names
@@ -1023,7 +1030,9 @@ PauseStandings ReadPauseStandings(PPCContext& ctx, uint8_t* base, uint32_t scree
     if (!item || g.Load8(item + 0x2A) >= car_count) continue;
     g.Call(sub_8245A530, item);
     PauseStandings::Row row;
-    row.place_number = int(g.Call(sub_823023C0, g.Load(first_car + 4 * g.Load8(item + 0x2A))) & 0xFF);
+    const uint32_t car = g.Load(first_car + 4 * g.Load8(item + 0x2A));
+    row.place_number = int(g.Call(sub_823023C0, car) & 0xFF);
+    row.eliminated = car && g.Load8(car + 0x92) != 0;  // else, without a time: did not finish (sub_822FEDB0)
     row.place = g.Text(g.Load(item + 0x4));
     row.driver = g.Text(g.Load(item + 0x8));
     row.car = g.Text(g.Load(item + 0xC));
@@ -1038,11 +1047,17 @@ PauseStandings ReadPauseStandings(PPCContext& ctx, uint8_t* base, uint32_t scree
     row.player = g.Load8(item + 0x29) != 0;
     out.rows.push_back(std::move(row));
   }
+  // The fifth column: the best lap, or the part of the way done where the start isn't the finish (as sub_823B2E20 picks its title).
+  {
+    const uint32_t players = g.Load(0x82C2110C), player = players ? g.Call(sub_82482188, players) : 0;
+    const uint32_t car = player ? g.Virtual(player, 0x38) : 0, track = car ? g.Load(car + 0x2BB8) : 0;
+    out.point_to_point = track && (g.Call(sub_8290E9D0, track) & 0xFF) != 0;
+  }
   // The columns' titles in the game's language; one from a table that isn't there stays empty.
-  constexpr struct {
+  const struct {
     uint32_t table, id;
   } kTitles[] = {{kPauseMenu, 21629}, {kPauseMenu, 54778}, {kCarFlow, 56392},
-                 {kMain, 59849},      {kPauseMenu, 155},   {kInGame, 11410}};
+                 {kMain, 59849},      {kPauseMenu, out.point_to_point ? 60635u : 155u}, {kInGame, 11410}};
   const uint32_t texts = g.Load(kTexts);
   for (size_t i = 0; i < out.titles.size(); ++i) {
     const uint32_t slot = g.GameText(kTitles[i].table, kTitles[i].id);

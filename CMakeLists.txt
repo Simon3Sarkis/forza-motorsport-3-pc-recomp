@@ -50,6 +50,7 @@ set(FORZA3_SOURCES
     src/forza3_stall_sampler.cpp
     src/forza3_load_speed.cpp
     src/forza3_fence_wait.cpp
+    src/forza3_photo.cpp
     src/forza3_call_timer.cpp
     src/forza3_menu_probe.cpp
     src/forza3_menu_mouse.cpp

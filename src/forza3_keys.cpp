@@ -19,6 +19,7 @@
 
 #include "forza3_keys.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include <atomic>
@@ -27,6 +28,7 @@
 #include <functional>
 #include <iterator>
 #include <mutex>
+#include <string>
 #include <string_view>
 #include <thread>
 
@@ -42,6 +44,16 @@
 REXCVAR_DECLARE(bool, mnk_mode);
 REXCVAR_DECLARE(bool, mnk_mouse);
 REXCVAR_DECLARE(bool, forza3_mouse_rows);
+REXCVAR_DECLARE(std::string, keybind_y);
+REXCVAR_DECLARE(std::string, keybind_back);
+REXCVAR_DECLARE(std::string, keybind_lstick_press);
+REXCVAR_DECLARE(std::string, keybind_rstick_press);
+REXCVAR_DECLARE(std::string, keybind_left_trigger);
+REXCVAR_DECLARE(std::string, keybind_right_trigger);
+REXCVAR_DECLARE(std::string, keybind_rstick_up);
+REXCVAR_DECLARE(std::string, keybind_rstick_down);
+REXCVAR_DECLARE(std::string, keybind_rstick_left);
+REXCVAR_DECLARE(std::string, keybind_rstick_right);
 
 REXCVAR_DEFINE_BOOL(forza3_keyboard_menus, true, "Forza 3",
                     "In the menus the arrows / WASD move, Return / Space pick, Escape / Backspace / right "
@@ -69,6 +81,25 @@ std::mutex g_cursor_mutex;
 std::function<void(bool)> g_cursor_switch;
 int g_cursor_shown = -1;  // as last told to g_cursor_switch; -1 = not told yet
 
+
+// M is START in the menus unless the player has put it on something that has no other key there.
+bool MenusTakeM() {
+  for (const std::string& bind : {REXCVAR_GET(keybind_y), REXCVAR_GET(keybind_back), REXCVAR_GET(keybind_lstick_press),
+                                  REXCVAR_GET(keybind_rstick_press), REXCVAR_GET(keybind_left_trigger),
+                                  REXCVAR_GET(keybind_right_trigger), REXCVAR_GET(keybind_rstick_up),
+                                  REXCVAR_GET(keybind_rstick_down), REXCVAR_GET(keybind_rstick_left),
+                                  REXCVAR_GET(keybind_rstick_right)}) {
+    for (size_t i = 0; i < bind.size();) {
+      const size_t end = std::min(bind.find(',', i), bind.size());
+      std::string_view key(bind.data() + i, end - i);
+      while (!key.empty() && key.front() == ' ') key.remove_prefix(1);
+      while (!key.empty() && key.back() == ' ') key.remove_suffix(1);
+      if (key == "M" || key == "m") return false;
+      i = end + 1;
+    }
+  }
+  return true;
+}
 
 struct MenuKey {
   const char* key;
@@ -156,6 +187,19 @@ void Loop() {
   };
   CursorState cursor;
   bool click_pending = false;
+  int64_t no_clicks_until = 0, next_m_look = 0;
+  bool take_m = true;
+  constexpr size_t kLmb = std::size(kMenuKeys) - 1;
+  static_assert(std::string_view(kMenuKeys[kLmb].key) == "LMB");
+  // A click that waited for the focus is over without picking: the button, still down, must not become an A now.
+  auto drop_click = [&] {
+    if (click_pending && pressed[kLmb]) {
+      ignore[kLmb] = true;
+      pressed[kLmb] = 0;
+    }
+    click_pending = false;
+    target = -1;
+  };
   while (true) {
     const bool on = REXCVAR_GET(forza3_keyboard_menus) && REXCVAR_GET(mnk_mode);
     // Our own pause menu reads keys and mouse from the window itself: nothing is pressed for the game then.
@@ -180,7 +224,7 @@ void Loop() {
         last_px = px;
         last_py = py;
       }
-      target = -1;
+      drop_click();
       anchored = false;
     }
     if (pointer && list && (std::fabs(px - last_px) > 0.002f || std::fabs(py - last_py) > 0.002f)) {
@@ -198,17 +242,21 @@ void Loop() {
                       p.focus, MenuListDescription());
         }
         if (p.hit == PointedItem::Hit::kItem) {
+          if (click_pending && p.index != target) drop_click();  // the pointer has left the item clicked
           if (p.index != p.focus) {
             go_to(p, px, py, aspect);
           } else {
+            if (click_pending) click_until = now + 80;  // the focus is there: pick it
+            click_pending = false;
             target = -1;
           }
         }
       }
     }
-    if (!pointing) {
-      target = -1;
-      click_pending = false;
+    if (!pointing) drop_click();
+    if (now >= next_m_look) {
+      next_m_look = now + 500;
+      take_m = MenusTakeM();
     }
     // No scene for a while: a movie (or a loading screen) is up.
     const bool movie = NowMs() - g_last_scene_ms.load(std::memory_order_relaxed) > 300;
@@ -220,13 +268,21 @@ void Loop() {
       if (down && !pressed[i] && !ignore[i] && lmb) {
         float cx = 0, cy = 0, ca = 0;
         down = mnk::PointerInWindow(&cx, &cy, &ca);
-        if (down && menus && QuestionBoxUp()) {
+        uint16_t button = 0;
+        const QuestionHit question = down && menus ? QuestionUnderPointer(cx, cy, ca, &button) : QuestionHit::kNoQuestion;
+        if (down && menus && now < no_clicks_until) {
+          // The second click of a double click: the box it was meant for is gone, and what is there now didn't ask for it.
+          if (REXCVAR_GET(forza3_debug_log_keys)) REXLOG_INFO("keys: click right after a prompt's, ignored");
+          ignore[i] = true;
+        } else if (question != QuestionHit::kNoQuestion) {
           // A click on one of its prompts presses that button, a click anywhere else nothing.
-          pressed[i] = pointing ? PromptUnderPointer(cx, cy, ca) : uint16_t(0);
+          drop_click();
+          pressed[i] = pointing ? button : uint16_t(0);
           if (REXCVAR_GET(forza3_debug_log_keys)) {
             REXLOG_INFO("keys: click on a message box, button {:04X} (prompts{})", pressed[i], PromptsDescription());
           }
-          if (!pressed[i]) ignore[i] = true;  // until it is let go
+          if (pressed[i]) no_clicks_until = now + 400;
+          else ignore[i] = true;  // until it is let go
         } else if (down && pointing) {
           // On another item than the focused one: go there first, then pick it. On none of a menu's items: nothing.
           // On a screen without a list ("press START") a click goes on.
@@ -245,8 +301,7 @@ void Loop() {
           }
         }
       } else if (down && !lmb && target >= 0 && !ignore[i]) {
-        target = -1;  // a key takes over from the pointer
-        click_pending = false;
+        drop_click();  // a key takes over from the pointer
       }
       if (lmb && down && click_pending) {
         continue;
@@ -260,7 +315,8 @@ void Loop() {
         ignore[i] = false;
         pressed[i] = 0;
       }
-      const bool take = on && (menus || ignore[i]);
+      if (k.button == X_INPUT_GAMEPAD_START && !take_m) down = false;  // M is the player's own here
+      const bool take = on && (menus || ignore[i]) && !(k.button == X_INPUT_GAMEPAD_START && !take_m);
       if (take != taken[i]) {
         mnk::TakeKey(k.key, take);
         taken[i] = take;
@@ -283,9 +339,11 @@ void Loop() {
       if (focus < 0 || focus == target || steps > 32) {
         if (focus == target && click_pending) {
           click_until = now + 80;
+          click_pending = false;
+          target = -1;
+        } else {
+          drop_click();  // not reached
         }
-        target = -1;
-        click_pending = false;
       } else if (now >= next_pulse) {
         // A row the focus can't reach (an empty one, a greyed-out one the game skips past) or a list that
         // wrapped: stop when a press didn't bring the focus nearer.
@@ -295,8 +353,7 @@ void Loop() {
           stuck = now_off > before_off ? 2 : now_off == before_off ? stuck + 1 : 0;
         }
         if (stuck >= 2) {
-          target = -1;
-          click_pending = false;
+          drop_click();
           anchor_reached = false;
           stuck = 0;
         }
@@ -342,6 +399,8 @@ void SetDrivingOnScreen(bool driving) {
     REXLOG_INFO("keys: {}", driving ? "driving on screen" : "driving off screen");
   }
 }
+
+bool MenuStartIsM() { return MenusTakeM(); }
 
 void SetCursorSwitch(std::function<void(bool)> show) {
   std::lock_guard lock(g_cursor_mutex);

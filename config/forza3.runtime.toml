@@ -42,7 +42,10 @@ vulkan_storage_image_texture_loads = true
 # 512x256 and 256x128: the garage pictures of a car (MY CARS, the car list), made when the car is saved after
 # a paint job, a purchase, ...; the game reads them back to compress them into the profile, so without the
 # readback the profile stored noise (gps_default). One of each per save, none in menus or races (gsl2).
-readback_resolve_force_size = '32x512,512x256,256x128'
+# 416x234 and 224x126: a photo's two thumbnails (sub_822B4798, the save popup's sub_823C6DC0), read in the code on
+# 2026-12-23, not run yet. Neither size is in the resolve logs of a race or the menus (gsl1, gsl2, grace_sz1). The photo
+# itself: src/forza3_photo.cpp.
+readback_resolve_force_size = '32x512,512x256,256x128,416x234,224x126'
 
 # First use of a shader: build its pipeline on the spot instead of drawing with a placeholder and holding the
 # frame back (the SDK default). On a cold cache the default held back 10-14 frames in 30 s of driving (runs

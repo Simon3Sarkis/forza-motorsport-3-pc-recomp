@@ -86,6 +86,7 @@ rex::ui::PauseMenuTable MenuTable(const forza3::PauseStandings& from) {
                   {"R2", 0x958C55FF}, {"R1", 0xCC8914FF}, {"X", 0xEF4124FF}};
   rex::ui::PauseMenuTable table;
   table.columns.assign(from.titles.begin(), from.titles.end());
+  table.may_cut = {false, true, false, true, false, false};  // names, never a time or a number
   for (const auto& r : from.rows) {
     rex::ui::PauseMenuTable::Row row;
     rex::ui::PauseMenuTable::Cell badge{std::to_string(r.performance)};

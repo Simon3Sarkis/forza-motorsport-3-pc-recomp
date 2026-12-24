@@ -13,7 +13,6 @@
 
 #include "forza3_pause.h"
 
-#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <mutex>
@@ -62,7 +61,13 @@ bool g_leaving = false;        // RESUME was sent: don't open again
 uint32_t g_focus_frames = 0;
 uint32_t g_gone_frames = 0;
 
-bool On() { return g_has_host.load(std::memory_order_acquire) && REXCVAR_GET(forza3_pause_menu); }
+std::atomic<bool> g_can_pause{true};  // of the pause screen built last
+
+// In a race that can't be paused (a network game) the game's own screen stays: its list goes on changing, and ours would keep
+// the game's input. In split screen too: that is another screen (CPauseSplitscreen).
+bool On() {
+  return g_has_host.load(std::memory_order_acquire) && REXCVAR_GET(forza3_pause_menu) && g_can_pause.load(std::memory_order_relaxed);
+}
 
 forza3::PauseMenuHost Host() {
   std::lock_guard lock(g_host_mutex);
@@ -114,15 +119,18 @@ std::vector<forza3::PauseRow> Rows() {
 }
 
 forza3::PauseStandings Standings(PPCContext& ctx, uint8_t* base, uint32_t screen) {
-  static constexpr const char* kTitles[] = {"pl", "driver", "class", "car", "best lap", "total"};
   auto standings = forza3::ReadPauseStandings(ctx, base, screen);
+  const char* const kTitles[] = {"pl", "driver", "class", "car", standings.point_to_point ? "% complete" : "best lap", "total"};
   for (size_t i = 0; i < standings.titles.size(); ++i) {
     if (!CanDraw(standings.titles[i])) standings.titles[i] = kTitles[i];
   }
-  std::stable_sort(standings.rows.begin(), standings.rows.end(),
-                   [](const auto& a, const auto& b) { return a.place_number < b.place_number; });
   for (auto& row : standings.rows) {
     if (!CanDraw(row.place)) row.place = std::to_string(row.place_number);  // Korean, Chinese
+    // A total without a time is a word of the game's.
+    if (!row.total.empty() && !CanDraw(row.total)) row.total = row.eliminated ? "Eliminated" : "DNF";
+    for (std::string* text : {&row.driver, &row.car, &row.best_lap}) {
+      if (!text->empty() && !CanDraw(*text)) *text = "---";
+    }
   }
   return standings;
 }
@@ -175,7 +183,9 @@ void SetPauseMenuHost(PauseMenuHost host) {
 
 void ChoosePauseRow(uint32_t item) { g_chosen.store(item); }
 
-void BeginPauseRows() {
+void BeginPauseRows(bool can_pause) {
+  if (!can_pause && REXCVAR_GET(forza3_pause_menu)) REXLOG_INFO("pause menu: this race can't be paused, the game's own menu");
+  g_can_pause.store(can_pause, std::memory_order_relaxed);
   static std::once_flag test_once;
   std::call_once(test_once, StartTestHost);
   g_rows.clear();

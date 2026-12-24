@@ -36,6 +36,7 @@
 #include <rex/runtime.h>
 #include <rex/system/xmemory.h>
 
+#include "forza3_keys.h"
 #include "forza3_shader_prep.h"
 
 #define STB_TRUETYPE_IMPLEMENTATION
@@ -639,7 +640,7 @@ std::string Label(Button b) {
     case Button::kX: return menus ? "F" : FirstKey(REXCVAR_GET(keybind_x), "X");
     case Button::kY: return FirstKey(REXCVAR_GET(keybind_y), "Y");
     case Button::kBack: return FirstKey(REXCVAR_GET(keybind_back), "Back");
-    case Button::kStart: return menus ? "M" : FirstKey(REXCVAR_GET(keybind_start), "Start");
+    case Button::kStart: return menus && forza3::MenuStartIsM() ? "M" : FirstKey(REXCVAR_GET(keybind_start), "Start");
     case Button::kLB: return menus ? "Q" : FirstKey(REXCVAR_GET(keybind_left_shoulder), "LB");
     case Button::kRB: return menus ? "E" : FirstKey(REXCVAR_GET(keybind_right_shoulder), "RB");
     default: return "";

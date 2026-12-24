@@ -10,6 +10,8 @@ void StartKeyboardLayer();
 void SetDrivingOnScreen(bool driving);
 // Whether the player is driving now (as last set).
 bool DrivingOnScreen();
+// START's key in the menus is M (not when the player has bound M to something else needed there).
+bool MenuStartIsM();
 // The mouse cursor (forza3_cursor.h): `show` is called with true when one of the game's menus is up and the
 // mouse was used last, with false otherwise (driving, movies, keys, a controller). On the layer's thread, once
 // per change. An empty function stops it.

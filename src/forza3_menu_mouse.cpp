@@ -13,7 +13,6 @@
 #include "forza3_menu_mouse.h"
 
 #include <algorithm>
-#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -85,9 +84,19 @@ struct Prompt {
   double left = 0, top = 0, right = 0, bottom = 0;
   uint16_t button = 0;
 };
-std::vector<Prompt> g_prompts;
-const char* g_no_prompts = "";  // why there are none
-std::map<uint32_t, std::pair<uint32_t, uint32_t>> g_bars;  // scene -> its help bar and that one's vtable
+struct Question {
+  bool up = false;
+  std::vector<Prompt> prompts;
+  const char* problem = "";  // why there are none
+};
+Question g_question;    // what the last frame ended with
+Question g_next;        // the frame being drawn; guest thread only
+// The help bars of question boxes, by scene: the scene's vtable, the bar and the bar's vtable. Memory is used again after a
+// scene is gone, so all three must still be as noted.
+struct Bar {
+  uint32_t scene_vt = 0, bar = 0, bar_vt = 0;
+};
+std::map<uint32_t, Bar> g_bars;
 
 // Where an item's box lies around its node's point, from the focus bars in snaps (ml_free, mp7, pr1). False for a
 // layout not measured: nothing there is pointed at.
@@ -254,7 +263,8 @@ static const char* ProblemWith(const std::vector<Prompt>& prompts) {
 
 // The prompts of a scene's help bar ("A YES  B NO"). The bar (sub_82331AB0 gives it to its scene, hooked below) keeps the prompts'
 // texts in a choice widget (+124: 56-byte entries from (+32)+12, the button's number at +44: A, B, X, Y) and lays them out from left
-// to right (sub_8242F9D0) as controls in 52-byte entries from +118; a control's width is +100 - +FC + +104 (sub_8242F500).
+// to right (sub_8242F9D0) as controls in 52-byte entries from +118. A control is seen from its left marker (local x at +FC) to its
+// text's end: +100 - +FC + +104 wide (sub_8242F500, sub_8242F480). Its place on the screen, across and up, is still to be measured.
 static std::vector<Prompt> ReadPrompts(PPCContext& ctx, uint8_t* base, uint32_t scene, const char** problem) {
   constexpr uint16_t kButtons[] = {rex::input::X_INPUT_GAMEPAD_A, rex::input::X_INPUT_GAMEPAD_B, rex::input::X_INPUT_GAMEPAD_X,
                                    rex::input::X_INPUT_GAMEPAD_Y};
@@ -264,9 +274,9 @@ static std::vector<Prompt> ReadPrompts(PPCContext& ctx, uint8_t* base, uint32_t 
   {
     std::lock_guard lock(g_mutex);
     const auto it = g_bars.find(scene);
-    if (it == g_bars.end()) return prompts;
-    bar = it->second.first;
-    if (Load(base, bar) != it->second.second) return prompts;
+    if (it == g_bars.end() || it->second.scene_vt != Load(base, scene)) return prompts;
+    bar = it->second.bar;
+    if (Load(base, bar) != it->second.bar_vt) return prompts;
   }
   const uint32_t widget = Load(base, bar + 0x124), first = Load(base, bar + 0x118), last = Load(base, bar + 0x11C);
   *problem = "the help bar's lists";
@@ -289,9 +299,9 @@ static std::vector<Prompt> ReadPrompts(PPCContext& ctx, uint8_t* base, uint32_t 
     const uint32_t control = Load(base, first + 52 * i), number = Load(base, text + 56 * i + 44);
     if (!control || number >= std::size(kButtons) || (fault == 1 && i + 1 == count)) return {};
     const NodeRectangle r = ReadNodeRect(ctx, base, control);
-    const double width = f32(control + 0x100) - f32(control + 0xFC) + f32(control + 0x104);
-    if (!Valid(r.left) || !Valid(r.top) || !(width > 0.0 && width < 1000.0)) return {};
-    const double x = 640.0 + r.left, y = 360.0 - r.top;
+    const double marker = f32(control + 0xFC), width = f32(control + 0x100) - marker + f32(control + 0x104);
+    if (!Valid(r.left) || !Valid(r.top) || !Valid(marker) || !(width > 0.0 && width < 1000.0)) return {};
+    const double x = 640.0 + r.left + marker, y = 360.0 - r.top;
     prompts.push_back({x - 8.0, y - 18.0, x + width + 8.0, y + 18.0, kButtons[number]});  // 30 lie between two prompts
   }
   for (size_t i = 0; fault > 1 && i < prompts.size(); ++i) {
@@ -310,36 +320,46 @@ static std::vector<Prompt> ReadPrompts(PPCContext& ctx, uint8_t* base, uint32_t 
   return prompts;
 }
 
-std::atomic<int64_t> g_question_ms{-10000};
-void NoteQuestionBox(PPCContext& ctx, uint8_t* base, uint32_t scene) {
-  std::vector<Prompt> prompts;
-  const char* problem = "forza3_mouse_rows is off";
-  if (REXCVAR_GET(forza3_mouse_rows)) prompts = ReadPrompts(ctx, base, scene, &problem);
-  g_question_ms.store(NowMs(), std::memory_order_relaxed);
-  std::lock_guard lock(g_mutex);
-  g_prompts = std::move(prompts);
-  g_no_prompts = problem ? problem : "";
+void NoteBox(PPCContext& ctx, uint8_t* base, uint32_t scene, bool only_ok) {
+  Question q;
+  q.up = !only_ok;
+  if (q.up) {
+    const char* problem = "forza3_mouse_rows is off";
+    if (REXCVAR_GET(forza3_mouse_rows)) q.prompts = ReadPrompts(ctx, base, scene, &problem);
+    q.problem = problem ? problem : "";
+  }
+  // The manager appends new scenes to its list (sub_82702DD8) and walks it from the start (sub_82701DE8): the last box is in front.
+  g_next = std::move(q);
 }
 
-uint16_t PromptUnderPointer(float x, float y, float aspect) {
+void EndBoxFrame() {
+  std::lock_guard lock(g_mutex);
+  g_question = std::move(g_next);
+  g_next = {};
+}
+
+QuestionHit QuestionUnderPointer(float x, float y, float aspect, uint16_t* button) {
   double mx, my;
   MenuUnits(x, y, aspect, &mx, &my);
   std::lock_guard lock(g_mutex);
-  for (const Prompt& p : g_prompts) {
-    if (mx >= p.left && mx < p.right && my >= p.top && my < p.bottom) return p.button;
+  if (!g_question.up) return QuestionHit::kNoQuestion;
+  for (const Prompt& p : g_question.prompts) {
+    if (mx >= p.left && mx < p.right && my >= p.top && my < p.bottom) {
+      *button = p.button;
+      return QuestionHit::kPrompt;
+    }
   }
-  return 0;
+  return QuestionHit::kNothing;
 }
 
 std::string PromptsDescription() {
   std::lock_guard lock(g_mutex);
   std::string s;
-  for (const Prompt& p : g_prompts) {
+  for (const Prompt& p : g_question.prompts) {
     s += fmt::format(" [{:04X} {:.0f}..{:.0f} x {:.0f}..{:.0f}]", p.button, p.left, p.right, p.top, p.bottom);
   }
-  return s.empty() ? fmt::format(" none: {}", g_no_prompts) : s;
+  return s.empty() ? fmt::format(" none: {}", g_question.problem) : s;
 }
-bool QuestionBoxUp() { return NowMs() - g_question_ms.load(std::memory_order_relaxed) <= 150; }
 
 std::string MenuListDescription() {
   FocusedList l;
@@ -537,14 +557,16 @@ REX_HOOK_RAW(sub_8242E050) {
   NoteGrid(ctx, base, grid);
   __imp__sub_8242E050(ctx, base);
 }
-// A scene fetches its help bar (scene, name): the bar.
+// A scene fetches its help bar (scene, name) when it opens: the bar. Kept for question boxes only (about 50 classes come here). Six
+// question classes never do (the uploads: WMV, layer group, livery, photo, replay, tuning): no prompts, a click on them does nothing.
 REX_HOOK_RAW(sub_82331AB0) {
   const uint32_t scene = ctx.r3.u32;
   __imp__sub_82331AB0(ctx, base);
-  const uint32_t bar = ctx.r3.u32;
+  const uint32_t bar = ctx.r3.u32, scene_vt = scene ? Load(base, scene) : 0;
+  if (!IsQuestionClass(scene_vt)) return;
   std::lock_guard lock(g_mutex);
   if (bar) {
-    g_bars[scene] = {bar, Load(base, bar)};
+    g_bars[scene] = {scene_vt, bar, Load(base, bar)};
   } else {
     g_bars.erase(scene);
   }

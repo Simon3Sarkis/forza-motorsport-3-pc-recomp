@@ -30,12 +30,15 @@ void MenuUnits(float x, float y, float aspect, double* mx, double* my);
 int MenuListFocus();
 // The focused list seen in the last 150 ms (0 = none): a new one means a new menu or page.
 uint32_t MenuListId();
-// A message box or another question answered with A is up (forza3_ui_scenes.cpp notes it every frame): a left click
-// must not answer it.
-void NoteQuestionBox(PPCContext& ctx, uint8_t* base, uint32_t scene);
-bool QuestionBoxUp();
-// The button of the question's prompt under the pointer (X_INPUT_GAMEPAD_A ... _Y), 0 = on none.
-uint16_t PromptUnderPointer(float x, float y, float aspect);
+// Message boxes and other questions that A answers: a left click must not answer one by accident. forza3_ui_scenes.cpp
+// notes every box of a frame's walk over the scenes (guest thread); the last one is in front. What the frame ended with
+// counts until another frame ends, so a stall can't make a question look gone. `only_ok`: one answer, no question.
+bool IsQuestionClass(uint32_t vtable);  // forza3_ui_scenes.cpp
+void NoteBox(PPCContext& ctx, uint8_t* base, uint32_t scene, bool only_ok);
+void EndBoxFrame();
+enum class QuestionHit { kNoQuestion, kNothing, kPrompt };
+// What a click there does: kPrompt = `button` (X_INPUT_GAMEPAD_A ... _Y).
+QuestionHit QuestionUnderPointer(float x, float y, float aspect, uint16_t* button);
 // Takes the focus of grid `list` to `item` in the game's next input frame.
 void RequestFocus(uint32_t list, int item);
 // The noted list, for the key log.
