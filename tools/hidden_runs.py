@@ -43,12 +43,12 @@ RUNS = {
                  decides='keyboard only: M = START opens SAVE when painting', look='painted.png: the SAVE prompt says M'),
     'mevt': dict(script='mouse_events', flags=KEYS + [PAD], minutes=6, clicks=[NONE, A],
                  decides='event list and full car list by mouse', look='the highlight is on the cell pointed at in every p_ picture; event_open and cl_row show that the clicks opened something'),
-    'pten': dict(script='pause_lang', flags=PAUSE + WINDOW, minutes=5, ends='self', need=['pause menu: 8 in the standings', r'\| player', 'shot_de_quit_yes'], never=['no text for item'],
+    'pten': dict(script='pause_lang', flags=PAUSE + WINDOW, minutes=5, ends='self', need=['pause menu: 8 in the standings', r'\| player', 'shot_de_quit_yes', 'PC SETTINGS: quitting'], never=['no text for item'],
                  decides='standings in our pause menu, English', look='the table against the race; compare with work/pause_report.png'),
-    'ptde': dict(script='pause_lang', flags=PAUSE + WINDOW + ['--user_language=3'], minutes=5, ends='self', need=['2=NEU STARTEN', 'pause menu: 8 in the standings', 'shot_de_quit_yes'], never=['no text for item'],
+    'ptde': dict(script='pause_lang', flags=PAUSE + WINDOW + ['--user_language=3'], minutes=5, ends='self', need=['2=NEU STARTEN', 'pause menu: 8 in the standings', 'shot_de_quit_yes', 'PC SETTINGS: quitting'], never=['no text for item'],
                  decides="rows and column titles in the game's German", look='nothing cut off'),
     'ptru': dict(script='pause_lang', flags=PAUSE + ['--window_width=2520', '--window_height=1080', '--aspect_ratio=21:9', '--user_language=12'], minutes=5, ends='self',
-                 need=['2=RESTART', r'in the standings \(pl, driver', 'shot_de_quit_yes'], never=['no text for item'],
+                 need=['2=RESTART', r'in the standings \(pl, driver', 'shot_de_quit_yes', 'PC SETTINGS: quitting'], never=['no text for item'],
                  decides='Russian falls back to English instead of empty boxes; the table at 21:9', look='nothing cut off, place 1st to 8th'),
     'pmou': dict(script='pause_mouse', flags=PAUSE + WINDOW + KEYS, minutes=5, ends='self', post=True, need=['posted: 18 actions'],
                  decides='our pause menu with mouse and keyboard, as window messages', look='each shot against its line in the script'),
@@ -58,7 +58,7 @@ RUNS = {
                  decides='a car painted in the port, driven: right, or noise (its paint is read back by the CPU, 1024 wide, by reading)',
                  look='race1, race2: the colour of painted.png; the log: "dest=1024x" lines say copy-guest-memory or disabled-after-resolve'),
     'phot': dict(script='photo_save', flags=['--forza3_debug_log_scenes=true', '--present_capture_interval_ms=600000', '--log_level=debug', PAD, '--vulkan_debug_log_resolve_decisions_remaining=200000'],
-                 minutes=6, need=['photo: saved from the copied picture', r'readback-window: resolve dest=0x\w+ len=0x(398000|280000|118000) ', 'dest=416x234'], never=['photo: .*(FAILED|not copied|no save)'],
+                 minutes=6, need=['photo: saved from the copied picture', r'readback-window: resolve dest=0x\w+ len=0x(398000|280000|118000) ', r'copy-guest-memory.*dest=416x234'], files='jpg', never=['photo: .*(FAILED|not copied|no save)'],
                  decides='a photo is saved right, and its first thumbnail', look='every step; the JPG in work/userdata/<run>'),
     'dnam': dict(script='designs_name', flags=KEYS + WINDOW + [PAD, '--present_capture_interval_ms=600000', '--log_level=debug'], minutes=6, post=True, need=['XamShowKeyboardUI', 'posted: 1 actions'],
                  decides='what a player sees when a design needs a name, and whether a controller can answer', look='all shots'),
@@ -103,6 +103,8 @@ def judge(name, folder, code, posted):
             left = [int(x) + 8 for x in re.findall(r'\[[0-9A-F]{4} (-?\d+)\.\.', got[0][1])] if got else []
             if len(left) != len(r['places']) or any(abs(a - b) > 12 for a, b in zip(left, r['places'])):
                 bad.append(f"the prompts were read at {left}, but are drawn at {r['places']}: no click on them can be trusted")
+    if 'files' in r and not [f for f in (ROOT / 'work/userdata' / folder).rglob('*') if f.is_file() and f.read_bytes()[:3] == b'\xff\xd8\xff']:
+        bad.append('no JPG in the save folder')
     whole = s + f'\nposted: {posted} actions\n'
     bad += [f'missing: {p}' for p in r.get('need', []) if not re.search(p, whole)]
     bad += [f'should not be there: {p}' for p in r.get('never', []) if re.search(p, whole)]
