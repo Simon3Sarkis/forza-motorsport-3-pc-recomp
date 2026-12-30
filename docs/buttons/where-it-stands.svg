@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="40" viewBox="0 0 144 40" role="img" aria-label="Where it stands">
+  <defs>
+    <clipPath id="clip-whereitstands">
+      <rect width="144" height="40" rx="9"/>
+    </clipPath>
+    <linearGradient id="bg-whereitstands" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#DC2626"/>
+      <stop offset="1" stop-color="#991B1B"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#clip-whereitstands)">
+    <rect width="144" height="40" fill="url(#bg-whereitstands)"/>
+    <rect width="144" height="1" fill="#FECACA" fill-opacity="0.45"/>
+    <rect width="144" height="40" rx="9" fill="none" stroke="#F87171" stroke-width="2" stroke-opacity="0.6"/>
+  </g>
+  <text x="50%" y="26" text-anchor="middle" font-family="Segoe UI, Bahnschrift, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#2A0404" opacity="0.55">Where it stands</text>
+  <text x="50%" y="25" text-anchor="middle" font-family="Segoe UI, Bahnschrift, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">Where it stands</text>
+</svg>

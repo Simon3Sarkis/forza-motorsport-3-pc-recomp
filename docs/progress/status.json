@@ -1,0 +1,143 @@
+{
+ "version": "work in progress",
+ "summary": "Races, menus, two-disc setup, wide screens, 60 FPS and stutter-free shaders work on Windows, while full career play, replays and Steam Deck polish remain open.",
+ "areas": [
+  {
+   "name": "Core game",
+   "share": 45,
+   "parts": [
+    {
+     "name": "Races and career",
+     "progress": 70,
+     "weight": 3,
+     "text": "Menus, races and cockpit view play like the Xbox 360 version on Windows. Replays, car sell and delete prompts, saved designs and playing a full career through to the end have not been checked yet."
+    },
+    {
+     "name": "Graphics",
+     "progress": 90,
+     "weight": 3,
+     "text": "Tracks, cars and menus match the console look on Windows. Photo and replay thumbnails still need checking."
+    },
+    {
+     "name": "Two-disc install",
+     "progress": 90,
+     "weight": 2,
+     "text": "The setup window checks both discs, installs the game, prepares shaders and makes shortcuts, redoing shaders after a driver update. On Steam Deck, a fresh profile still asks to install Disc 2."
+    },
+    {
+     "name": "Sound and saves",
+     "progress": 90,
+     "weight": 2,
+     "text": "Car, track and menu audio and profile saves work in tested runs. Saved designs and long-term career saves still need checking."
+    }
+   ],
+   "value": 84.0
+  },
+  {
+   "name": "Platforms and input",
+   "share": 15,
+   "parts": [
+    {
+     "name": "Windows",
+     "progress": 85,
+     "weight": 3,
+     "text": "Runs smoothly on Windows at 60 FPS and 120 FPS with setup and PC options in place. No public download is out yet."
+    },
+    {
+     "name": "Steam Deck and Linux",
+     "progress": 75,
+     "weight": 3,
+     "text": "Native Linux build runs on Steam Deck near 60 FPS with no shader stutter. A small dip remains in the heaviest track sections, and final Linux packaging is still open."
+    },
+    {
+     "name": "Keyboard, mouse and controllers",
+     "progress": 80,
+     "weight": 2,
+     "text": "Keyboard driving, Xbox, PlayStation, Switch and Steam controllers, matching prompts and mouse pointing in menus work. Mouse control in event and car lists and dialog prompts is still in progress."
+    },
+    {
+     "name": "Racing wheels",
+     "progress": 0,
+     "weight": 1,
+     "text": "Force-feedback support for racing wheels is planned."
+    }
+   ],
+   "value": 71.11111111111111
+  },
+  {
+   "name": "Performance",
+   "share": 15,
+   "parts": [
+    {
+     "name": "No shader stutter",
+     "progress": 100,
+     "weight": 3,
+     "text": "Every shader is prepared at install and rebuilt after a driver update, with zero shaders built during play on Windows and Steam Deck."
+    },
+    {
+     "name": "60 FPS and higher rates",
+     "progress": 85,
+     "weight": 3,
+     "text": "Holds 60 FPS in menus and races and supports 120 FPS with full-rate scenes on Windows. A few slow race frames and pauses at the end of loading screens come from the game itself and are not fixed."
+    },
+    {
+     "name": "Steam Deck speed",
+     "progress": 75,
+     "weight": 2,
+     "text": "Races hold 60 FPS almost the whole time on Steam Deck. The busiest track sections still dip slightly below 60 FPS."
+    }
+   ],
+   "value": 88.125
+  },
+  {
+   "name": "Graphics options",
+   "share": 12,
+   "parts": [
+    {
+     "name": "Resolution and wide screens",
+     "progress": 90,
+     "weight": 3,
+     "text": "High resolutions up to 4K and 16:10, 21:9 and 32:9 fill the screen edge to edge with cockpit and mirror fixes. Wide screens have not been checked in replays yet."
+    },
+    {
+     "name": "Upscaling and image quality",
+     "progress": 100,
+     "weight": 2,
+     "text": "Display, resolution, render scale, FSR 1 and CAS upscaling, anti-aliasing and texture filtering options work in PC SETTINGS."
+    },
+    {
+     "name": "Performance overlay",
+     "progress": 85,
+     "weight": 1,
+     "text": "Game-styled overlay stays clear of the HUD on every screen. Using the game's own font for the overlay is still open."
+    }
+   ],
+   "value": 92.5
+  },
+  {
+   "name": "Player features",
+   "share": 13,
+   "parts": [
+    {
+     "name": "In-game PC SETTINGS and Exit",
+     "progress": 95,
+     "weight": 3,
+     "text": "PC SETTINGS and EXIT GAME live inside the game's menus and apply changes without restarting, except for game language."
+    },
+    {
+     "name": "Pause menu",
+     "progress": 45,
+     "weight": 2,
+     "text": "A cleaner pause menu is in progress with audio done. Race standings, multiple languages, wide screens and mouse and keyboard control are not finished yet."
+    },
+    {
+     "name": "RecompLauncher",
+     "progress": 80,
+     "weight": 2,
+     "text": "Two-disc support is mostly ready. Missing-disc behaviour and a run inside RecompLauncher itself remain open."
+    }
+   ],
+   "value": 76.42857142857143
+  }
+ ]
+}

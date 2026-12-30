@@ -1,11 +1,26 @@
-# Forza Motorsport 3: PC port
+<p align="center"><img src="docs/banner.jpg" alt="Forza Motorsport 3 on PC" width="100%"></p>
 
-A static recompilation of the Xbox 360 version of Forza Motorsport 3 (Turn 10 / Microsoft, 2009;
-Ultimate Collection, both discs) into a native Windows program, built with a fork of the
-[ReXGlue SDK](https://github.com/Simon3Sarkis/fifa-street-3-rexglue-sdk). It is made the same way as the
-[FIFA Street 3](https://github.com/Simon3Sarkis/fifa-street-3-pc-recomp) port.
+<p align="center">
+<a href="#where-it-stands"><img src="docs/buttons/where-it-stands.svg" alt="Where it stands" height="40"></a>
+<a href="#what-it-aims-for"><img src="docs/buttons/what-it-aims-for.svg" alt="What it aims for" height="40"></a>
+<a href="#bring-your-own-game"><img src="docs/buttons/bring-your-own-game.svg" alt="Bring your own game" height="40"></a>
+<a href="docs/STATUS.md"><img src="docs/buttons/status.svg" alt="Status" height="40"></a>
+<a href="https://github.com/Simon3Sarkis/forza-motorsport-3-pc-recomp/issues"><img src="docs/buttons/report-a-problem.svg" alt="Report a problem" height="40"></a>
+</p>
 
-**Work in progress.** There are no releases or downloads yet.
+<p align="center"><a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a><br><sub>This port is not listed there yet: it has no release so far.</sub></p>
+
+<p align="center"><a href="docs/STATUS.md"><img src="docs/progress/panel.svg" alt="83% overall: Core game 84%, Platforms and input 71%, Performance 88%, Graphics options 92%, Player features 76%" width="100%"></a><br><sub>Our own estimates, not measurements. What each number stands for: <a href="docs/STATUS.md">Status</a></sub></p>
+
+**Forza Motorsport 3: PC port** is a static recompilation of the Xbox 360 version of Forza Motorsport 3 (Turn 10 / Microsoft, 2009; Ultimate Collection, both discs) into a native Windows program, built with a fork of the [ReXGlue SDK](https://github.com/Simon3Sarkis/fifa-street-3-rexglue-sdk). It is made the same way as the [FIFA Street 3](https://github.com/Simon3Sarkis/fifa-street-3-pc-recomp) port.
+
+> [!IMPORTANT]
+> **Bring your own game.** No game files are in this repository, and nothing generated from them. You need your own copy of both discs.
+
+> [!WARNING]
+> **Work in progress.** There are no releases or downloads yet.
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## What it aims for
 
@@ -23,6 +38,8 @@ Ultimate Collection, both discs) into a native Windows program, built with a for
   device in use.
 - Later: the Steam Deck.
 
+<img src="docs/divider.svg" alt="" width="100%">
+
 ## Where it stands
 
 - Races, menus and the cockpit view work.
@@ -37,6 +54,8 @@ Ultimate Collection, both discs) into a native Windows program, built with a for
   in races and the pauses at the end of loading screens are the game's own work and aren't fixed.
 
 Details are in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md) and [docs/ANALYSIS.md](docs/ANALYSIS.md).
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Bring your own game
 

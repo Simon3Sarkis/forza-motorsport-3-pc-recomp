@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="40" viewBox="0 0 176 40" role="img" aria-label="Bring your own game">
+  <defs>
+    <clipPath id="clip-bringyourowngame">
+      <rect width="176" height="40" rx="9"/>
+    </clipPath>
+    <linearGradient id="bg-bringyourowngame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1E222E"/>
+      <stop offset="1" stop-color="#13161F"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#clip-bringyourowngame)">
+    <rect width="176" height="40" fill="url(#bg-bringyourowngame)"/>
+    <rect width="176" height="1" fill="#FFFFFF" fill-opacity="0.1"/>
+    <rect width="176" height="40" rx="9" fill="none" stroke="#454E66" stroke-width="2" stroke-opacity="0.9"/>
+  </g>
+  <text x="50%" y="25" text-anchor="middle" font-family="Segoe UI, Bahnschrift, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#EFF2F8">Bring your own game</text>
+</svg>
